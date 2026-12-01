@@ -848,13 +848,13 @@ export const ThreeDUniverse: React.FC<ThreeDUniverseProps> = ({
       const desktopSplit = width >= 1024;
       const tablet = width >= 640 && width < 1024;
       if (desktopSplit) {
-        universeRoot.position.set(1.48, 0.06, 0);
-        universeRoot.scale.setScalar(1.0);
+        universeRoot.position.set(1.52, 0.72, -0.35);
+        universeRoot.scale.setScalar(0.88);
       } else if (tablet) {
-        universeRoot.position.set(0.28, -0.35, -0.6);
-        universeRoot.scale.setScalar(0.86);
+        universeRoot.position.set(0.35, 0.45, -0.75);
+        universeRoot.scale.setScalar(0.8);
       } else {
-        universeRoot.position.set(0, -1.35, -1.75);
+        universeRoot.position.set(0, 0.85, -1.55);
         universeRoot.scale.setScalar(0.76);
       }
     };
