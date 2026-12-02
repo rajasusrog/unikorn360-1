@@ -37,7 +37,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
   return (
     <main className="bg-[#F5F6F7] min-h-screen pb-20">
       <SEOHead
-        title="Software Products — InvoicePro360, Deeds360, Property360 & Advocate360 | UNIKORN360"
+        title="UNIKORN360 Software Products | InvoicePro360 & Deeds360"
         description="Explore UNIKORN360 standalone software applications: InvoicePro360, Deeds360, Property360, and Advocate360. View verified product details or open each web application."
         canonicalUrl="https://www.unikorn360.com/products"
         structuredData={itemListSchema}
@@ -97,11 +97,14 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
             </div>
 
             {/* Corporate Brand Showcase Banner Card */}
-            <div className="mt-6 bg-white border border-[#D8DEE5] rounded-xl overflow-hidden shadow-xs">
+            <div className="mt-6 bg-[#FAF8F2] border border-[#D8DEE5] rounded-xl overflow-hidden shadow-xs p-2">
               <img
-                src="/assets/aistudio/ChatGPT_Image_Oct_30__2026__06_57_44_AM_79f0182e.png"
+                src="/assets/brand/unikorn360-bi-banner-1200.webp"
                 alt="UNIKORN360 Business Intelligence — Software, Digital Services, Automation"
-                className="w-full h-auto object-cover max-h-64"
+                width={1200}
+                height={400}
+                decoding="async"
+                className="w-full h-auto object-contain max-h-64 mx-auto"
               />
             </div>
           </div>

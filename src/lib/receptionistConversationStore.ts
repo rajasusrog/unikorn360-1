@@ -251,8 +251,9 @@ export async function persistConversationMessages(
 
     if (!insertConvRes.ok) {
       const errText = await insertConvRes.text().catch(() => '');
+      console.error('Supabase conversation insert failed:', insertConvRes.status, sanitizePlainText(errText, 240));
       throw new ReceptionistApiError(
-        `Failed to create conversation record (${insertConvRes.status}): ${sanitizePlainText(errText, 120)}`,
+        'Unable to initialize conversation record right now. Please try again shortly.',
         502,
         'CONVERSATION_PERSIST_FAILED'
       );
@@ -299,8 +300,9 @@ export async function persistConversationMessages(
 
     if (!insertMsgRes.ok) {
       const errText = await insertMsgRes.text().catch(() => '');
+      console.error('Supabase message insert failed:', insertMsgRes.status, sanitizePlainText(errText, 240));
       throw new ReceptionistApiError(
-        `Failed to save conversation message (${insertMsgRes.status}): ${sanitizePlainText(errText, 120)}`,
+        'Unable to store conversation message right now. Please try again shortly.',
         502,
         'MESSAGE_PERSIST_FAILED'
       );

@@ -6,6 +6,7 @@ import {
   CreatorEvaluation
 } from '../types/creator';
 import { servicesDb } from '../lib/supabase';
+import { sanitizeCsvCell } from '../lib/securityPolicy';
 
 export const TN_DISTRICTS = [
   'Ariyalur',
@@ -314,13 +315,18 @@ export const creatorService = {
   },
 
   // Submit Application to Real Backend API
-  submitApplication: async (formData: CreatorApplicationFormData): Promise<CreatorApplicationRecord> => {
+  submitApplication: async (
+    formData: CreatorApplicationFormData,
+    security?: { turnstileToken?: string; website_hp?: string }
+  ): Promise<CreatorApplicationRecord> => {
     const session = await creatorService.ensureUploadSession();
 
     const payload = {
       ...formData,
       uploadSessionId: session.uploadSessionId,
-      submissionSecret: session.submissionSecret
+      submissionSecret: session.submissionSecret,
+      ...(security?.turnstileToken ? { turnstileToken: security.turnstileToken } : {}),
+      ...(security?.website_hp !== undefined ? { website_hp: security.website_hp } : {})
     };
 
     const res = await fetch(resolveApiUrl('/api/creators/apply'), {
@@ -628,33 +634,33 @@ export const creatorService = {
         .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
 
       return [
-        `"${app.referenceNumber}"`,
-        `"${app.fullName.replace(/"/g, '""')}"`,
-        `"${app.status}"`,
-        `"${app.classification}"`,
-        `"${app.latestScore ?? 'Not Evaluated'}"`,
-        `"${app.whatsapp}"`,
-        `"${app.email}"`,
-        `"${app.district}"`,
-        `"${app.cityTown}"`,
-        `"${app.primaryPlatform}"`,
-        `"${app.followerCount}"`,
-        `"${app.subscriberCount}"`,
-        `"${app.averageViewsLast10}"`,
-        `"${app.categories.join('; ')}"`,
-        `"${[app.primaryLanguage, ...(app.additionalLanguages || [])].join('; ')}"`,
-        `"${(app.regionalDialects || []).join('; ')}"`,
-        `"${app.rateUgcVideo}"`,
-        `"${app.rateSponsoredReel}"`,
-        `"${app.rateStory}"`,
-        `"${app.rateOnLocationDaily}"`,
-        `"${(app.campaignMatches || []).join('; ')}"`,
-        ...(includePayments ? [`"${totalPaid}"`] : []),
-        `"${new Date(app.submittedAt).toLocaleDateString()}"`
+        sanitizeCsvCell(app.referenceNumber),
+        sanitizeCsvCell(app.fullName),
+        sanitizeCsvCell(app.status),
+        sanitizeCsvCell(app.classification),
+        sanitizeCsvCell(app.latestScore ?? 'Not Evaluated'),
+        sanitizeCsvCell(app.whatsapp),
+        sanitizeCsvCell(app.email),
+        sanitizeCsvCell(app.district),
+        sanitizeCsvCell(app.cityTown),
+        sanitizeCsvCell(app.primaryPlatform),
+        sanitizeCsvCell(app.followerCount),
+        sanitizeCsvCell(app.subscriberCount),
+        sanitizeCsvCell(app.averageViewsLast10),
+        sanitizeCsvCell(app.categories.join('; ')),
+        sanitizeCsvCell([app.primaryLanguage, ...(app.additionalLanguages || [])].join('; ')),
+        sanitizeCsvCell((app.regionalDialects || []).join('; ')),
+        sanitizeCsvCell(app.rateUgcVideo),
+        sanitizeCsvCell(app.rateSponsoredReel),
+        sanitizeCsvCell(app.rateStory),
+        sanitizeCsvCell(app.rateOnLocationDaily),
+        sanitizeCsvCell((app.campaignMatches || []).join('; ')),
+        ...(includePayments ? [sanitizeCsvCell(totalPaid)] : []),
+        sanitizeCsvCell(new Date(app.submittedAt).toLocaleDateString())
       ];
     });
 
-    return [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    return [headers.map((h) => sanitizeCsvCell(h)).join(','), ...rows.map(r => r.join(','))].join('\n');
   },
 
   exportCSV: async (customApps?: CreatorApplicationRecord[]): Promise<void> => {
@@ -666,13 +672,14 @@ export const creatorService = {
     if (!apps || apps.length === 0) return;
 
     const csvBody = creatorService.buildCSVContent(apps);
-    const csvContent = 'data:text/csv;charset=utf-8,' + csvBody;
-    const encodedUri = encodeURI(csvContent);
+    const blob = new Blob([csvBody], { type: 'text/csv;charset=utf-8;' });
+    const objectUrl = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
+    link.setAttribute('href', objectUrl);
     link.setAttribute('download', `unikorn360_creator_intelligence_${new Date().toISOString().slice(0, 10)}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
   }
 };

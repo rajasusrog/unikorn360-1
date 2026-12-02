@@ -1,6 +1,5 @@
 import {
   buildLiveAiFailurePersistInput,
-  createSlidingWindowRateLimiter,
   detectMessageLanguage,
   validateChatRequestPayload
 } from '../../../src/lib/receptionistKnowledge';
@@ -10,19 +9,11 @@ import {
   ReceptionistApiError,
   ReceptionistRuntimeEnv
 } from '../../../src/lib/receptionistServerCore';
-
-const checkChatRateLimit = createSlidingWindowRateLimiter(20, 60_000);
-
-function jsonResponse(body: unknown, status = 200, extraHeaders?: Record<string, string>): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store',
-      ...(extraHeaders || {})
-    }
-  });
-}
+import {
+  checkEdgeRateLimit,
+  getEdgeClientIp,
+  jsonApiResponse
+} from '../../_lib/edgeSecurity';
 
 export async function onRequestPost(context: {
   request: Request;
@@ -30,14 +21,10 @@ export async function onRequestPost(context: {
 }): Promise<Response> {
   const { request, env } = context;
 
-  const clientIp =
-    request.headers.get('CF-Connecting-IP') ||
-    request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ||
-    'unknown';
-
-  const rate = checkChatRateLimit(`chat:${clientIp}`);
+  const clientIp = getEdgeClientIp(request);
+  const rate = await checkEdgeRateLimit(env, `chat:${clientIp}`, 20, 60_000);
   if (!rate.allowed) {
-    return jsonResponse(
+    return jsonApiResponse(
       {
         error: `Too many chat requests. Please wait ${rate.retryAfterSeconds} seconds and try again.`,
         code: 'RATE_LIMITED',
@@ -52,12 +39,12 @@ export async function onRequestPost(context: {
   try {
     body = await request.json();
   } catch {
-    return jsonResponse({ error: 'Invalid JSON request body.', code: 'INVALID_JSON' }, 400);
+    return jsonApiResponse({ error: 'Invalid JSON request body.', code: 'INVALID_JSON' }, 400);
   }
 
   const validation = validateChatRequestPayload(body);
   if (validation.ok === false) {
-    return jsonResponse({ error: validation.error, code: 'VALIDATION_ERROR' }, 400);
+    return jsonApiResponse({ error: validation.error, code: 'VALIDATION_ERROR' }, 400);
   }
 
   const chatReq = validation.data;
@@ -154,7 +141,7 @@ export async function onRequestPost(context: {
       }
     }
 
-    return jsonResponse(
+    return jsonApiResponse(
       {
         ...result,
         conversationId,
@@ -201,10 +188,10 @@ export async function onRequestPost(context: {
           console.warn('Non-fatal failure event persistence warning:', failPersistErr);
         }
       }
-      return jsonResponse({ error: err.message, code: err.code, conversationId }, err.status);
+      return jsonApiResponse({ error: err.message, code: err.code, conversationId }, err.status);
     }
     console.error('Cloudflare Worker /api/receptionist/chat error:', err);
-    return jsonResponse(
+    return jsonApiResponse(
       { error: 'Unexpected error processing your message. Please try again.', code: 'INTERNAL_ERROR' },
       500
     );

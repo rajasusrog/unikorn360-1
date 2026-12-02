@@ -1,25 +1,16 @@
-import {
-  createSlidingWindowRateLimiter,
-  validateEnquirySubmissionPayload
-} from '../../../src/lib/receptionistKnowledge';
+import { isHoneypotTriggered } from '../../../src/lib/securityPolicy';
+import { validateEnquirySubmissionPayload } from '../../../src/lib/receptionistKnowledge';
 import { linkEnquiryToConversation } from '../../../src/lib/receptionistConversationStore';
 import {
   insertEnquiryIntoSupabaseRest,
   ReceptionistRuntimeEnv
 } from '../../../src/lib/receptionistServerCore';
-
-const checkEnquiryRateLimit = createSlidingWindowRateLimiter(6, 5 * 60_000);
-
-function jsonResponse(body: unknown, status = 200, extraHeaders?: Record<string, string>): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store',
-      ...(extraHeaders || {})
-    }
-  });
-}
+import {
+  checkEdgeRateLimit,
+  getEdgeClientIp,
+  jsonApiResponse,
+  verifyEdgeTurnstileToken
+} from '../../_lib/edgeSecurity';
 
 export async function onRequestPost(context: {
   request: Request;
@@ -27,14 +18,10 @@ export async function onRequestPost(context: {
 }): Promise<Response> {
   const { request, env } = context;
 
-  const clientIp =
-    request.headers.get('CF-Connecting-IP') ||
-    request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ||
-    'unknown';
-
-  const rate = checkEnquiryRateLimit(`enquiry:${clientIp}`);
+  const clientIp = getEdgeClientIp(request);
+  const rate = await checkEdgeRateLimit(env, `enquiry:${clientIp}`, 6, 5 * 60_000);
   if (!rate.allowed) {
-    return jsonResponse(
+    return jsonApiResponse(
       {
         error: `Please wait ${rate.retryAfterSeconds} seconds before submitting another enquiry.`,
         code: 'RATE_LIMITED',
@@ -45,16 +32,35 @@ export async function onRequestPost(context: {
     );
   }
 
-  let body: unknown;
+  let body: Record<string, unknown>;
   try {
-    body = await request.json();
+    body = (await request.json()) as Record<string, unknown>;
   } catch {
-    return jsonResponse({ error: 'Invalid JSON request body.', code: 'INVALID_JSON' }, 400);
+    return jsonApiResponse({ error: 'Invalid JSON request body.', code: 'INVALID_JSON' }, 400);
+  }
+
+  // Silent honeypot protection against automated lead spam
+  if (isHoneypotTriggered(body.website_hp) || isHoneypotTriggered(body.companyWebsiteHp)) {
+    return jsonApiResponse({ error: 'Invalid enquiry submission.', code: 'VALIDATION_ERROR' }, 400);
+  }
+
+  // Verify Cloudflare Turnstile server-side (fails closed on production hosts if unconfigured)
+  const turnstileCheck = await verifyEdgeTurnstileToken(
+    typeof body.turnstileToken === 'string' ? body.turnstileToken : undefined,
+    clientIp,
+    env,
+    { requestUrl: request.url }
+  );
+  if (turnstileCheck.ok === false) {
+    return jsonApiResponse(
+      { error: turnstileCheck.error, code: turnstileCheck.code },
+      turnstileCheck.status
+    );
   }
 
   const validation = validateEnquirySubmissionPayload(body);
   if (validation.ok === false) {
-    return jsonResponse(
+    return jsonApiResponse(
       {
         error: validation.error,
         fieldErrors: validation.fieldErrors,
@@ -67,7 +73,7 @@ export async function onRequestPost(context: {
   try {
     const saved = await insertEnquiryIntoSupabaseRest(validation.data, env);
     if (saved.ok === false) {
-      return jsonResponse(
+      return jsonApiResponse(
         {
           error: saved.error,
           code: saved.tableMissing ? 'MIGRATION_REQUIRED' : 'STORAGE_UNAVAILABLE'
@@ -88,7 +94,7 @@ export async function onRequestPost(context: {
       env
     );
 
-    return jsonResponse(
+    return jsonApiResponse(
       {
         success: true,
         referenceCode: saved.record.reference_code,
@@ -100,7 +106,7 @@ export async function onRequestPost(context: {
     );
   } catch (err) {
     console.error('Cloudflare Worker /api/receptionist/enquiry error:', err);
-    return jsonResponse(
+    return jsonApiResponse(
       { error: 'Unable to save your enquiry right now. Please try again or reach us on WhatsApp.' },
       500
     );

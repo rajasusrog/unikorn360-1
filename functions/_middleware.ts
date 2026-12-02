@@ -3,6 +3,11 @@ import {
   resolveCanonicalRedirect,
   resolvePublicRouteMeta
 } from '../src/lib/seo';
+import {
+  applySecurityHeadersToResponseHeaders,
+  isBlockedScraperUserAgent,
+  isSuspiciousScannerPath
+} from '../src/lib/securityPolicy';
 
 export interface PagesAssetsBinding {
   fetch(input: Request | URL | string, init?: RequestInit): Promise<Response>;
@@ -10,6 +15,10 @@ export interface PagesAssetsBinding {
 
 export interface PagesEnv {
   ASSETS: PagesAssetsBinding;
+  RATE_LIMIT_KV?: {
+    get(key: string): Promise<string | null>;
+    put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>;
+  };
 }
 
 export interface PagesFunctionContext {
@@ -19,7 +28,26 @@ export interface PagesFunctionContext {
 }
 
 const STATIC_FILE_EXTENSION_REGEX = /\.[a-z0-9]{1,8}$/i;
-const PASS_THROUGH_EXACT_PATHS = new Set(['/robots.txt', '/sitemap.xml', '/llms.txt', '/favicon.ico']);
+const PASS_THROUGH_EXACT_PATHS = new Set([
+  '/robots.txt',
+  '/sitemap.xml',
+  '/llms.txt',
+  '/favicon.ico',
+  '/.well-known/security.txt'
+]);
+
+function withSecurityHeaders(
+  response: Response,
+  options?: { isHtml?: boolean; stripWildcardCors?: boolean }
+): Response {
+  const headers = new Headers(response.headers);
+  applySecurityHeadersToResponseHeaders(headers, options);
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  });
+}
 
 async function fetchStaticAssetFollowingInternalRedirects(
   assets: PagesAssetsBinding,
@@ -53,26 +81,51 @@ export async function onRequest(context: PagesFunctionContext): Promise<Response
   const method = request.method.toUpperCase();
   const url = new URL(request.url);
   const host = url.hostname.toLowerCase();
+  const pathname = url.pathname || '/';
+
+  // 0. Fast-fail exploit scanner probes (/.env, wp-login.php, .php, etc.)
+  if (isSuspiciousScannerPath(pathname)) {
+    const headers = new Headers({
+      'Content-Type': 'text/plain; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Robots-Tag': 'noindex, nofollow'
+    });
+    applySecurityHeadersToResponseHeaders(headers, { isHtml: false });
+    return new Response('Not Found', { status: 404, headers });
+  }
+
+  // 0b. Block bulk AI training scrapers & automated harvesters (allow search & AI search bots + crawler manifests)
+  if (
+    !PASS_THROUGH_EXACT_PATHS.has(pathname) &&
+    !pathname.startsWith('/assets/') &&
+    isBlockedScraperUserAgent(request.headers.get('user-agent'))
+  ) {
+    const headers = new Headers({
+      'Content-Type': 'text/plain; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Robots-Tag': 'noindex, nofollow'
+    });
+    applySecurityHeadersToResponseHeaders(headers, { isHtml: false });
+    return new Response('Automated bulk scraping is not permitted.', { status: 403, headers });
+  }
 
   // 1. Enforce apex -> www and http -> https canonical domain 301 redirect
   //    (Never redirect *.pages.dev preview deployments or localhost)
   if (host === 'unikorn360.com' || (host === 'www.unikorn360.com' && url.protocol === 'http:')) {
-    const redirectPath = resolveCanonicalRedirect(`${url.pathname}${url.search}`) || `${url.pathname}${url.search}`;
-    return new Response(null, {
-      status: 301,
-      headers: {
-        Location: `${CANONICAL_ORIGIN}${redirectPath}`,
-        'Cache-Control': 'public, max-age=3600'
-      }
+    const redirectPath = resolveCanonicalRedirect(`${pathname}${url.search}`) || `${pathname}${url.search}`;
+    const headers = new Headers({
+      Location: `${CANONICAL_ORIGIN}${redirectPath}`,
+      'Cache-Control': 'public, max-age=3600'
     });
+    applySecurityHeadersToResponseHeaders(headers, { isHtml: false });
+    return new Response(null, { status: 301, headers });
   }
 
-  // Only perform HTML route/redirect logic on GET/HEAD; forward other methods directly
+  // Only perform HTML route/redirect logic on GET/HEAD; forward other methods directly with security headers
   if (method !== 'GET' && method !== 'HEAD') {
-    return next();
+    const apiRes = await next();
+    return withSecurityHeaders(apiRes, { isHtml: false, stripWildcardCors: true });
   }
-
-  const pathname = url.pathname || '/';
 
   // 2. Pass through API endpoints, crawler manifests, static assets, and explicit file extensions (except .html)
   if (
@@ -81,19 +134,29 @@ export async function onRequest(context: PagesFunctionContext): Promise<Response
     pathname.startsWith('/assets/') ||
     (STATIC_FILE_EXTENSION_REGEX.test(pathname) && !pathname.toLowerCase().endsWith('.html'))
   ) {
-    return next();
+    const passRes = await next();
+    const isApi = pathname.startsWith('/api/');
+    const headers = new Headers(passRes.headers);
+    applySecurityHeadersToResponseHeaders(headers, { isHtml: false, stripWildcardCors: true });
+    if (isApi) {
+      headers.set('X-Robots-Tag', 'noindex, nofollow');
+    }
+    return new Response(passRes.body, {
+      status: passRes.status,
+      statusText: passRes.statusText,
+      headers
+    });
   }
 
   // 3. Enforce canonical 301 redirects for legacy slugs, /creator-network, case variants, and trailing slashes
   const canonicalRedirectTarget = resolveCanonicalRedirect(`${pathname}${url.search}`);
   if (canonicalRedirectTarget) {
-    return new Response(null, {
-      status: 301,
-      headers: {
-        Location: new URL(canonicalRedirectTarget, url.origin).toString(),
-        'Cache-Control': 'public, max-age=3600'
-      }
+    const headers = new Headers({
+      Location: new URL(canonicalRedirectTarget, url.origin).toString(),
+      'Cache-Control': 'public, max-age=3600'
     });
+    applySecurityHeadersToResponseHeaders(headers, { isHtml: false });
+    return new Response(null, { status: 301, headers });
   }
 
   // 4. Resolve authoritative route metadata and serve clean HTTP 200 (zero 308 trailing-slash bounces) or HTTP 404
@@ -111,6 +174,7 @@ export async function onRequest(context: PagesFunctionContext): Promise<Response
       const headers = new Headers(assetRes.headers);
       headers.set('Content-Type', 'text/html; charset=utf-8');
       headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
+      applySecurityHeadersToResponseHeaders(headers, { isHtml: true, stripWildcardCors: true });
       if (!routeMeta.isIndexable) {
         headers.set('X-Robots-Tag', 'noindex, nofollow');
       }
@@ -132,6 +196,7 @@ export async function onRequest(context: PagesFunctionContext): Promise<Response
   notFoundHeaders.set('Content-Type', 'text/html; charset=utf-8');
   notFoundHeaders.set('X-Robots-Tag', 'noindex, nofollow');
   notFoundHeaders.set('Cache-Control', 'no-store');
+  applySecurityHeadersToResponseHeaders(notFoundHeaders, { isHtml: true, stripWildcardCors: true });
 
   if (notFoundRes.ok) {
     return new Response(method === 'HEAD' ? null : notFoundRes.body, {

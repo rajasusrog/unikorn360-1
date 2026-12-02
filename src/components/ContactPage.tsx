@@ -25,7 +25,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate }) => {
     email: initialDraft.email || '',
     businessName: initialDraft.businessName || '',
     location: '',
-    primaryNeed: 'Business Intelligence & Dashboards',
+    primaryNeed: 'Websites & Software',
     meetingMode: 'virtual',
     notes: initialDraft.notes || ''
   });
@@ -72,37 +72,24 @@ Please let me know how we can connect.`;
 
   const schema = {
     '@context': 'https://schema.org',
-    '@type': 'ContactPage',
-    name: 'Contact Unikorn360 Business Intelligence',
-    description: 'Contact Unikorn360. Discuss custom websites, software, AI automation, cybersecurity, and business intelligence.',
-    url: 'https://www.unikorn360.com/contact',
-    mainEntity: {
-      '@type': 'LocalBusiness',
-      name: 'Unikorn360 Business Intelligence',
-      founder: {
-        '@type': 'Person',
-        name: 'S. Rajkumar'
+    '@graph': [
+      {
+        '@type': 'ContactPage',
+        '@id': 'https://www.unikorn360.com/contact#webpage',
+        name: 'Contact UNIKORN360 Business Intelligence',
+        description: 'Contact UNIKORN360. Discuss custom websites, software, AI automation, cybersecurity, and business intelligence.',
+        url: 'https://www.unikorn360.com/contact',
+        isPartOf: { '@id': 'https://www.unikorn360.com/#website' },
+        mainEntity: { '@id': 'https://www.unikorn360.com/#organization' }
       },
-      taxID: BUSINESS_INFO.gstin,
-      telephone: '+919884824360',
-      email: 'contact.unikorn360@gmail.com',
-      address: {
-        '@type': 'PostalAddress',
-        streetAddress: '1st Floor, Shop No. 3, VK Complex, P.J.N. Road, Kamarajapuram',
-        addressLocality: 'Vaniyambadi',
-        addressRegion: 'Tamil Nadu',
-        postalCode: '635751',
-        addressCountry: 'IN'
-      },
-      openingHoursSpecification: [
-        {
-          '@type': 'OpeningHoursSpecification',
-          dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
-          opens: '09:30',
-          closes: '19:00'
-        }
-      ]
-    }
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://www.unikorn360.com/' },
+          { '@type': 'ListItem', position: 2, name: 'Contact Us', item: 'https://www.unikorn360.com/contact' }
+        ]
+      }
+    ]
   };
 
   return (
@@ -146,8 +133,11 @@ Please let me know how we can connect.`;
             <figure className="bg-white border border-[#E4DFD5] rounded-xl p-3 shadow-xs">
               <div className="rounded-lg overflow-hidden bg-[#080A0E]">
                 <img
-                  src="/assets/brand/unikorn360-founder-card-v1.jpg"
+                  src="/assets/brand/unikorn360-founder-card-800.webp"
                   alt="UNIKORN360 Business Card — S. Rajkumar, Founder & CEO, +91 98848 24360, Vaniyambadi"
+                  width={800}
+                  height={447}
+                  decoding="async"
                   className="w-full h-auto object-contain"
                 />
               </div>
@@ -359,14 +349,15 @@ Please let me know how we can connect.`;
                         onChange={(e) => setForm({ ...form, primaryNeed: e.target.value })}
                         className="w-full p-2.5 bg-[#F6F5F1] border border-[#E4DFD5] rounded-lg text-xs text-[#0B1426] focus:bg-white focus:outline-none focus:border-[#0B1426]"
                       >
-                        <option value="Business Intelligence & Dashboards">Business Intelligence &amp; Dashboards</option>
-                        <option value="Websites & Custom Software">Websites &amp; Custom Software</option>
-                        <option value="Cybersecurity & Audit">Cybersecurity &amp; Audit</option>
-                        <option value="Performance Marketing & Growth">Performance Marketing &amp; Growth</option>
-                        <option value="Creator Campaigns & Influence">Creator Campaigns &amp; Influence</option>
-                        <option value="AI & Workflow Automation">AI &amp; Workflow Automation</option>
-                        <option value="Business Operations & Support">Business Operations &amp; Support</option>
-                        <option value="Strategic & Executive Consulting">Strategic &amp; Executive Consulting</option>
+                        <option value="Websites & Software">Websites &amp; Software</option>
+                        <option value="Security & Maintenance">Security &amp; Maintenance</option>
+                        <option value="Marketing & Creator Campaigns">Marketing &amp; Creator Campaigns</option>
+                        <option value="AI, Automation & Business Systems">AI, Automation &amp; Business Systems</option>
+                        <option value="Research & Business Strategy">Research &amp; Business Strategy</option>
+                        <option value="Business Setup & Documentation">Business Setup &amp; Documentation</option>
+                        <option value="Standalone Software Products (InvoicePro360 / Deeds360 / Property360 / Advocate360)">
+                          Standalone Software Products (InvoicePro360 / Deeds360 / Property360 / Advocate360)
+                        </option>
                       </select>
                     </div>
 
@@ -402,11 +393,36 @@ Please let me know how we can connect.`;
                     />
                   </div>
 
-                  <div className="pt-2">
+                  <div className="pt-2 space-y-2.5">
                     <WhatsAppSubmitButton
                       label="Review WhatsApp Message"
                       subtext="Prepares your message for review before opening WhatsApp."
                     />
+                    <p className="text-[11px] text-[#526176] leading-relaxed">
+                      For business users aged 18+. By submitting an inquiry, you acknowledge our{' '}
+                      <a
+                        href="/privacy-policy"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          onNavigate('/privacy-policy');
+                        }}
+                        className="text-[#0B1426] underline hover:text-[#C49A36]"
+                      >
+                        Privacy Policy
+                      </a>{' '}
+                      and{' '}
+                      <a
+                        href="/disclaimer"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          onNavigate('/disclaimer');
+                        }}
+                        className="text-[#0B1426] underline hover:text-[#C49A36]"
+                      >
+                        Legal &amp; Advisory Disclaimer
+                      </a>
+                      .
+                    </p>
                   </div>
                 </form>
               )}

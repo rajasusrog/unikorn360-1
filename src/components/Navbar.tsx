@@ -155,7 +155,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       </div>
 
       {/* Main Bar */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2">
         {/* Brand Logo */}
         <a
           href="/"
@@ -163,27 +163,30 @@ export const Navbar: React.FC<NavbarProps> = ({
             e.preventDefault();
             handleNav('/');
           }}
-          className="flex items-center gap-3 group text-left cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#214E78] rounded p-1"
+          className="flex items-center gap-2 sm:gap-3 min-w-0 group text-left cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#214E78] rounded p-1"
           id="nav-brand-logo"
           aria-label="Unikorn360 Home"
         >
-          <div className="w-14 h-14 sm:w-16 sm:h-16 bg-white border border-[#D8DEE5] rounded-xl flex items-center justify-center p-0.5 group-hover:border-[#A57C35] transition-all relative overflow-hidden shadow-sm shrink-0">
+          <div className="w-10 h-10 sm:w-14 sm:h-14 bg-white border border-[#D8DEE5] rounded-xl flex items-center justify-center p-0.5 group-hover:border-[#A57C35] transition-all relative overflow-hidden shadow-sm shrink-0">
             <img 
-              src="/assets/aistudio/ChatGPT_Image_Oct_30__2026__06_57_30_AM_a8896c5c.png" 
+              src="/assets/brand/unikorn360-mark-128.webp" 
               alt="UNIKORN360 Logo" 
+              width={128}
+              height={97}
+              decoding="async"
               className="w-full h-full object-contain group-hover:scale-105 transition-transform"
             />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xl sm:text-2xl font-bold tracking-[0.15em] text-[#30363D] uppercase font-serif">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <span className="text-base sm:text-2xl font-bold tracking-[0.08em] sm:tracking-[0.15em] text-[#30363D] uppercase font-serif truncate">
                 UNIKORN<span className="text-[#A57C35] font-semibold">360</span>
               </span>
-              <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 bg-[#E9EDF0] text-[#214E78] border border-[#D8DEE5] tracking-[0.2em] rounded">
+              <span className="hidden sm:inline-block text-[9px] font-bold uppercase px-1.5 py-0.5 bg-[#E9EDF0] text-[#214E78] border border-[#D8DEE5] tracking-[0.2em] rounded shrink-0">
                 BI
               </span>
             </div>
-            <p className="text-[10px] sm:text-[11px] text-[#505B66] uppercase tracking-[0.15em] font-medium mt-0.5">
+            <p className="text-[9px] sm:text-[11px] text-[#505B66] uppercase tracking-[0.06em] sm:tracking-[0.15em] font-medium mt-0.5 truncate">
               Business Intelligence &amp; Systems
             </p>
           </div>
@@ -580,17 +583,20 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
 
         {/* Mobile menu trigger */}
-        <div className="flex lg:hidden items-center gap-2">
+        <div className="flex lg:hidden items-center gap-1.5 shrink-0">
           <button
+            type="button"
             onClick={() => onOpenReviewModal('Mobile Quick Inquiry')}
-            className="px-3 py-2 text-[10px] uppercase tracking-[0.1em] font-bold bg-[#214E78] text-white rounded shadow"
+            className="px-2.5 py-2 text-[10px] uppercase tracking-[0.06em] font-bold bg-[#214E78] text-white rounded shadow whitespace-nowrap cursor-pointer"
           >
-            Discuss Project
+            <span className="sm:hidden">Enquire</span>
+            <span className="hidden sm:inline">Discuss Project</span>
           </button>
 
           <button
+            type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-2 text-[#505B66] hover:text-[#30363D] border border-[#D8DEE5] rounded bg-[#F5F6F7]"
+            className="p-2 text-[#505B66] hover:text-[#30363D] border border-[#D8DEE5] rounded bg-[#F5F6F7] cursor-pointer"
             aria-label="Toggle Navigation Menu"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -740,14 +746,14 @@ export const Navbar: React.FC<NavbarProps> = ({
               Contact Advisory Desk
             </a>
             <a
-              href="/admin"
+              href="/faq"
               onClick={(e) => {
                 e.preventDefault();
-                handleNav('/admin');
+                handleNav('/faq');
               }}
-              className="text-left py-2 px-3 rounded hover:bg-[#F5F6F7] text-[#505B66] text-[11px]"
+              className="text-left py-2 px-3 rounded hover:bg-[#F5F6F7] text-[#30363D]"
             >
-              Admin Desk (Restricted)
+              Frequently Asked Questions
             </a>
           </div>
 

@@ -27,6 +27,15 @@ export interface ReceptionistRuntimeEnv {
   VITE_SUPABASE_PUBLISHABLE_KEY?: string;
   SUPABASE_ANON_KEY?: string;
   VITE_SUPABASE_ANON_KEY?: string;
+  TURNSTILE_SECRET_KEY?: string;
+  RECEPTIONIST_GATEWAY_SECRET?: string;
+  KNOWLEDGE_API_TOKEN?: string;
+  RECEPTIONIST_CHAT_UPSTREAM_URL?: string;
+  CF_PAGES?: string;
+  RATE_LIMIT_KV?: {
+    get(key: string): Promise<string | null>;
+    put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>;
+  };
 }
 
 export class ReceptionistApiError extends Error {
@@ -125,7 +134,7 @@ export function buildCloudflareChatPayload(
  */
 export async function handleReceptionistChat(
   req: ReceptionistChatRequest,
-  _env: ReceptionistRuntimeEnv,
+  env: ReceptionistRuntimeEnv,
   fetchImpl: typeof fetch = fetch
 ): Promise<ReceptionistChatResponse> {
   if (req.mode === 'demo') {
@@ -141,13 +150,21 @@ export async function handleReceptionistChat(
     );
   }
 
+  const upstreamUrl =
+    (env.RECEPTIONIST_CHAT_UPSTREAM_URL || '').trim() || CLOUDFLARE_RECEPTIONIST_CHAT_URL;
+  const gatewaySecret = (env.RECEPTIONIST_GATEWAY_SECRET || '').trim();
+  const upstreamHeaders: Record<string, string> = {
+    'Content-Type': 'application/json'
+  };
+  if (gatewaySecret) {
+    upstreamHeaders['X-Unikorn-Gateway-Token'] = gatewaySecret;
+  }
+
   let upstreamRes: Response;
   try {
-    upstreamRes = await fetchImpl(CLOUDFLARE_RECEPTIONIST_CHAT_URL, {
+    upstreamRes = await fetchImpl(upstreamUrl, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
+      headers: upstreamHeaders,
       body: JSON.stringify(upstreamPayload)
     });
   } catch (err) {

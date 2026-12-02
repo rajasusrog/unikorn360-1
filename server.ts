@@ -46,6 +46,13 @@ import {
   updateAdminConversation
 } from './src/lib/receptionistConversationStore';
 import { ReceptionistEnquiryRecord } from './src/types/receptionist';
+import {
+  BASE_SECURITY_HEADERS,
+  buildStrictCorsHeaders,
+  HTML_SECURITY_HEADERS,
+  isBlockedScraperUserAgent,
+  isSuspiciousScannerPath
+} from './src/lib/securityPolicy';
 
 dotenv.config();
 
@@ -53,14 +60,51 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
+
 const isProd = process.env.NODE_ENV === 'production';
 const PORT = isProd
   ? parseInt(process.env.PORT || '3000', 10)
   : parseInt(process.env.DEFAULT_APP_PORT || '3000', 10);
 
-// Support body parsing with realistic size bounds
-app.use(express.json({ limit: '35mb' }));
-app.use(express.urlencoded({ extended: true, limit: '35mb' }));
+// Global security headers + fast-fail scanner/bulk-scraper defense
+app.use((req: Request, res: Response, next: NextFunction) => {
+  const isApi = req.path.startsWith('/api/');
+  const headersToApply = isApi ? BASE_SECURITY_HEADERS : HTML_SECURITY_HEADERS;
+  for (const [key, value] of Object.entries(headersToApply)) {
+    res.setHeader(key, value);
+  }
+  if (isApi) {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  }
+  if (isSuspiciousScannerPath(req.path)) {
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(404).type('text/plain').send('Not Found');
+  }
+  if (
+    req.path !== '/robots.txt' &&
+    req.path !== '/llms.txt' &&
+    req.path !== '/.well-known/security.txt' &&
+    isBlockedScraperUserAgent(req.headers['user-agent'])
+  ) {
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    return res.status(403).type('text/plain').send('Automated bulk scraping is not permitted.');
+  }
+  next();
+});
+
+// Tight default 1 MB body parser (35 MB allowed exclusively on /api/creators/upload-relay)
+const defaultJsonParser = express.json({ limit: '1mb' });
+const relayJsonParser = express.json({ limit: '35mb' });
+app.use((req: Request, res: Response, next: NextFunction) => {
+  if (req.path === '/api/creators/upload-relay') {
+    return next();
+  }
+  return defaultJsonParser(req, res, next);
+});
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 // ====================================================================
 // SUPABASE CLIENT SETUP (Strict Separation of Server Secrets & Capabilities)
@@ -614,7 +658,11 @@ function rateLimit(limit: number, windowMs: number) {
     if (process.env.NODE_ENV === 'test') {
       return next();
     }
-    const ip = (req.headers['x-forwarded-for'] as string)?.split(',')[0] || req.socket.remoteAddress || 'unknown';
+    const ip =
+      (req.headers['cf-connecting-ip'] as string)?.trim() ||
+      req.ip ||
+      req.socket.remoteAddress ||
+      'unknown';
     const now = Date.now();
     const bucket = ipRateLimits.get(ip);
 
@@ -1767,7 +1815,7 @@ app.post('/api/creators/upload-sign', rateLimit(30, 60000), async (req: Request,
 });
 
 // 2. Server Relay Upload
-app.post('/api/creators/upload-relay', rateLimit(20, 60000), async (req: Request, res: Response) => {
+app.post('/api/creators/upload-relay', relayJsonParser, rateLimit(20, 60000), async (req: Request, res: Response) => {
   try {
     const { uploadSessionId, submissionSecret, storagePath, fileData, fileType, originalFilename, category } = req.body;
 
@@ -3490,25 +3538,47 @@ const receptionistKnowledgeLimiter = createSlidingWindowRateLimiter(60, 60_000);
 const previewReceptionistEnquiries: ReceptionistEnquiryRecord[] = [];
 
 function getRequestClientIp(req: Request): string {
-  const fwd = req.headers['x-forwarded-for'];
-  if (typeof fwd === 'string' && fwd.trim()) {
-    return fwd.split(',')[0].trim();
+  const cfIp = req.headers['cf-connecting-ip'];
+  if (typeof cfIp === 'string' && cfIp.trim()) {
+    return cfIp.trim();
   }
   return req.ip || req.socket?.remoteAddress || 'unknown';
 }
 
-app.options('/api/receptionist/knowledge', (_req: Request, res: Response) => {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+function applyKnowledgeCorsHeaders(req: Request, res: Response): void {
+  const corsHeaders = buildStrictCorsHeaders(
+    typeof req.headers.origin === 'string' ? req.headers.origin : null,
+    'GET, HEAD, OPTIONS',
+    'Content-Type, Authorization, X-Unikorn-Knowledge-Token'
+  );
+  for (const [key, value] of Object.entries(corsHeaders)) {
+    res.setHeader(key, value);
+  }
+}
+
+app.options('/api/receptionist/knowledge', (req: Request, res: Response) => {
+  applyKnowledgeCorsHeaders(req, res);
   res.setHeader('Access-Control-Max-Age', '86400');
   return res.status(204).send();
 });
 
 app.get('/api/receptionist/knowledge', async (req: Request, res: Response) => {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  applyKnowledgeCorsHeaders(req, res);
+
+  const requiredKnowledgeToken = (process.env.KNOWLEDGE_API_TOKEN || '').trim();
+  if (requiredKnowledgeToken) {
+    const providedToken = String(req.headers['x-unikorn-knowledge-token'] || '').trim();
+    const requestOrigin = typeof req.headers.origin === 'string' ? req.headers.origin : '';
+    const isSameOriginBrowser = requestOrigin === 'https://www.unikorn360.com' || requestOrigin.startsWith('http://localhost:') || requestOrigin.startsWith('http://127.0.0.1:');
+    if (!isSameOriginBrowser && providedToken !== requiredKnowledgeToken) {
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(403).json({
+        ok: false,
+        error: 'Unauthorized knowledge API consumer.',
+        code: 'FORBIDDEN'
+      });
+    }
+  }
 
   const ip = getRequestClientIp(req);
   const rate = receptionistKnowledgeLimiter(`knowledge:${ip}`);
@@ -3525,7 +3595,7 @@ app.get('/api/receptionist/knowledge', async (req: Request, res: Response) => {
 
   try {
     const knowledge = await fetchCentralBusinessKnowledge(process.env);
-    res.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
+    res.setHeader('Cache-Control', 'private, max-age=300, stale-while-revalidate=600');
     return res.status(200).json(knowledge);
   } catch (err) {
     console.error('Error in GET /api/receptionist/knowledge:', err);

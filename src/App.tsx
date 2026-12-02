@@ -57,6 +57,13 @@ import { SolutionsHubPage } from './components/SolutionsHubPage';
 import { ResourcesHubPage } from './components/ResourcesHubPage';
 import { AboutPage } from './components/AboutPage';
 import { ContactPage } from './components/ContactPage';
+import { FaqHubPage } from './pages/FaqHubPage';
+import { PrivacyPolicyPage } from './pages/legal/PrivacyPolicyPage';
+import { TermsOfServicePage } from './pages/legal/TermsOfServicePage';
+import { DisclaimerPage } from './pages/legal/DisclaimerPage';
+import { CookiePolicyPage } from './pages/legal/CookiePolicyPage';
+import { RefundPolicyPage } from './pages/legal/RefundPolicyPage';
+import { SecurityPolicyPage } from './pages/legal/SecurityPolicyPage';
 
 export interface AppProps {
   initialPath?: string;
@@ -542,6 +549,40 @@ export default function App({ initialPath, initialSearch }: AppProps = {}) {
           onNavigate={navigate}
         />
       );
+    }
+
+    // 13. Enterprise FAQ & Governance / Legal Trust Center Pages
+    if (currentPath === '/faq') {
+      return (
+        <FaqHubPage
+          onNavigate={navigate}
+          onOpenReviewModal={handleOpenReviewModal}
+        />
+      );
+    }
+
+    if (currentPath === '/privacy-policy') {
+      return <PrivacyPolicyPage onNavigate={navigate} />;
+    }
+
+    if (currentPath === '/terms') {
+      return <TermsOfServicePage onNavigate={navigate} />;
+    }
+
+    if (currentPath === '/disclaimer') {
+      return <DisclaimerPage onNavigate={navigate} />;
+    }
+
+    if (currentPath === '/cookie-policy') {
+      return <CookiePolicyPage onNavigate={navigate} />;
+    }
+
+    if (currentPath === '/refund-policy') {
+      return <RefundPolicyPage onNavigate={navigate} />;
+    }
+
+    if (currentPath === '/security') {
+      return <SecurityPolicyPage onNavigate={navigate} />;
     }
 
     // Return branded HTTP 404 NotFoundPage for unrecognized paths & invalid sub-slugs

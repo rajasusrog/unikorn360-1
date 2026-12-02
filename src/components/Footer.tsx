@@ -58,8 +58,12 @@ export const Footer: React.FC<FooterProps> = ({
             <div className="flex items-start gap-4">
               <div className="w-24 h-24 sm:w-28 sm:h-28 bg-white border border-[#E4DFD5] rounded-xl flex items-center justify-center p-1.5 shadow-xs shrink-0 overflow-hidden">
                 <img
-                  src="/assets/brand/unikorn360-bi-square-v1.png"
+                  src="/assets/brand/unikorn360-bi-square-256.webp"
                   alt="UNIKORN360 Business Intelligence — Intelligent Systems. Real-World Impact."
+                  width={256}
+                  height={256}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-contain"
                 />
               </div>
@@ -289,11 +293,11 @@ export const Footer: React.FC<FooterProps> = ({
               </li>
               <li>
                 <a
-                  href="/admin"
-                  onClick={(e) => { e.preventDefault(); handleNav('/admin'); }}
-                  className="text-[11px] text-[#526176] hover:text-[#0B1426] transition-colors block"
+                  href="/faq"
+                  onClick={(e) => { e.preventDefault(); handleNav('/faq'); }}
+                  className="hover:text-[#0B1426] transition-colors block"
                 >
-                  Admin Control Desk
+                  FAQ
                 </a>
               </li>
             </ul>
@@ -301,10 +305,37 @@ export const Footer: React.FC<FooterProps> = ({
 
         </div>
 
+        {/* Governance, Legal & Trust Row */}
+        <nav
+          aria-label="Legal and governance links"
+          className="pt-6 pb-4 border-b border-[#E4DFD5] flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#526176]"
+        >
+          {[
+            { path: '/privacy-policy', label: 'Privacy Policy' },
+            { path: '/terms', label: 'Terms of Service' },
+            { path: '/disclaimer', label: 'Legal & AI Disclaimer' },
+            { path: '/cookie-policy', label: 'Cookie Policy' },
+            { path: '/refund-policy', label: 'Refund Policy' },
+            { path: '/security', label: 'Security & Disclosure' }
+          ].map((link) => (
+            <a
+              key={link.path}
+              href={link.path}
+              onClick={(e) => {
+                e.preventDefault();
+                handleNav(link.path);
+              }}
+              className="hover:text-[#0B1426] transition-colors"
+            >
+              {link.label}
+            </a>
+          ))}
+        </nav>
+
         {/* Bottom Bar */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#526176]">
+        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#526176]">
           <p>
-            © {new Date().getFullYear()} {BUSINESS_INFO.brand}. Founder: {BUSINESS_INFO.founder}. Vaniyambadi, Tamil Nadu.
+            © {new Date().getFullYear()} {BUSINESS_INFO.brand}. Sole Proprietorship · Proprietor: {BUSINESS_INFO.founder}. Vaniyambadi, Tamil Nadu.
           </p>
           <div className="flex flex-wrap items-center gap-4 text-xs">
             <span>Written Scope &amp; Quotations</span>

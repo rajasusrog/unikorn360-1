@@ -1,38 +1,30 @@
-import { createSlidingWindowRateLimiter } from '../../../src/lib/receptionistKnowledge';
+import {
+  buildStrictCorsHeaders,
+  isAllowedApiOrigin
+} from '../../../src/lib/securityPolicy';
 import {
   fetchCentralBusinessKnowledge,
   ReceptionistRuntimeEnv
 } from '../../../src/lib/receptionistServerCore';
+import {
+  checkEdgeRateLimit,
+  getEdgeClientIp,
+  jsonApiResponse
+} from '../../_lib/edgeSecurity';
 
-const checkKnowledgeRateLimit = createSlidingWindowRateLimiter(60, 60_000);
-
-const PUBLIC_CORS_HEADERS: Record<string, string> = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization'
-};
-
-function jsonResponse(
-  body: unknown,
-  status = 200,
-  extraHeaders?: Record<string, string>,
-  headOnly = false
-): Response {
-  return new Response(headOnly ? null : JSON.stringify(body), {
-    status,
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      ...PUBLIC_CORS_HEADERS,
-      ...(extraHeaders || {})
-    }
-  });
+function getCorsHeaders(request?: Request): Record<string, string> {
+  return buildStrictCorsHeaders(
+    request?.headers.get('Origin') || null,
+    'GET, HEAD, OPTIONS',
+    'Content-Type, Authorization, X-Unikorn-Knowledge-Token'
+  );
 }
 
-export function onRequestOptions(): Response {
+export function onRequestOptions(context?: { request?: Request }): Response {
   return new Response(null, {
     status: 204,
     headers: {
-      ...PUBLIC_CORS_HEADERS,
+      ...getCorsHeaders(context?.request),
       'Access-Control-Max-Age': '86400'
     }
   });
@@ -46,15 +38,30 @@ async function handleKnowledgeRequest(
   headOnly: boolean
 ): Promise<Response> {
   const { request, env } = context;
+  const corsHeaders = getCorsHeaders(request);
 
-  const clientIp =
-    request.headers.get('CF-Connecting-IP') ||
-    request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ||
-    'unknown';
+  const requiredToken = (env.KNOWLEDGE_API_TOKEN || '').trim();
+  if (requiredToken) {
+    const providedToken = (request.headers.get('X-Unikorn-Knowledge-Token') || '').trim();
+    const requestOrigin = request.headers.get('Origin');
+    if (!isAllowedApiOrigin(requestOrigin) && providedToken !== requiredToken) {
+      return jsonApiResponse(
+        {
+          ok: false,
+          error: 'Unauthorized knowledge API consumer.',
+          code: 'FORBIDDEN'
+        },
+        403,
+        { ...corsHeaders, 'Cache-Control': 'no-store' },
+        headOnly
+      );
+    }
+  }
 
-  const rate = checkKnowledgeRateLimit(`knowledge:${clientIp}`);
+  const clientIp = getEdgeClientIp(request);
+  const rate = await checkEdgeRateLimit(env, `knowledge:${clientIp}`, 60, 60_000);
   if (!rate.allowed) {
-    return jsonResponse(
+    return jsonApiResponse(
       {
         ok: false,
         error: `Too many knowledge requests. Please wait ${rate.retryAfterSeconds} seconds and try again.`,
@@ -63,6 +70,7 @@ async function handleKnowledgeRequest(
       },
       429,
       {
+        ...corsHeaders,
         'Cache-Control': 'no-store',
         'Retry-After': String(rate.retryAfterSeconds)
       },
@@ -72,24 +80,25 @@ async function handleKnowledgeRequest(
 
   try {
     const knowledge = await fetchCentralBusinessKnowledge(env);
-    return jsonResponse(
+    return jsonApiResponse(
       knowledge,
       200,
       {
-        'Cache-Control': 'public, max-age=300, stale-while-revalidate=600'
+        ...corsHeaders,
+        'Cache-Control': 'private, max-age=300, stale-while-revalidate=600'
       },
       headOnly
     );
   } catch (err) {
     console.error('Cloudflare Worker /api/receptionist/knowledge error:', err);
-    return jsonResponse(
+    return jsonApiResponse(
       {
         ok: false,
         error: 'Unable to load UNIKORN360 central business knowledge right now.',
         code: 'KNOWLEDGE_UNAVAILABLE'
       },
       500,
-      { 'Cache-Control': 'no-store' },
+      { ...corsHeaders, 'Cache-Control': 'no-store' },
       headOnly
     );
   }

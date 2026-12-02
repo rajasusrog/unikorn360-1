@@ -232,17 +232,35 @@ async function runKnowledgeTests() {
   assert.ok(chatbotContext.includes('InvoicePro360'));
   assert.ok(chatbotContext.includes('Website Development'));
 
-  // 4. Verify Cloudflare Pages Function handlers (GET, HEAD, OPTIONS)
-  const optRes = cfKnowledgeOptions();
-  assert.equal(optRes.status, 204);
-  assert.equal(optRes.headers.get('access-control-allow-origin'), '*');
+  // 4. Verify Cloudflare Pages Function handlers (GET, HEAD, OPTIONS) with strict CORS (zero wildcard *)
+  const optAllowed = cfKnowledgeOptions({
+    request: new Request('https://www.unikorn360.com/api/receptionist/knowledge', {
+      method: 'OPTIONS',
+      headers: { Origin: 'https://www.unikorn360.com' }
+    })
+  });
+  assert.equal(optAllowed.status, 204);
+  assert.equal(optAllowed.headers.get('access-control-allow-origin'), 'https://www.unikorn360.com');
+  assert.equal(optAllowed.headers.get('vary'), 'Origin');
+
+  const optBlocked = cfKnowledgeOptions({
+    request: new Request('https://www.unikorn360.com/api/receptionist/knowledge', {
+      method: 'OPTIONS',
+      headers: { Origin: 'https://evil.example' }
+    })
+  });
+  assert.equal(optBlocked.status, 204);
+  assert.equal(optBlocked.headers.get('access-control-allow-origin'), null);
 
   const getRes = await cfKnowledgeGet({
-    request: new Request('https://www.unikorn360.com/api/receptionist/knowledge', { method: 'GET' }),
+    request: new Request('https://www.unikorn360.com/api/receptionist/knowledge', {
+      method: 'GET',
+      headers: { Origin: 'https://www.unikorn360.com' }
+    }),
     env: {}
   });
   assert.equal(getRes.status, 200);
-  assert.equal(getRes.headers.get('access-control-allow-origin'), '*');
+  assert.equal(getRes.headers.get('access-control-allow-origin'), 'https://www.unikorn360.com');
   const cfJson = (await getRes.json()) as CentralBusinessKnowledgeResponse;
   assert.equal(cfJson.ok, true);
   assert.equal(cfJson.divisions.length, 6);
@@ -264,9 +282,18 @@ async function runKnowledgeTests() {
   const baseUrl = `http://127.0.0.1:${address.port}`;
 
   try {
-    const httpKnowledgeRes = await fetch(`${baseUrl}/api/receptionist/knowledge`);
+    const httpKnowledgeRes = await fetch(`${baseUrl}/api/receptionist/knowledge`, {
+      headers: { Origin: 'https://www.unikorn360.com' }
+    });
     assert.equal(httpKnowledgeRes.status, 200);
-    assert.equal(httpKnowledgeRes.headers.get('access-control-allow-origin'), '*');
+    assert.equal(httpKnowledgeRes.headers.get('access-control-allow-origin'), 'https://www.unikorn360.com');
+
+    const untrustedOriginRes = await fetch(`${baseUrl}/api/receptionist/knowledge`, {
+      headers: { Origin: 'https://untrusted-scraper.example' }
+    });
+    assert.equal(untrustedOriginRes.status, 200);
+    assert.equal(untrustedOriginRes.headers.get('access-control-allow-origin'), null);
+
     const httpJson = (await httpKnowledgeRes.json()) as CentralBusinessKnowledgeResponse;
     assert.equal(httpJson.ok, true);
     assert.equal(httpJson.schemaVersion, '1.0');

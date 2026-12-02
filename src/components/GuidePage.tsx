@@ -40,20 +40,14 @@ export const GuidePage: React.FC<GuidePageProps> = ({
         '@id': `https://www.unikorn360.com/resources/${guide.slug}#article`,
         headline: guide.title,
         description: guide.metaDescription,
-        datePublished: '2025-01-15T09:00:00+05:30',
-        dateModified: '2025-03-01T10:00:00+05:30',
+        image: 'https://www.unikorn360.com/assets/brand/unikorn360-bi-banner-v1.png',
+        datePublished: '2026-01-15T09:00:00+05:30',
+        dateModified: '2026-12-01T10:00:00+05:30',
         author: {
-          '@type': 'Organization',
-          name: 'Unikorn360 Business Intelligence',
-          url: 'https://www.unikorn360.com'
+          '@id': 'https://www.unikorn360.com/#founder'
         },
         publisher: {
-          '@type': 'Organization',
-          name: 'Unikorn360 Business Intelligence',
-          logo: {
-            '@type': 'ImageObject',
-            url: 'https://www.unikorn360.com/assets/aistudio/ChatGPT_Image_Oct_30__2026__06_57_30_AM_a8896c5c.png'
-          }
+          '@id': 'https://www.unikorn360.com/#organization'
         },
         mainEntityOfPage: {
           '@type': 'WebPage',

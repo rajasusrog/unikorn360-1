@@ -40,7 +40,8 @@ import {
 } from '../services/receptionistService';
 import {
   TurnstileChallengeController,
-  TurnstileVerificationError
+  TurnstileVerificationError,
+  isRegisteredTurnstileHost
 } from '../lib/turnstile';
 
 import {
@@ -117,7 +118,9 @@ export const ReceptionistWidget: React.FC<ReceptionistWidgetProps> = ({
   const [enquiryDraft, setEnquiryDraft] = useState<ReceptionistEnquiryDraft>(EMPTY_ENQUIRY_DRAFT);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [enquirySubmitError, setEnquirySubmitError] = useState('');
+  const [enquiryHoneypot, setEnquiryHoneypot] = useState('');
   const [isSubmittingEnquiry, setIsSubmittingEnquiry] = useState(false);
+  const [isVerifyingEnquiry, setIsVerifyingEnquiry] = useState(false);
   const [submittedReceipt, setSubmittedReceipt] = useState<{
     referenceCode: string;
     storage: 'supabase' | 'preview_memory';
@@ -228,8 +231,13 @@ export const ReceptionistWidget: React.FC<ReceptionistWidgetProps> = ({
     }
   }, [widgetState]);
 
+  const shouldMountTurnstile =
+    !currentPath.startsWith('/admin') &&
+    widgetState === 'open' &&
+    (mode === 'live' || (showEnquiryForm && isRegisteredTurnstileHost()));
+
   useEffect(() => {
-    if (currentPath.startsWith('/admin') || widgetState !== 'open' || mode !== 'live') {
+    if (!shouldMountTurnstile) {
       turnstileControllerRef.current?.destroy();
       turnstileControllerRef.current = null;
       return;
@@ -242,7 +250,7 @@ export const ReceptionistWidget: React.FC<ReceptionistWidgetProps> = ({
     turnstileControllerRef.current = controller;
 
     controller.mount(container).catch(() => {
-      // Surfacing occurs cleanly if the user sends a Live AI message while Turnstile is unavailable
+      // Surfacing occurs cleanly if the user submits while Turnstile is unavailable
     });
 
     return () => {
@@ -251,7 +259,7 @@ export const ReceptionistWidget: React.FC<ReceptionistWidgetProps> = ({
         turnstileControllerRef.current = null;
       }
     };
-  }, [widgetState, mode, currentPath]);
+  }, [shouldMountTurnstile]);
 
   // Hide visitor chat widget inside /admin routes so admin dashboard stays unobstructed
   if (currentPath.startsWith('/admin')) {
@@ -301,7 +309,7 @@ export const ReceptionistWidget: React.FC<ReceptionistWidgetProps> = ({
     if (nextMode === mode) return;
     setMode(nextMode);
     setChatError(null);
-    if (nextMode === 'demo') {
+    if (nextMode === 'demo' && !(showEnquiryForm && isRegisteredTurnstileHost())) {
       turnstileControllerRef.current?.destroy();
       turnstileControllerRef.current = null;
     }
@@ -577,12 +585,38 @@ export const ReceptionistWidget: React.FC<ReceptionistWidgetProps> = ({
     setIsSubmittingEnquiry(true);
     setEnquirySubmitError('');
 
+    let usedTurnstile = false;
     try {
+      let turnstileToken: string | undefined;
+      if (isRegisteredTurnstileHost()) {
+        usedTurnstile = true;
+        setIsVerifyingEnquiry(true);
+        try {
+          if (!turnstileControllerRef.current) {
+            turnstileControllerRef.current = new TurnstileChallengeController();
+          }
+          turnstileToken = await turnstileControllerRef.current.executeFreshChallenge(
+            turnstileContainerRef.current
+          );
+        } finally {
+          setIsVerifyingEnquiry(false);
+        }
+
+        if (!turnstileToken || !turnstileToken.trim()) {
+          throw new TurnstileVerificationError(
+            'Security verification did not return a valid token. Please retry.',
+            'TURNSTILE_FAILED'
+          );
+        }
+      }
+
       const result = await receptionistService.submitEnquiry({
         sessionId,
         sourceMode: mode,
         detectedLanguage,
         pageUrl: currentPath,
+        turnstileToken,
+        website_hp: enquiryHoneypot,
         enquiry: {
           customerName: enquiryDraft.customerName.trim(),
           businessName: enquiryDraft.businessName.trim(),
@@ -629,6 +663,10 @@ export const ReceptionistWidget: React.FC<ReceptionistWidgetProps> = ({
           : 'Could not save your enquiry right now. Please try again or contact us on WhatsApp.'
       );
     } finally {
+      if (usedTurnstile) {
+        turnstileControllerRef.current?.reset();
+      }
+      setIsVerifyingEnquiry(false);
       setIsSubmittingEnquiry(false);
     }
   };
@@ -822,6 +860,16 @@ export const ReceptionistWidget: React.FC<ReceptionistWidgetProps> = ({
           {showEnquiryForm ? (
             <div className="flex-1 overflow-y-auto px-4 py-4 bg-[#F6F5F1]">
               <form onSubmit={handleEnquirySubmit} noValidate className="bg-white border border-[#E4DFD5] rounded-xl p-4 space-y-3.5">
+                <input
+                  type="text"
+                  name="website_hp"
+                  value={enquiryHoneypot}
+                  onChange={(e) => setEnquiryHoneypot(e.target.value)}
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  className="hidden"
+                />
                 <div>
                   <h3 className="text-sm font-bold text-[#0B1426]">
                     Project &amp; Consultation Enquiry
@@ -1014,7 +1062,11 @@ export const ReceptionistWidget: React.FC<ReceptionistWidgetProps> = ({
                     disabled={isSubmittingEnquiry}
                     className="px-4 py-2.5 bg-[#0B1426] hover:bg-[#1A2844] disabled:opacity-60 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
                   >
-                    {isSubmittingEnquiry ? 'Saving Enquiry...' : 'Submit Enquiry'}
+                    {isVerifyingEnquiry
+                      ? 'Verifying Security...'
+                      : isSubmittingEnquiry
+                      ? 'Saving Enquiry...'
+                      : 'Submit Enquiry'}
                   </button>
                 </div>
               </form>
@@ -1262,7 +1314,7 @@ export const ReceptionistWidget: React.FC<ReceptionistWidgetProps> = ({
               <span>Talk to UNIKORN360 on WhatsApp ({RECEPTIONIST_WHATSAPP_DISPLAY})</span>
             </a>
 
-            {mode === 'live' && (
+            {shouldMountTurnstile && (
               <div
                 ref={turnstileContainerRef}
                 id="receptionist-turnstile-container"
@@ -1296,6 +1348,34 @@ export const ReceptionistWidget: React.FC<ReceptionistWidgetProps> = ({
                 </button>
               </form>
             )}
+
+            <p className="text-[10px] text-[#526176] leading-snug text-center">
+              AI responses are informational only (not legal/tax advice). See{' '}
+              <a
+                href="/privacy-policy"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigate('/privacy-policy');
+                  setWidgetState('minimised');
+                }}
+                className="underline hover:text-[#0B1426]"
+              >
+                Privacy Policy
+              </a>{' '}
+              &amp;{' '}
+              <a
+                href="/disclaimer"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigate('/disclaimer');
+                  setWidgetState('minimised');
+                }}
+                className="underline hover:text-[#0B1426]"
+              >
+                Disclaimer
+              </a>
+              .
+            </p>
           </footer>
         </aside>
       )}

@@ -37,8 +37,19 @@
 - [Property360](https://www.unikorn360.com/products/property360) ([Open App](https://property360.unikorn360.com/)): Property verification and legal case evaluation platform.
 - [Advocate360](https://www.unikorn360.com/products/advocate360) ([Open App](https://advocate360.unikorn360.com/)): Legal chamber practice, court docket, and case brief management workspace.
 
+## Governance, Legal & Support
+
+- [Enterprise FAQ](https://www.unikorn360.com/faq): Answers on services, GST quotations, software products, Creator Network, and privacy.
+- [Privacy Policy](https://www.unikorn360.com/privacy-policy): DPDP Act 2023 privacy notice and Grievance Officer details (S. Rajkumar).
+- [Terms of Service](https://www.unikorn360.com/terms): Website governance, quotation precedence, anti-scraping policy, and Indian jurisdiction.
+- [Legal, Advisory & AI Disclaimer](https://www.unikorn360.com/disclaimer): Scope boundaries for Deeds360, Property360, Advocate360, documentation services, and AI Receptionist.
+- [Cookie & Storage Policy](https://www.unikorn360.com/cookie-policy): Strictly necessary Cloudflare Turnstile cookies and session storage transparency.
+- [Refund & Engagement Policy](https://www.unikorn360.com/refund-policy): Milestone billing, pass-through expenses, and SaaS subscription refund terms.
+- [Security & Responsible Disclosure](https://www.unikorn360.com/security): Security posture and RFC 9116 disclosure policy (`https://www.unikorn360.com/.well-known/security.txt`).
+
 ## Disallowed Utility Routes
 
 - `/admin`, `/admin/login` (administrative console, noindex)
 - `/creators/apply`, `/creators/success` (registration flow, noindex)
 - `/api/*` (backend endpoints)
+

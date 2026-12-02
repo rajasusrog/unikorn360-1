@@ -233,8 +233,11 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({ onNavigate }) =>
         <div className="flex items-center gap-4 mb-6">
           <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white border border-slate-700 flex items-center justify-center p-1 shrink-0 overflow-hidden shadow-md">
             <img
-              src="/assets/aistudio/ChatGPT_Image_Oct_30__2026__06_57_30_AM_a8896c5c.png"
+              src="/assets/brand/unikorn360-mark-128.webp"
               alt="UNIKORN360 Logo"
+              width={128}
+              height={97}
+              decoding="async"
               className="w-full h-full object-contain"
             />
           </div>

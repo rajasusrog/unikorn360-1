@@ -14,12 +14,12 @@ import { getSitemapEntries } from './sitemap';
 
 export const CANONICAL_ORIGIN = 'https://www.unikorn360.com';
 export const DEFAULT_OG_IMAGE =
-  'https://www.unikorn360.com/assets/aistudio/ChatGPT_Image_Oct_30__2026__06_57_30_AM_a8896c5c.png';
+  'https://www.unikorn360.com/assets/brand/unikorn360-bi-banner-v1.png';
 
 export const HOMEPAGE_SEO_TITLE =
-  'UNIKORN360 Business Intelligence | Website, E-Commerce, SaaS & AI Solutions';
+  'UNIKORN360 | Websites, SaaS, Cybersecurity & AI Systems';
 export const HOMEPAGE_SEO_DESCRIPTION =
-  'UNIKORN360 Business Intelligence provides professional website development, e-commerce, custom SaaS, cybersecurity, digital marketing and AI-powered business automation solutions.';
+  'UNIKORN360 Business Intelligence builds custom websites, SaaS platforms, cybersecurity systems, AI automation, and compliance setup for Indian businesses.';
 
 export interface RouteSeoMetadata {
   statusCode: 200 | 404;
@@ -102,6 +102,13 @@ function isKnownCaseSensitiveRoute(cleanLower: string): boolean {
     cleanLower === '/resources' ||
     cleanLower === '/about' ||
     cleanLower === '/contact' ||
+    cleanLower === '/faq' ||
+    cleanLower === '/privacy-policy' ||
+    cleanLower === '/terms' ||
+    cleanLower === '/disclaimer' ||
+    cleanLower === '/cookie-policy' ||
+    cleanLower === '/refund-policy' ||
+    cleanLower === '/security' ||
     cleanLower === '/admin' ||
     cleanLower === '/admin/login'
   ) {
@@ -333,7 +340,7 @@ export function resolvePublicRouteMeta(
     return {
       statusCode: 200,
       pathname: '/products',
-      title: 'Software Products — InvoicePro360, Deeds360, Property360 & Advocate360 | UNIKORN360',
+      title: 'UNIKORN360 Software Products | InvoicePro360 & Deeds360',
       description:
         'Explore UNIKORN360 standalone software applications: InvoicePro360, Deeds360, Property360, and Advocate360. View verified product details or open each web application.',
       canonicalUrl,
@@ -640,7 +647,10 @@ export function resolvePublicRouteMeta(
               '@id': `${canonicalUrl}#article`,
               headline: guide.title,
               description: guide.metaDescription,
-              author: { '@id': `${CANONICAL_ORIGIN}/#organization` },
+              image: DEFAULT_OG_IMAGE,
+              datePublished: '2026-01-15',
+              dateModified: '2026-12-01',
+              author: { '@id': `${CANONICAL_ORIGIN}/#founder` },
               publisher: { '@id': `${CANONICAL_ORIGIN}/#organization` },
               mainEntityOfPage: {
                 '@type': 'WebPage',
@@ -719,6 +729,90 @@ export function resolvePublicRouteMeta(
           makeBreadcrumb([
             { name: 'Home', url: `${CANONICAL_ORIGIN}/` },
             { name: 'Contact Us', url: canonicalUrl }
+          ])
+        ]
+      }
+    };
+  }
+
+  // 10b. Enterprise FAQ Hub & Legal / Trust Pages
+  const governancePageMeta: Record<
+    string,
+    { title: string; description: string; breadcrumb: string; schemaType?: 'WebPage' | 'FAQPage' }
+  > = {
+    '/faq': {
+      title: 'Frequently Asked Questions (FAQ) | UNIKORN360',
+      description:
+        'Answers to common questions about UNIKORN360 service divisions, GST quotations, InvoicePro360, Deeds360, Property360, Advocate360, Creator Network, and privacy.',
+      breadcrumb: 'FAQ',
+      schemaType: 'FAQPage'
+    },
+    '/privacy-policy': {
+      title: 'Privacy Policy (DPDP Act 2023) | UNIKORN360',
+      description:
+        'Privacy notice for UNIKORN360 Business Intelligence covering enquiries, Creator Network applications, AI Receptionist, DPDP Act 2023 rights, and Grievance Officer contact.',
+      breadcrumb: 'Privacy Policy'
+    },
+    '/terms': {
+      title: 'Terms of Service | UNIKORN360 Business Intelligence',
+      description:
+        'Terms of Service governing unikorn360.com, agency quotations, standalone software applications, Creator Network, anti-scraping rules, and Indian legal jurisdiction.',
+      breadcrumb: 'Terms of Service'
+    },
+    '/disclaimer': {
+      title: 'Legal, Advisory & AI Disclaimer | UNIKORN360',
+      description:
+        'Important legal-tech, financial documentation, DPR/subsidy, and AI Receptionist disclaimers for UNIKORN360 Business Intelligence, Deeds360, Property360, and Advocate360.',
+      breadcrumb: 'Disclaimer'
+    },
+    '/cookie-policy': {
+      title: 'Cookie & Storage Policy | UNIKORN360 Business Intelligence',
+      description:
+        'Transparent disclosure of strictly necessary Cloudflare Turnstile cookies, receptionist session storage, and browser storage used on unikorn360.com.',
+      breadcrumb: 'Cookie Policy'
+    },
+    '/refund-policy': {
+      title: 'Refund & Engagement Policy | UNIKORN360 Business Intelligence',
+      description:
+        'Milestone refund, cancellation, third-party pass-through cost, and SaaS subscription billing policy for UNIKORN360 Business Intelligence.',
+      breadcrumb: 'Refund Policy'
+    },
+    '/security': {
+      title: 'Security & Responsible Disclosure | UNIKORN360',
+      description:
+        'Security architecture, edge anti-scraping, RBAC/RLS controls, and RFC 9116 responsible vulnerability disclosure policy for UNIKORN360 Business Intelligence.',
+      breadcrumb: 'Security'
+    }
+  };
+
+  if (governancePageMeta[pathname]) {
+    const entry = governancePageMeta[pathname];
+    const canonicalUrl = `${CANONICAL_ORIGIN}${pathname}`;
+    return {
+      statusCode: 200,
+      pathname,
+      title: entry.title,
+      description: entry.description,
+      canonicalUrl,
+      robots: DEFAULT_INDEX_ROBOTS,
+      ogType: 'website',
+      ogImage: DEFAULT_OG_IMAGE,
+      isIndexable: true,
+      schema: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          {
+            '@type': entry.schemaType || 'WebPage',
+            '@id': `${canonicalUrl}#webpage`,
+            url: canonicalUrl,
+            name: entry.title,
+            description: entry.description,
+            isPartOf: { '@id': `${CANONICAL_ORIGIN}/#website` },
+            publisher: { '@id': `${CANONICAL_ORIGIN}/#organization` }
+          },
+          makeBreadcrumb([
+            { name: 'Home', url: `${CANONICAL_ORIGIN}/` },
+            { name: entry.breadcrumb, url: canonicalUrl }
           ])
         ]
       }

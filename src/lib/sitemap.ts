@@ -184,6 +184,26 @@ export function getSitemapEntries(options: GenerateSitemapOptions = {}): Sitemap
     });
   }
 
+  // 8. Legal, Trust & Support Pages
+  const governanceRoutes: Array<{ path: string; priority: string }> = [
+    { path: '/faq', priority: '0.8' },
+    { path: '/privacy-policy', priority: '0.5' },
+    { path: '/terms', priority: '0.5' },
+    { path: '/disclaimer', priority: '0.5' },
+    { path: '/cookie-policy', priority: '0.4' },
+    { path: '/refund-policy', priority: '0.5' },
+    { path: '/security', priority: '0.6' }
+  ];
+  for (const route of governanceRoutes) {
+    entries.push({
+      loc: `${baseUrl}${route.path}`,
+      lastmod: optionalDefaultDate,
+      changefreq: 'monthly',
+      priority: route.priority,
+      section: 'Legal, Trust & Support Pages'
+    });
+  }
+
   // Deduplicate by loc while preserving order
   const seen = new Set<string>();
   return entries.filter((entry) => {

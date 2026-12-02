@@ -127,7 +127,7 @@ async function runSuite() {
         assert.ok(res.body.includes('https://invoicepro360.unikorn360.com/'));
       }),
 
-      record('3. /sitemap.xml includes all 66 canonical indexable URLs and zero legacy/admin URLs', async () => {
+      record('3. /sitemap.xml includes all 73 canonical indexable URLs and zero legacy/admin URLs', async () => {
         const res = await rawHttpRequest(baseUrl, '/sitemap.xml');
         assert.strictEqual(res.status, 200);
         assert.ok(String(res.headers['content-type']).includes('application/xml'));
@@ -146,7 +146,8 @@ async function runSuite() {
           1 +
           1 +
           SEED_DIVISIONS.length +
-          SEED_SERVICES.length;
+          SEED_SERVICES.length +
+          7; // /faq, /privacy-policy, /terms, /disclaimer, /cookie-policy, /refund-policy, /security
         assert.strictEqual(locs.length, expectedCount, `Expected ${expectedCount} sitemap URLs, got ${locs.length}`);
 
         for (const loc of locs) {
@@ -243,7 +244,7 @@ async function runSuite() {
           assert.ok(homeHtml.includes(`href="${prod.appUrl}"`), `Missing external app link ${prod.appUrl}`);
         }
 
-        // JSON-LD scripts must parse cleanly and contain zero fabricated ratings/reviews
+        // JSON-LD scripts must parse cleanly and contain zero fabricated ratings/reviews or temporary assets
         const jsonLdScripts = Array.from(
           homeHtml.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)
         );
@@ -253,6 +254,12 @@ async function runSuite() {
           assert.ok(parsed);
         }
         assert.ok(!homeHtml.includes('aggregateRating'), 'Must not include fabricated aggregateRating');
+        assert.ok(!homeHtml.includes('ChatGPT_Image_'), 'Homepage HTML must not reference temporary ChatGPT_Image assets');
+        assert.ok(homeHtml.includes('/assets/brand/unikorn360-bi-banner-v1.png'), 'Homepage OG image must use official brand banner');
+        assert.ok(homeHtml.includes('href="/privacy-policy"'), 'Footer must link to /privacy-policy');
+        assert.ok(homeHtml.includes('href="/terms"'), 'Footer must link to /terms');
+        assert.ok(homeHtml.includes('href="/disclaimer"'), 'Footer must link to /disclaimer');
+        assert.ok(!homeHtml.includes('href="/admin"'), 'Public pages must not link to /admin');
       }),
 
       record('7. 404.html and utility routes enforce noindex, nofollow & SSR returns HTTP 404 for invalid paths', async () => {
@@ -299,6 +306,9 @@ async function runSuite() {
 
         const headers = fs.readFileSync(path.join(distDir, '_headers'), 'utf-8');
         assert.ok(headers.includes('X-Content-Type-Options: nosniff'));
+        assert.ok(headers.includes('Strict-Transport-Security:'));
+        assert.ok(headers.includes('Content-Security-Policy:'));
+        assert.ok(headers.includes('Permissions-Policy:'));
         assert.ok(headers.includes('/admin'));
         assert.ok(headers.includes('X-Robots-Tag: noindex, nofollow'));
       }),

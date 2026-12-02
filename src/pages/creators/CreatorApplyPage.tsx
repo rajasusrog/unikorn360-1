@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { 
   Sparkles, 
   CheckCircle2, 
@@ -36,6 +36,11 @@ import {
   CreatorUploadedFile, 
   CreatorClassification 
 } from '../../types/creator';
+import {
+  TurnstileChallengeController,
+  TurnstileVerificationError,
+  isRegisteredTurnstileHost
+} from '../../lib/turnstile';
 
 interface CreatorApplyPageProps {
   onNavigate: (path: string) => void;
@@ -109,7 +114,36 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
   const [formData, setFormData] = useState<CreatorApplicationFormData>(INITIAL_FORM_DATA);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isVerifyingSecurity, setIsVerifyingSecurity] = useState(false);
   const [serverError, setServerError] = useState<string>('');
+  const [websiteHp, setWebsiteHp] = useState<string>('');
+  const turnstileContainerRef = useRef<HTMLDivElement | null>(null);
+  const turnstileControllerRef = useRef<TurnstileChallengeController | null>(null);
+
+  useEffect(() => {
+    if (currentStep !== 6 || !isRegisteredTurnstileHost()) {
+      turnstileControllerRef.current?.destroy();
+      turnstileControllerRef.current = null;
+      return;
+    }
+
+    const container = turnstileContainerRef.current;
+    if (!container) return;
+
+    const controller = new TurnstileChallengeController();
+    turnstileControllerRef.current = controller;
+
+    controller.mount(container).catch(() => {
+      // Surfacing occurs cleanly if the user submits while Turnstile is unavailable
+    });
+
+    return () => {
+      controller.destroy();
+      if (turnstileControllerRef.current === controller) {
+        turnstileControllerRef.current = null;
+      }
+    };
+  }, [currentStep]);
 
   // Helper updater
   const updateField = <K extends keyof CreatorApplicationFormData>(field: K, value: CreatorApplicationFormData[K]) => {
@@ -453,8 +487,35 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
     }
 
     setIsSubmitting(true);
+    let usedTurnstile = false;
     try {
-      const record = await creatorService.submitApplication(formData);
+      let turnstileToken: string | undefined;
+      if (isRegisteredTurnstileHost()) {
+        usedTurnstile = true;
+        setIsVerifyingSecurity(true);
+        try {
+          if (!turnstileControllerRef.current) {
+            turnstileControllerRef.current = new TurnstileChallengeController();
+          }
+          turnstileToken = await turnstileControllerRef.current.executeFreshChallenge(
+            turnstileContainerRef.current
+          );
+        } finally {
+          setIsVerifyingSecurity(false);
+        }
+
+        if (!turnstileToken || !turnstileToken.trim()) {
+          throw new TurnstileVerificationError(
+            'Security verification did not return a valid token. Please retry.',
+            'TURNSTILE_FAILED'
+          );
+        }
+      }
+
+      const record = await creatorService.submitApplication(formData, {
+        turnstileToken,
+        website_hp: websiteHp
+      });
       // Route to success page with real reference number
       onNavigate(`/creators/success?ref=${record.referenceNumber}`);
     } catch (err: any) {
@@ -462,6 +523,10 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
       setServerError(err.message || 'An error occurred while saving your application. Please try again.');
       window.scrollTo({ top: 120, behavior: 'smooth' });
     } finally {
+      if (usedTurnstile) {
+        turnstileControllerRef.current?.reset();
+      }
+      setIsVerifyingSecurity(false);
       setIsSubmitting(false);
     }
   };
@@ -548,8 +613,17 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
           )}
 
           {/* Hidden Honeypot Fields to trap automated spam bots */}
-          <input type="text" name="company_website_hp" className="hidden" tabIndex={-1} autoComplete="off" />
-          <input type="text" name="business_tax_id_hp" className="hidden" tabIndex={-1} autoComplete="off" />
+          <input
+            type="text"
+            name="website_hp"
+            value={websiteHp}
+            onChange={(e) => setWebsiteHp(e.target.value)}
+            className="hidden"
+            tabIndex={-1}
+            autoComplete="off"
+            aria-hidden="true"
+          />
+          <input type="text" name="business_tax_id_hp" className="hidden" tabIndex={-1} autoComplete="off" aria-hidden="true" />
 
           {/* STEP 1: PERSONAL INFORMATION */}
           {currentStep === 1 && (
@@ -1632,7 +1706,29 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
                     className="mt-1 w-4 h-4 rounded border-slate-600 text-[#F3C94F] focus:ring-[#F3C94F]"
                   />
                   <span className="text-xs text-slate-200 leading-relaxed">
-                    I consent to UNIKORN360 processing my registration data and evaluating my creator profile for network inclusion.
+                    I consent to UNIKORN360 processing my registration data and evaluating my creator profile for network inclusion in accordance with the{' '}
+                    <a
+                      href="/privacy-policy"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onNavigate('/privacy-policy');
+                      }}
+                      className="text-[#F3C94F] underline hover:text-white"
+                    >
+                      Privacy Policy
+                    </a>{' '}
+                    and{' '}
+                    <a
+                      href="/terms"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onNavigate('/terms');
+                      }}
+                      className="text-[#F3C94F] underline hover:text-white"
+                    >
+                      Terms of Service
+                    </a>
+                    .
                   </span>
                 </label>
                 {errors.consentProcessing && <p className="text-rose-400 text-xs pl-7">{errors.consentProcessing}</p>}
@@ -1664,6 +1760,20 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
                   </span>
                 </label>
                 {errors.consentBrandSharing && <p className="text-rose-400 text-xs pl-7">{errors.consentBrandSharing}</p>}
+              </div>
+
+              {/* Cloudflare Turnstile anti-bot verification container (Step 6) */}
+              <div className="pt-3 flex flex-col items-start gap-2">
+                <div
+                  ref={turnstileContainerRef}
+                  id="creator-apply-turnstile-container"
+                  className="min-h-0"
+                  aria-live="polite"
+                />
+                <p className="text-[11px] text-slate-400 flex items-center gap-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#43C8E8] shrink-0" />
+                  <span>Protected by Cloudflare Turnstile anti-automation verification.</span>
+                </p>
               </div>
             </div>
           )}
@@ -1700,7 +1810,9 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
                 disabled={isSubmitting}
                 className="px-8 py-3.5 rounded-xl bg-[#F3C94F] hover:bg-[#e0b83f] text-[#06162D] text-xs font-bold uppercase tracking-wider flex items-center gap-2 cursor-pointer shadow-xl active:scale-95 transition-all disabled:opacity-50"
               >
-                {isSubmitting ? (
+                {isVerifyingSecurity ? (
+                  <span>Verifying Security...</span>
+                ) : isSubmitting ? (
                   <span>Saving Application...</span>
                 ) : (
                   <>

@@ -60,18 +60,23 @@ function buildCloudflareRedirects(): string {
 }
 
 function buildCloudflareHeaders(): string {
-  return `# Security and caching headers for Cloudflare Pages
+  return `# Enterprise security and caching headers for Cloudflare Pages
 /*
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: SAMEORIGIN
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
+  Cross-Origin-Resource-Policy: same-origin
+  Content-Security-Policy: default-src 'self'; base-uri 'self'; form-action 'self' https://wa.me; frame-ancestors 'self'; object-src 'none'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com https://inbox360-whatsapp-webhook.raj-asusrog.workers.dev; frame-src 'self' https://challenges.cloudflare.com; worker-src 'self' blob:
 
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
 /sitemap.xml
   Content-Type: application/xml; charset=utf-8
-  Cache-Control: public, max-age=3600
+  Cache-Control: public, max-age=1800
 
 /robots.txt
   Content-Type: text/plain; charset=utf-8
@@ -80,6 +85,13 @@ function buildCloudflareHeaders(): string {
 /llms.txt
   Content-Type: text/plain; charset=utf-8
   Cache-Control: public, max-age=3600
+
+/.well-known/security.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=86400
+
+/api/*
+  X-Robots-Tag: noindex, nofollow
 
 /admin
   X-Robots-Tag: noindex, nofollow

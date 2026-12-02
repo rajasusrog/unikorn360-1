@@ -244,6 +244,8 @@ export interface ReceptionistEnquirySubmissionRequest {
   sourceMode: ReceptionistMode;
   detectedLanguage: ReceptionistLanguage;
   pageUrl?: string;
+  turnstileToken?: string;
+  website_hp?: string;
   enquiry: ReceptionistEnquiryDraft;
   conversationHistory: ReceptionistChatMessage[];
 }

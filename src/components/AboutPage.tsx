@@ -21,30 +21,24 @@ interface AboutPageProps {
 export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate, onOpenReviewModal }) => {
   const schema = {
     '@context': 'https://schema.org',
-    '@type': 'AboutPage',
-    name: 'About Unikorn360 Business Intelligence',
-    description: 'Learn about Unikorn360 Business Intelligence, the technology, business intelligence, and operations partner founded by S. Rajkumar.',
-    url: 'https://www.unikorn360.com/about',
-    mainEntity: {
-      '@type': 'LocalBusiness',
-      name: 'Unikorn360 Business Intelligence',
-      founder: {
-        '@type': 'Person',
-        name: 'S. Rajkumar'
+    '@graph': [
+      {
+        '@type': 'AboutPage',
+        '@id': 'https://www.unikorn360.com/about#webpage',
+        name: 'About UNIKORN360 Business Intelligence',
+        description: 'Learn about UNIKORN360 Business Intelligence, the technology, business intelligence, and operations partner founded by S. Rajkumar.',
+        url: 'https://www.unikorn360.com/about',
+        isPartOf: { '@id': 'https://www.unikorn360.com/#website' },
+        mainEntity: { '@id': 'https://www.unikorn360.com/#organization' }
       },
-      taxID: BUSINESS_INFO.gstin,
-      telephone: '+919884824360',
-      email: 'contact.unikorn360@gmail.com',
-      url: 'https://www.unikorn360.com',
-      address: {
-        '@type': 'PostalAddress',
-        streetAddress: '1st Floor, Shop No. 3, VK Complex, P.J.N. Road, Kamarajapuram',
-        addressLocality: 'Vaniyambadi',
-        addressRegion: 'Tamil Nadu',
-        postalCode: '635751',
-        addressCountry: 'IN'
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://www.unikorn360.com/' },
+          { '@type': 'ListItem', position: 2, name: 'About Us', item: 'https://www.unikorn360.com/about' }
+        ]
       }
-    }
+    ]
   };
 
   return (
@@ -100,8 +94,11 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate, onOpenReviewMo
         {/* Supplied Wide Brand Banner */}
         <div className="bg-[#FAF8F2] border border-[#E4DFD5] rounded-xl overflow-hidden shadow-xs p-2 sm:p-4">
           <img
-            src="/assets/brand/unikorn360-bi-banner-v1.png"
+            src="/assets/brand/unikorn360-bi-banner-1200.webp"
             alt="UNIKORN360 Business Intelligence — Software, Digital Services, Automation"
+            width={1200}
+            height={400}
+            decoding="async"
             className="w-full h-auto object-contain max-h-80 sm:max-h-96 mx-auto"
           />
         </div>

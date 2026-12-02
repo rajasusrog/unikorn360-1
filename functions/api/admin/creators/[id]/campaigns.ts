@@ -1,0 +1,71 @@
+import { ReceptionistRuntimeEnv } from '../../../../../src/lib/receptionistServerCore';
+import {
+  jsonApiResponse,
+  requireEdgeAdmin,
+  UUID_REGEX
+} from '../../../../_lib/edgeSecurity';
+
+export async function onRequestPatch(context: {
+  request: Request;
+  env: ReceptionistRuntimeEnv;
+  params: { id?: string };
+}): Promise<Response> {
+  const { request, env, params } = context;
+  const admin = await requireEdgeAdmin(request, env, ['superadmin', 'admin']);
+  if (admin.ok === false) return admin.response;
+
+  const id = String(params?.id || '').trim();
+  if (!UUID_REGEX.test(id)) {
+    return jsonApiResponse({ error: 'Invalid creator application ID.' }, 400);
+  }
+
+  let body: { campaignMatches?: unknown };
+  try {
+    body = (await request.json()) as typeof body;
+  } catch {
+    return jsonApiResponse({ error: 'Invalid JSON request body.' }, 400);
+  }
+
+  if (!Array.isArray(body.campaignMatches)) {
+    return jsonApiResponse({ error: 'campaignMatches must be an array.' }, 400);
+  }
+
+  const sanitizedMatches = body.campaignMatches
+    .map((c) => (typeof c === 'string' ? c.trim().slice(0, 120) : ''))
+    .filter(Boolean)
+    .slice(0, 50);
+
+  const headers = {
+    'Content-Type': 'application/json',
+    apikey: admin.cfg.privilegedKey,
+    Authorization: `Bearer ${admin.cfg.privilegedKey}`
+  };
+
+  try {
+    const patchRes = await fetch(
+      `${admin.cfg.url}/rest/v1/creator_applications?id=eq.${encodeURIComponent(id)}`,
+      {
+        method: 'PATCH',
+        headers: { ...headers, Prefer: 'return=representation' },
+        body: JSON.stringify({
+          campaign_matches: sanitizedMatches,
+          updated_at: new Date().toISOString()
+        })
+      }
+    );
+
+    if (!patchRes.ok) {
+      return jsonApiResponse({ error: 'Failed to update campaign matches.' }, 502);
+    }
+
+    const rows = (await patchRes.json().catch(() => [])) as Array<Record<string, unknown>>;
+    if (!Array.isArray(rows) || rows.length === 0) {
+      return jsonApiResponse({ error: 'Creator application not found.' }, 404);
+    }
+
+    return jsonApiResponse({ success: true, campaign_matches: sanitizedMatches }, 200);
+  } catch (err) {
+    console.error('PATCH /api/admin/creators/:id/campaigns error:', err);
+    return jsonApiResponse({ error: 'Failed to update campaign matches.' }, 500);
+  }
+}

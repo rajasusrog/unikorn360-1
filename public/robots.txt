@@ -1,4 +1,87 @@
-# https://www.robotstxt.org/robotstxt.html
+# UNIKORN360 Business Intelligence — Crawler & Anti-Scraping Policy
+# https://www.unikorn360.com/robots.txt
+
+# 1. Verified Search Engines & AI Search Crawlers (Explicitly Permitted)
+User-agent: Googlebot
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /creators/apply
+Disallow: /creators/success
+Disallow: /api/
+
+User-agent: Bingbot
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /creators/apply
+Disallow: /creators/success
+Disallow: /api/
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /creators/apply
+Disallow: /creators/success
+Disallow: /api/
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /creators/apply
+Disallow: /creators/success
+Disallow: /api/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /creators/apply
+Disallow: /creators/success
+Disallow: /api/
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /creators/apply
+Disallow: /creators/success
+Disallow: /api/
+
+# 2. Bulk AI Training Scrapers & Data Harvesters (Disallowed)
+User-agent: GPTBot
+Disallow: /
+
+User-agent: CCBot
+Disallow: /
+
+User-agent: Bytespider
+Disallow: /
+
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: anthropic-ai
+Disallow: /
+
+User-agent: Google-Extended
+Disallow: /
+
+User-agent: meta-externalagent
+Disallow: /
+
+User-agent: Diffbot
+Disallow: /
+
+User-agent: Amazonbot
+Disallow: /
+
+User-agent: PetalBot
+Disallow: /
+
+# 3. General Default Policy
 User-agent: *
 Allow: /
 Disallow: /admin
@@ -7,5 +90,5 @@ Disallow: /creators/apply
 Disallow: /creators/success
 Disallow: /api/
 
-# Sitemaps
+# Canonical XML Sitemap
 Sitemap: https://www.unikorn360.com/sitemap.xml
