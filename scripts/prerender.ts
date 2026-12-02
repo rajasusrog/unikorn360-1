@@ -9,6 +9,7 @@ import {
   injectSsrIntoTemplate
 } from '../src/lib/seo';
 import { generateSitemapXml } from '../src/lib/sitemap';
+import { CONTENT_SECURITY_POLICY } from '../src/lib/securityPolicy';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -69,7 +70,7 @@ function buildCloudflareHeaders(): string {
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
   Cross-Origin-Opener-Policy: same-origin-allow-popups
   Cross-Origin-Resource-Policy: same-origin
-  Content-Security-Policy: default-src 'self'; base-uri 'self'; form-action 'self' https://wa.me; frame-ancestors 'self'; object-src 'none'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com https://inbox360-whatsapp-webhook.raj-asusrog.workers.dev; frame-src 'self' https://challenges.cloudflare.com; worker-src 'self' blob:
+  Content-Security-Policy: ${CONTENT_SECURITY_POLICY}
 
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
