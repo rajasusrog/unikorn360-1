@@ -67,6 +67,7 @@ export const WhoWeHelp: React.FC<WhoWeHelpProps> = ({ onOpenReviewModal }) => {
           </div>
 
           <button
+            type="button"
             onClick={() => onOpenReviewModal('Industrial & Commercial Systems Consultation')}
             className="px-5 py-2.5 bg-[#214E78] hover:bg-[#173858] text-white font-bold text-xs uppercase tracking-wider rounded transition-all shrink-0 flex items-center gap-2 cursor-pointer shadow-xs active:scale-95"
           >
@@ -101,6 +102,7 @@ export const WhoWeHelp: React.FC<WhoWeHelpProps> = ({ onOpenReviewModal }) => {
 
                 <div className="mt-4 pt-3 border-t border-[#D8DEE5]">
                   <button
+                    type="button"
                     onClick={() => onOpenReviewModal(`Industry: ${sector.title}`)}
                     className="text-xs font-semibold text-[#214E78] hover:underline flex items-center gap-1 cursor-pointer"
                   >

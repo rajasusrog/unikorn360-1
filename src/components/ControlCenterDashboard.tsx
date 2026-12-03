@@ -172,9 +172,9 @@ export const ControlCenterDashboard: React.FC<ControlCenterDashboardProps> = ({ 
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
                 <div className="lg:col-span-2 p-5 bg-white border border-[#E4DFD5] rounded-lg shadow-2xs space-y-4">
                   <div className="flex items-center justify-between border-b border-[#E4DFD5] pb-3">
-                    <h4 className="text-xs font-bold text-[#0B1426] uppercase tracking-wider">
+                    <h3 className="text-xs font-bold text-[#0B1426] uppercase tracking-wider">
                       Monthly Inflow &amp; Order Pipeline Trend (Sample Data)
-                    </h4>
+                    </h3>
                     <span className="text-[10px] text-[#526176]">Last 6 Months</span>
                   </div>
 
@@ -203,9 +203,9 @@ export const ControlCenterDashboard: React.FC<ControlCenterDashboardProps> = ({ 
                 </div>
 
                 <div className="p-5 bg-white border border-[#E4DFD5] rounded-lg shadow-2xs space-y-3">
-                  <h4 className="text-xs font-bold text-[#0B1426] uppercase tracking-wider border-b border-[#E4DFD5] pb-2">
+                  <h3 className="text-xs font-bold text-[#0B1426] uppercase tracking-wider border-b border-[#E4DFD5] pb-2">
                     Revenue by Product Line
-                  </h4>
+                  </h3>
                   <div className="space-y-3 text-xs">
                     <div>
                       <div className="flex justify-between text-[#0B1426] font-medium mb-1">
@@ -237,9 +237,9 @@ export const ControlCenterDashboard: React.FC<ControlCenterDashboardProps> = ({ 
             {activeTab === 'receivables' && (
               <div className="p-5 bg-white border border-[#E4DFD5] rounded-lg shadow-2xs space-y-4">
                 <div className="flex items-center justify-between border-b border-[#E4DFD5] pb-3">
-                  <h4 className="text-xs font-bold text-[#0B1426] uppercase tracking-wider">
+                  <h3 className="text-xs font-bold text-[#0B1426] uppercase tracking-wider">
                     Debtor Ageing Breakdown (Illustrative Analysis)
-                  </h4>
+                  </h3>
                   <span className="text-[10px] text-[#526176]">Total Outstanding: ₹38.6 Lakhs</span>
                 </div>
 
@@ -272,9 +272,9 @@ export const ControlCenterDashboard: React.FC<ControlCenterDashboardProps> = ({ 
             {activeTab === 'inventory' && (
               <div className="p-5 bg-white border border-[#E4DFD5] rounded-lg shadow-2xs space-y-4">
                 <div className="flex items-center justify-between border-b border-[#E4DFD5] pb-3">
-                  <h4 className="text-xs font-bold text-[#0B1426] uppercase tracking-wider">
+                  <h3 className="text-xs font-bold text-[#0B1426] uppercase tracking-wider">
                     Warehouse Stock &amp; Critical Reorder Thresholds (Sample Data)
-                  </h4>
+                  </h3>
                   <span className="text-[10px] text-[#526176]">Godown A &amp; Godown B</span>
                 </div>
 
@@ -328,9 +328,9 @@ export const ControlCenterDashboard: React.FC<ControlCenterDashboardProps> = ({ 
             {activeTab === 'schedule' && (
               <div className="p-5 bg-white border border-[#E4DFD5] rounded-lg shadow-2xs space-y-4">
                 <div className="flex items-center justify-between border-b border-[#E4DFD5] pb-3">
-                  <h4 className="text-xs font-bold text-[#0B1426] uppercase tracking-wider">
+                  <h3 className="text-xs font-bold text-[#0B1426] uppercase tracking-wider">
                     Statutory &amp; Renewal Calendar (Sample View)
-                  </h4>
+                  </h3>
                   <span className="text-[10px] text-[#526176]">Upcoming 60 Days</span>
                 </div>
 

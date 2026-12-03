@@ -185,10 +185,12 @@ export const GovernmentSchemesSection: React.FC<GovernmentSchemesSectionProps> =
 
           <div className="max-w-3xl mx-auto grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
             <div>
-              <label className="text-xs font-semibold text-[#0B1426] block mb-1.5">
+              <label htmlFor="scheme-industry-activity" className="text-xs font-semibold text-[#0B1426] block mb-1.5">
                 Industry Activity
               </label>
               <select
+                id="scheme-industry-activity"
+                name="industryActivity"
                 value={quizType}
                 onChange={(e) => setQuizType(e.target.value)}
                 className="w-full p-2.5 bg-white border border-[#E4DFD5] rounded-lg text-xs font-medium text-[#0B1426] focus:outline-none focus:border-[#0B1426]"
@@ -202,10 +204,12 @@ export const GovernmentSchemesSection: React.FC<GovernmentSchemesSectionProps> =
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-[#0B1426] block mb-1.5">
+              <label htmlFor="scheme-business-stage" className="text-xs font-semibold text-[#0B1426] block mb-1.5">
                 Business Stage
               </label>
               <select
+                id="scheme-business-stage"
+                name="businessStage"
                 value={quizAge}
                 onChange={(e) => setQuizAge(e.target.value)}
                 className="w-full p-2.5 bg-white border border-[#E4DFD5] rounded-lg text-xs font-medium text-[#0B1426] focus:outline-none focus:border-[#0B1426]"
@@ -216,10 +220,12 @@ export const GovernmentSchemesSection: React.FC<GovernmentSchemesSectionProps> =
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-[#0B1426] block mb-1.5">
+              <label htmlFor="scheme-project-cost" className="text-xs font-semibold text-[#0B1426] block mb-1.5">
                 Project Cost / Machinery
               </label>
               <select
+                id="scheme-project-cost"
+                name="projectCost"
                 value={quizInvestment}
                 onChange={(e) => setQuizInvestment(e.target.value)}
                 className="w-full p-2.5 bg-white border border-[#E4DFD5] rounded-lg text-xs font-medium text-[#0B1426] focus:outline-none focus:border-[#0B1426]"
@@ -243,7 +249,7 @@ export const GovernmentSchemesSection: React.FC<GovernmentSchemesSectionProps> =
           </div>
 
           {quizResult && (
-            <div className="mt-6 p-5 bg-[#F6F5F1] border border-[#E4DFD5] rounded-lg max-w-3xl mx-auto text-left">
+            <div aria-live="polite" className="mt-6 p-5 bg-[#F6F5F1] border border-[#E4DFD5] rounded-lg max-w-3xl mx-auto text-left">
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#0B1426] mb-2">
                 <Sparkles className="w-3.5 h-3.5 text-[#C49A36]" /> Identified Program Matches
               </div>

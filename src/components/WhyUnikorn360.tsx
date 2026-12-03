@@ -93,6 +93,7 @@ export const WhyUnikorn360: React.FC<WhyUnikorn360Props> = ({ onOpenReviewModal 
 
           <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
             <button
+              type="button"
               onClick={onOpenReviewModal}
               className="w-full sm:w-auto px-8 py-3.5 bg-[#214E78] hover:bg-[#173858] text-white font-bold text-xs uppercase tracking-wider rounded shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95"
             >

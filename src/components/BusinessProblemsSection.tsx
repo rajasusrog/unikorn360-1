@@ -73,6 +73,7 @@ export const BusinessProblemsSection: React.FC<BusinessProblemsSectionProps> = (
 
               <div className="pt-4 mt-4 border-t border-[#D8DEE5]">
                 <button
+                  type="button"
                   onClick={() => onOpenReviewModal(`Discuss: ${item.problem}`)}
                   className="text-xs font-bold text-[#214E78] hover:underline flex items-center gap-1 cursor-pointer"
                 >

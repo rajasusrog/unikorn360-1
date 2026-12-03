@@ -78,6 +78,8 @@ export const AISystemsWorkflow: React.FC<AISystemsWorkflowProps> = ({ onOpenRevi
               return (
                 <button
                   key={s.step}
+                  type="button"
+                  aria-pressed={isSelected}
                   onClick={() => setActiveStep(idx)}
                   className={`p-4 text-left rounded-lg transition-all border cursor-pointer ${
                     isSelected
@@ -98,11 +100,11 @@ export const AISystemsWorkflow: React.FC<AISystemsWorkflowProps> = ({ onOpenRevi
                   }`}>
                     {s.phase}
                   </p>
-                  <h4 className={`text-xs font-semibold line-clamp-1 ${
+                  <h3 className={`text-xs font-semibold line-clamp-1 ${
                     isSelected ? 'text-white' : 'text-[#30363D]'
                   }`}>
                     {s.name}
-                  </h4>
+                  </h3>
                 </button>
               );
             })}
@@ -129,11 +131,12 @@ export const AISystemsWorkflow: React.FC<AISystemsWorkflowProps> = ({ onOpenRevi
             </div>
 
             <button
+              type="button"
               onClick={() => onOpenReviewModal(`AI & Systems Workflow Consultation: ${TECH_FLOW_STEPS[activeStep].name}`)}
               className="px-5 py-2.5 bg-[#214E78] text-white font-semibold text-xs uppercase tracking-wider rounded hover:bg-[#1a3d5e] transition-colors shrink-0 flex items-center gap-2 cursor-pointer shadow active:scale-95"
             >
               <span>Discuss This Stage</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -142,11 +145,11 @@ export const AISystemsWorkflow: React.FC<AISystemsWorkflowProps> = ({ onOpenRevi
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <div className="p-6 bg-white border border-[#D8DEE5] rounded-lg hover:border-[#214E78] transition-all group shadow-sm">
             <div className="w-10 h-10 bg-[#214E78]/10 rounded-md border border-[#214E78]/20 flex items-center justify-center text-[#214E78] mb-4">
-              <Workflow className="w-5 h-5" />
+              <Workflow className="w-5 h-5" aria-hidden="true" />
             </div>
-            <h4 className="text-sm font-bold text-[#30363D] group-hover:text-[#214E78] transition-colors mb-2">
+            <h3 className="text-sm font-bold text-[#30363D] group-hover:text-[#214E78] transition-colors mb-2">
               Process Mapping &amp; SOPs
-            </h4>
+            </h3>
             <p className="text-xs text-[#505B66] leading-relaxed">
               We eliminate reliance on individual memory by designing clear Standard Operating Procedures and visual handoff steps for sales and operations.
             </p>
@@ -154,11 +157,11 @@ export const AISystemsWorkflow: React.FC<AISystemsWorkflowProps> = ({ onOpenRevi
 
           <div className="p-6 bg-white border border-[#D8DEE5] rounded-lg hover:border-[#214E78] transition-all group shadow-sm">
             <div className="w-10 h-10 bg-[#214E78]/10 rounded-md border border-[#214E78]/20 flex items-center justify-center text-[#214E78] mb-4">
-              <Zap className="w-5 h-5" />
+              <Zap className="w-5 h-5" aria-hidden="true" />
             </div>
-            <h4 className="text-sm font-bold text-[#30363D] group-hover:text-[#214E78] transition-colors mb-2">
+            <h3 className="text-sm font-bold text-[#30363D] group-hover:text-[#214E78] transition-colors mb-2">
               Automated Messaging &amp; Billing
-            </h4>
+            </h3>
             <p className="text-xs text-[#505B66] leading-relaxed">
               Order confirmations, dispatch alerts, payment notifications, and delivery challans automatically generated and dispatched to customers.
             </p>
@@ -166,11 +169,11 @@ export const AISystemsWorkflow: React.FC<AISystemsWorkflowProps> = ({ onOpenRevi
 
           <div className="p-6 bg-white border border-[#D8DEE5] rounded-lg hover:border-[#214E78] transition-all group shadow-sm">
             <div className="w-10 h-10 bg-[#214E78]/10 rounded-md border border-[#214E78]/20 flex items-center justify-center text-[#214E78] mb-4">
-              <Gauge className="w-5 h-5" />
+              <Gauge className="w-5 h-5" aria-hidden="true" />
             </div>
-            <h4 className="text-sm font-bold text-[#30363D] group-hover:text-[#214E78] transition-colors mb-2">
+            <h3 className="text-sm font-bold text-[#30363D] group-hover:text-[#214E78] transition-colors mb-2">
               Business Intelligence Dashboards
-            </h4>
+            </h3>
             <p className="text-xs text-[#505B66] leading-relaxed">
               Custom dashboards that connect your sales, inventory, and pending collections to a clean web view accessible on mobile or desktop.
             </p>
@@ -178,11 +181,11 @@ export const AISystemsWorkflow: React.FC<AISystemsWorkflowProps> = ({ onOpenRevi
 
           <div className="p-6 bg-white border border-[#D8DEE5] rounded-lg hover:border-[#214E78] transition-all group shadow-sm">
             <div className="w-10 h-10 bg-[#214E78]/10 rounded-md border border-[#214E78]/20 flex items-center justify-center text-[#214E78] mb-4">
-              <FileCheck className="w-5 h-5" />
+              <FileCheck className="w-5 h-5" aria-hidden="true" />
             </div>
-            <h4 className="text-sm font-bold text-[#30363D] group-hover:text-[#214E78] transition-colors mb-2">
+            <h3 className="text-sm font-bold text-[#30363D] group-hover:text-[#214E78] transition-colors mb-2">
               Document Management
-            </h4>
+            </h3>
             <p className="text-xs text-[#505B66] leading-relaxed">
               Structured digital archives with indexed records and automated renewal notifications so statutory and operational licenses never lapse unnoticed.
             </p>

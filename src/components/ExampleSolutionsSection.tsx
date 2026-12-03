@@ -92,6 +92,7 @@ export const ExampleSolutionsSection: React.FC<ExampleSolutionsSectionProps> = (
 
               <div className="pt-4 mt-4 border-t border-[#D8DEE5]">
                 <button
+                  type="button"
                   onClick={() => onOpenReviewModal(`Solution: ${item.title}`)}
                   className="w-full py-2 px-3 bg-[#F5F6F7] hover:bg-[#214E78] text-[#30363D] hover:text-white border border-[#D8DEE5] rounded text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                 >

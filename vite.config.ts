@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 import {defineConfig} from 'vite';
 
-export default defineConfig(() => {
+export default defineConfig(({ isSsrBuild }) => {
   return {
     plugins: [react(), tailwindcss()],
     resolve: {
@@ -14,6 +14,23 @@ export default defineConfig(() => {
     build: {
       outDir: 'dist',
       emptyOutDir: true,
+      rollupOptions: isSsrBuild
+        ? undefined
+        : {
+            output: {
+              manualChunks(id) {
+                if (id.includes('node_modules/react-dom/') || id.includes('node_modules/react/')) {
+                  return 'vendor-react';
+                }
+                if (id.includes('node_modules/@supabase/')) {
+                  return 'vendor-supabase';
+                }
+                if (id.includes('node_modules/lucide-react/')) {
+                  return 'vendor-icons';
+                }
+              },
+            },
+          },
     },
     server: {
       host: '0.0.0.0',

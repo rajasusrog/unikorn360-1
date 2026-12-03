@@ -19,6 +19,8 @@ export const StaticUniverseFallback: React.FC<StaticUniverseFallbackProps> = ({
 
       {/* Vector globe & multi-angle metallic orbital silhouette */}
       <svg
+        aria-hidden="true"
+        focusable="false"
         viewBox="0 0 900 720"
         preserveAspectRatio="xMidYMid slice"
         className="h-full w-full opacity-80"

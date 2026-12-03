@@ -110,6 +110,7 @@ export const EngagementModels: React.FC<EngagementModelsProps> = ({
 
                 {/* Card Button */}
                 <button
+                  type="button"
                   onClick={() => onOpenReviewModal(`Tier: ${model.name}`)}
                   className={`w-full py-3 px-4 rounded text-xs uppercase tracking-wider font-bold transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs ${
                     isFeatured

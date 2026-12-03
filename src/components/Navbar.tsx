@@ -198,6 +198,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         <nav ref={navRef} className="hidden xl:flex items-center gap-0.5 2xl:gap-1" aria-label="Main Navigation">
           <a
             href="/"
+            aria-current={currentPath === '/' ? 'page' : undefined}
             onClick={(e) => {
               e.preventDefault();
               handleNav('/');
@@ -221,6 +222,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* Real Link to /services */}
             <a
               href="/services"
+              aria-current={currentPath.startsWith('/services') ? 'page' : undefined}
               onClick={(e) => {
                 e.preventDefault();
                 handleNav('/services');
@@ -321,6 +323,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             <a
               href="/products"
+              aria-current={currentPath.startsWith('/products') ? 'page' : undefined}
               onClick={(e) => {
                 e.preventDefault();
                 handleNav('/products');
@@ -427,6 +430,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             <a
               href="/solutions"
+              aria-current={currentPath.startsWith('/solutions') ? 'page' : undefined}
               onClick={(e) => {
                 e.preventDefault();
                 handleNav('/solutions');
@@ -511,6 +515,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Creator Network Link */}
           <a
             href="/creators"
+            aria-current={currentPath.startsWith('/creators') || currentPath === '/creator-network' ? 'page' : undefined}
             onClick={(e) => {
               e.preventDefault();
               handleNav('/creators');
@@ -527,6 +532,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Resources */}
           <a
             href="/resources"
+            aria-current={currentPath.startsWith('/resources') ? 'page' : undefined}
             onClick={(e) => {
               e.preventDefault();
               handleNav('/resources');
@@ -543,6 +549,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* About */}
           <a
             href="/about"
+            aria-current={currentPath === '/about' ? 'page' : undefined}
             onClick={(e) => {
               e.preventDefault();
               handleNav('/about');
@@ -558,6 +565,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Contact */}
           <a
             href="/contact"
+            aria-current={currentPath === '/contact' ? 'page' : undefined}
             onClick={(e) => {
               e.preventDefault();
               handleNav('/contact');
@@ -574,6 +582,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* Primary Action Button: "Discuss Your Project" */}
         <div className="hidden xl:flex items-center gap-3 shrink-0">
           <button
+            type="button"
             onClick={() => onOpenReviewModal('General Project Discussion')}
             id="nav-cta-project"
             className="px-3.5 2xl:px-5 py-2.5 bg-[#214E78] hover:bg-[#173858] text-white text-[11px] uppercase tracking-[0.08em] 2xl:tracking-[0.12em] font-bold rounded shadow transition-all flex items-center gap-1.5 2xl:gap-2 whitespace-nowrap shrink-0 cursor-pointer active:scale-95 focus:outline-none focus:ring-2 focus:ring-[#214E78] focus:ring-offset-2"
@@ -599,6 +608,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="p-2 text-[#505B66] hover:text-[#30363D] border border-[#D8DEE5] rounded bg-[#F5F6F7] cursor-pointer"
+            aria-expanded={mobileMenuOpen}
             aria-label="Toggle Navigation Menu"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}

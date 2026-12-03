@@ -88,6 +88,7 @@ export const ServicesCatalog: React.FC<ServicesCatalogProps> = ({
                         width={banner.width}
                         height={banner.height}
                         loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-contain transition-transform duration-300 group-hover:scale-[1.02]"
                       />
                     </div>

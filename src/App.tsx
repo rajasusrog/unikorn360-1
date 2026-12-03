@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, lazy, Suspense } from 'react';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { ServiceFinderWizard } from './components/ServiceFinderWizard';
@@ -43,12 +43,41 @@ import { ServiceDetailPage } from './pages/ServiceDetailPage';
 import { ProductsPage } from './pages/ProductsPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
 import { CreatorLandingPage } from './pages/creators/CreatorLandingPage';
-import { CreatorApplyPage } from './pages/creators/CreatorApplyPage';
-import { CreatorSuccessPage } from './pages/creators/CreatorSuccessPage';
-import { AdminPage } from './pages/AdminPage';
-import { AdminLoginPage } from './pages/admin/AdminLoginPage';
-import { SearchIntelligencePage } from './pages/admin/SearchIntelligencePage';
 import { OurProductsSection } from './components/OurProductsSection';
+
+// Client-split authenticated & utility portals (excluded from public homepage entry bundle; SSR renders clean noindex shell)
+const LazyCreatorApplyPage = lazy(() =>
+  import('./pages/creators/CreatorApplyPage').then((m) => ({ default: m.CreatorApplyPage }))
+);
+const LazyCreatorSuccessPage = lazy(() =>
+  import('./pages/creators/CreatorSuccessPage').then((m) => ({ default: m.CreatorSuccessPage }))
+);
+const LazyAdminPage = lazy(() =>
+  import('./pages/AdminPage').then((m) => ({ default: m.AdminPage }))
+);
+const LazyAdminLoginPage = lazy(() =>
+  import('./pages/admin/AdminLoginPage').then((m) => ({ default: m.AdminLoginPage }))
+);
+const LazySearchIntelligencePage = lazy(() =>
+  import('./pages/admin/SearchIntelligencePage').then((m) => ({ default: m.SearchIntelligencePage }))
+);
+
+const RouteLoadingShell: React.FC<{ label: string; dark?: boolean }> = ({ label, dark = false }) => (
+  <main
+    id={dark ? 'main-content' : undefined}
+    tabIndex={dark ? -1 : undefined}
+    className={`min-h-[65vh] flex items-center justify-center px-6 py-16 ${
+      dark ? 'bg-[#061021] text-slate-200 min-h-screen' : 'bg-[#F5F6F7] text-[#30363D]'
+    }`}
+  >
+    <div className="text-center space-y-2">
+      <p className="text-sm font-semibold tracking-wide">{label}</p>
+      <p className={`text-xs ${dark ? 'text-slate-400' : 'text-[#505B66]'}`}>
+        Loading workspace…
+      </p>
+    </div>
+  </main>
+);
 import { SEOHead } from './components/SEOHead';
 
 // Other Dedicated SEO Pages
@@ -223,7 +252,7 @@ export default function App({ initialPath, initialSearch }: AppProps = {}) {
     // 1. Homepage
     if (currentPath === '/' || currentPath === '') {
       return (
-        <main>
+        <main id="main-content" tabIndex={-1}>
           <SEOHead
             title={HOMEPAGE_SEO_TITLE}
             description={HOMEPAGE_SEO_DESCRIPTION}
@@ -443,20 +472,25 @@ export default function App({ initialPath, initialSearch }: AppProps = {}) {
     // 5. Creator Network Routes
     // 5a. Application Wizard: /creators/apply
     if (currentPath === '/creators/apply') {
+      if (typeof window === 'undefined') {
+        return <RouteLoadingShell label="UNIKORN360 Creator Application" />;
+      }
       return (
-        <CreatorApplyPage
-          onNavigate={navigate}
-        />
+        <Suspense fallback={<RouteLoadingShell label="UNIKORN360 Creator Application" />}>
+          <LazyCreatorApplyPage onNavigate={navigate} />
+        </Suspense>
       );
     }
 
     // 5b. Application Confirmation: /creators/success
     if (currentPath === '/creators/success') {
+      if (typeof window === 'undefined') {
+        return <RouteLoadingShell label="UNIKORN360 Creator Application Status" />;
+      }
       return (
-        <CreatorSuccessPage
-          onNavigate={navigate}
-          search={currentSearch}
-        />
+        <Suspense fallback={<RouteLoadingShell label="UNIKORN360 Creator Application Status" />}>
+          <LazyCreatorSuccessPage onNavigate={navigate} search={currentSearch} />
+        </Suspense>
       );
     }
 
@@ -473,28 +507,37 @@ export default function App({ initialPath, initialSearch }: AppProps = {}) {
     // 6. Admin Portal Routes
     // 6a. Admin Login: /admin/login
     if (currentPath === '/admin/login') {
+      if (typeof window === 'undefined') {
+        return <RouteLoadingShell label="UNIKORN360 Admin Sign-In" />;
+      }
       return (
-        <AdminLoginPage
-          onNavigate={navigate}
-        />
+        <Suspense fallback={<RouteLoadingShell label="UNIKORN360 Admin Sign-In" />}>
+          <LazyAdminLoginPage onNavigate={navigate} />
+        </Suspense>
       );
     }
 
     // 6b. Admin Control Center: /admin
     if (currentPath === '/admin') {
+      if (typeof window === 'undefined') {
+        return <RouteLoadingShell label="UNIKORN360 Admin Control Desk" />;
+      }
       return (
-        <AdminPage
-          onNavigate={navigate}
-        />
+        <Suspense fallback={<RouteLoadingShell label="UNIKORN360 Admin Control Desk" />}>
+          <LazyAdminPage onNavigate={navigate} />
+        </Suspense>
       );
     }
 
     // 6c. Search & Brand Intelligence Command Centre: /admin/search-intelligence
     if (currentPath === '/admin/search-intelligence') {
+      if (typeof window === 'undefined') {
+        return <RouteLoadingShell label="UNIKORN360 Search & Brand Intelligence" dark />;
+      }
       return (
-        <SearchIntelligencePage
-          onNavigate={navigate}
-        />
+        <Suspense fallback={<RouteLoadingShell label="UNIKORN360 Search & Brand Intelligence" dark />}>
+          <LazySearchIntelligencePage onNavigate={navigate} />
+        </Suspense>
       );
     }
 
@@ -608,6 +651,16 @@ export default function App({ initialPath, initialSearch }: AppProps = {}) {
 
   return (
     <div className="min-h-screen bg-[#F5F6F7] text-[#505B66] selection:bg-[#214E78] selection:text-white font-sans antialiased">
+      {/* Keyboard Skip Navigation Link */}
+      {!isStandaloneAdminConsole && (
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:bg-[#0B1426] focus:text-white focus:text-xs focus:font-bold focus:rounded-md focus:shadow-lg"
+        >
+          Skip to main content
+        </a>
+      )}
+
       {/* Primary Sticky Navigation */}
       {!isStandaloneAdminConsole && (
         <Navbar
@@ -620,7 +673,13 @@ export default function App({ initialPath, initialSearch }: AppProps = {}) {
       )}
 
       {/* Main View Router */}
-      {renderCurrentView()}
+      {currentPath === '/' || currentPath === '' || isStandaloneAdminConsole ? (
+        renderCurrentView()
+      ) : (
+        <div id="main-content" tabIndex={-1}>
+          {renderCurrentView()}
+        </div>
+      )}
 
       {/* Global Footer */}
       {!isStandaloneAdminConsole && (

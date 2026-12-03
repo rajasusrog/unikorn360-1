@@ -136,20 +136,25 @@ Please let me know a suitable time to connect.`;
               ) : (
                 <form onSubmit={handlePrepareWhatsApp} className="space-y-4" noValidate>
                   {errorMessage && (
-                    <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-xs flex items-center gap-2">
-                      <AlertCircle className="w-4 h-4 shrink-0" />
+                    <div id="enquiry-form-error" role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-xs flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
                       <span>{errorMessage}</span>
                     </div>
                   )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="text-xs font-semibold text-[#0B1426] block mb-1">
-                        Full Name <span className="text-red-500">*</span>
+                      <label htmlFor="enquiry-full-name" className="text-xs font-semibold text-[#0B1426] block mb-1">
+                        Full Name <span className="text-red-500" aria-hidden="true">*</span>
                       </label>
                       <input
+                        id="enquiry-full-name"
+                        name="name"
                         type="text"
                         required
+                        autoComplete="name"
+                        aria-invalid={Boolean(errorMessage && !name.trim())}
+                        aria-describedby={errorMessage ? 'enquiry-form-error' : undefined}
                         placeholder="e.g. S. Rajendran"
                         value={name}
                         onChange={(e) => {
@@ -161,12 +166,17 @@ Please let me know a suitable time to connect.`;
                     </div>
 
                     <div>
-                      <label className="text-xs font-semibold text-[#0B1426] block mb-1">
-                        Phone / WhatsApp Number <span className="text-red-500">*</span>
+                      <label htmlFor="enquiry-phone" className="text-xs font-semibold text-[#0B1426] block mb-1">
+                        Phone / WhatsApp Number <span className="text-red-500" aria-hidden="true">*</span>
                       </label>
                       <input
+                        id="enquiry-phone"
+                        name="phone"
                         type="tel"
                         required
+                        autoComplete="tel"
+                        aria-invalid={Boolean(errorMessage && !phone.trim())}
+                        aria-describedby={errorMessage ? 'enquiry-form-error' : undefined}
                         placeholder="+91 98848 24360"
                         value={phone}
                         onChange={(e) => {
@@ -180,11 +190,14 @@ Please let me know a suitable time to connect.`;
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="text-xs font-semibold text-[#0B1426] block mb-1">
+                      <label htmlFor="enquiry-business-name" className="text-xs font-semibold text-[#0B1426] block mb-1">
                         Business / Enterprise Name
                       </label>
                       <input
+                        id="enquiry-business-name"
+                        name="businessName"
                         type="text"
+                        autoComplete="organization"
                         placeholder="e.g. Star Engineering & Manufacturing"
                         value={businessName}
                         onChange={(e) => {
@@ -196,11 +209,14 @@ Please let me know a suitable time to connect.`;
                     </div>
 
                     <div>
-                      <label className="text-xs font-semibold text-[#0B1426] block mb-1">
+                      <label htmlFor="enquiry-email" className="text-xs font-semibold text-[#0B1426] block mb-1">
                         Email Address
                       </label>
                       <input
+                        id="enquiry-email"
+                        name="email"
                         type="email"
+                        autoComplete="email"
                         placeholder="e.g. info@yourdomain.com"
                         value={email}
                         onChange={(e) => {
@@ -213,10 +229,12 @@ Please let me know a suitable time to connect.`;
                   </div>
 
                   <div>
-                    <label className="text-xs font-semibold text-[#0B1426] block mb-1">
+                    <label htmlFor="enquiry-service-category" className="text-xs font-semibold text-[#0B1426] block mb-1">
                       Primary Service Category
                     </label>
                     <select
+                      id="enquiry-service-category"
+                      name="requirement"
                       value={requirement}
                       onChange={(e) => setRequirement(e.target.value)}
                       className="w-full p-2.5 bg-white border border-[#E4DFD5] rounded-lg text-xs text-[#0B1426] focus:outline-none focus:border-[#0B1426]"
@@ -233,10 +251,12 @@ Please let me know a suitable time to connect.`;
                   </div>
 
                   <div>
-                    <label className="text-xs font-semibold text-[#0B1426] block mb-1">
+                    <label htmlFor="enquiry-notes" className="text-xs font-semibold text-[#0B1426] block mb-1">
                       Brief Notes on Your Requirements
                     </label>
                     <textarea
+                      id="enquiry-notes"
+                      name="notes"
                       rows={3}
                       placeholder="Describe your current system or what you want built..."
                       value={notes}
