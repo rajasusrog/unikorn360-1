@@ -181,19 +181,18 @@ export const ControlCenterDashboard: React.FC<ControlCenterDashboardProps> = ({ 
                   {/* Visual Bar representation */}
                   <div className="space-y-3 pt-2">
                     {[
-                      { month: 'Jun', amount: '₹34.2L', pct: '65%' },
-                      { month: 'Jul', amount: '₹38.5L', pct: '74%' },
-                      { month: 'Aug', amount: '₹41.0L', pct: '82%' },
-                      { month: 'Sep', amount: '₹39.4L', pct: '77%' },
-                      { month: 'Oct', amount: '₹44.1L', pct: '88%' },
-                      { month: 'Nov (Est)', amount: '₹46.5L', pct: '93%' }
+                      { month: 'Jun', amount: '₹34.2L', widthClass: 'w-[65%]' },
+                      { month: 'Jul', amount: '₹38.5L', widthClass: 'w-[74%]' },
+                      { month: 'Aug', amount: '₹41.0L', widthClass: 'w-[82%]' },
+                      { month: 'Sep', amount: '₹39.4L', widthClass: 'w-[77%]' },
+                      { month: 'Oct', amount: '₹44.1L', widthClass: 'w-[88%]' },
+                      { month: 'Nov (Est)', amount: '₹46.5L', widthClass: 'w-[93%]' }
                     ].map((row) => (
                       <div key={row.month} className="flex items-center gap-3 text-xs">
                         <span className="w-16 text-[#526176]">{row.month}</span>
                         <div className="flex-1 bg-[#F6F5F1] h-5 rounded overflow-hidden">
                           <div
-                            className="bg-[#0B1426] h-full rounded transition-all"
-                            style={{ width: row.pct }}
+                            className={`bg-[#0B1426] h-full rounded transition-all ${row.widthClass}`}
                           ></div>
                         </div>
                         <span className="w-16 text-right font-bold text-[#0B1426]">{row.amount}</span>

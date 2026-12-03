@@ -9,6 +9,12 @@ import { servicesDb } from '../lib/supabase';
 import {
   AlertThresholdsConfig,
   AiCitationEvidenceRecord,
+  BrandEntityProfile,
+  BrandEvidenceCategory,
+  BrandEvidenceClassification,
+  BrandEvidenceResolutionStatus,
+  BrandEvidenceSeverity,
+  BrandKeywordCategory,
   BrandKeywordRule,
   BrandMentionRecord,
   CloudflareSecuritySnapshot,
@@ -22,6 +28,7 @@ import {
   TechnicalSeoAuditReport,
   UrlInspectionRecord
 } from '../types/searchIntelligence';
+import type { OfficialSocialProfileSlot } from '../data/brandIdentityData';
 import type { ReportExportType } from '../lib/searchIntelligenceEngines';
 
 const API_BASE = ((import.meta as any).env?.VITE_API_BASE_URL || '').trim().replace(/\/$/, '');
@@ -103,7 +110,13 @@ export const searchIntelligenceService = {
     return apiJson<any>('/brand/overview', { params: rangeParams(range) });
   },
 
-  addBrandKeyword(payload: { pattern: string; matchType: 'exact' | 'contains' | 'regex'; groupName: string; notes?: string }) {
+  addBrandKeyword(payload: {
+    pattern: string;
+    matchType: 'exact' | 'contains' | 'regex';
+    category?: BrandKeywordCategory;
+    groupName: string;
+    notes?: string;
+  }) {
     return apiJson<{ keyword: BrandKeywordRule; keywords: BrandKeywordRule[] }>('/brand/keywords', {
       method: 'POST',
       body: payload
@@ -118,11 +131,15 @@ export const searchIntelligenceService = {
   },
 
   addBrandMention(payload: {
-    category: BrandMentionRecord['category'];
+    category: BrandEvidenceCategory;
     title: string;
     platform: string;
     evidenceUrl: string;
     observedDate: string;
+    classification?: BrandEvidenceClassification;
+    severity?: BrandEvidenceSeverity;
+    archiveReference?: string;
+    resolutionStatus?: BrandEvidenceResolutionStatus;
     notes: string;
   }) {
     return apiJson<{ mention: BrandMentionRecord; mentions: BrandMentionRecord[] }>('/brand/mentions', {
@@ -131,10 +148,46 @@ export const searchIntelligenceService = {
     });
   },
 
+  updateBrandMention(payload: {
+    id: string;
+    classification?: BrandEvidenceClassification;
+    severity?: BrandEvidenceSeverity;
+    archiveReference?: string;
+    resolutionStatus?: BrandEvidenceResolutionStatus;
+    notes?: string;
+  }) {
+    return apiJson<{ mention: BrandMentionRecord; mentions: BrandMentionRecord[] }>('/brand/mentions', {
+      method: 'PATCH',
+      body: payload
+    });
+  },
+
   deleteBrandMention(id: string) {
     return apiJson<{ deleted: string; mentions: BrandMentionRecord[] }>('/brand/mentions', {
       method: 'DELETE',
       params: { id }
+    });
+  },
+
+  updateBrandSocialProfile(payload: {
+    id: OfficialSocialProfileSlot['id'];
+    url: string | null;
+    handleDisplay?: string | null;
+  }) {
+    return apiJson<{
+      slot: OfficialSocialProfileSlot;
+      socialProfiles: OfficialSocialProfileSlot[];
+      entityProfile: BrandEntityProfile;
+    }>('/brand/social-profiles', {
+      method: 'PATCH',
+      body: payload
+    });
+  },
+
+  updateBrandIpChecklist(completedIds: string[]) {
+    return apiJson<{ ipChecklistIds: string[] }>('/brand/ip-checklist', {
+      method: 'PATCH',
+      body: { completedIds }
     });
   },
 

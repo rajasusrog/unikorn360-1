@@ -174,10 +174,8 @@ export const ThreeDUniverse: React.FC<ThreeDUniverseProps> = ({
     renderer.setPixelRatio(
       isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.5)
     );
-    renderer.setSize(initialWidth, initialHeight);
-    renderer.domElement.style.display = 'block';
-    renderer.domElement.style.width = '100%';
-    renderer.domElement.style.height = '100%';
+    renderer.setSize(initialWidth, initialHeight, false);
+    renderer.domElement.className = 'block w-full h-full';
     renderer.domElement.setAttribute('aria-hidden', 'true');
 
     container.appendChild(renderer.domElement);
@@ -840,7 +838,7 @@ export const ThreeDUniverse: React.FC<ThreeDUniverseProps> = ({
         camera.fov = 38;
       }
       camera.updateProjectionMatrix();
-      renderer.setSize(width, height);
+      renderer.setSize(width, height, false);
       renderer.setPixelRatio(
         isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.5)
       );

@@ -5,6 +5,8 @@
 
 export const CANONICAL_SITE_ORIGIN = 'https://www.unikorn360.com';
 
+export const STRICT_TRANSPORT_SECURITY = 'max-age=31536000; includeSubDomains';
+
 export const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   "base-uri 'self'",
@@ -12,18 +14,40 @@ export const CONTENT_SECURITY_POLICY = [
   "frame-ancestors 'self'",
   "object-src 'none'",
   "script-src 'self' https://challenges.cloudflare.com",
-  "style-src 'self' 'unsafe-inline'",
-  "font-src 'self' data:",
-  "img-src 'self' data: blob: https:",
+  "style-src 'self'",
+  "font-src 'self'",
+  "img-src 'self' data: blob: https://*.supabase.co https://lh3.googleusercontent.com",
   "media-src 'self' blob: https://*.supabase.co",
   "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com https://inbox360-whatsapp-webhook.raj-asusrog.workers.dev",
   "frame-src 'self' https://challenges.cloudflare.com",
   "worker-src 'self' blob:",
-  'upgrade-insecure-requests'
+  'upgrade-insecure-requests',
+  'report-uri /api/csp-report'
+].join('; ');
+
+/**
+ * Companion Report-Only policy testing removal of data:/blob: image and media fallbacks
+ * without disrupting active sessions. Violations report to /api/csp-report.
+ */
+export const CONTENT_SECURITY_POLICY_REPORT_ONLY = [
+  "default-src 'self'",
+  "base-uri 'self'",
+  "form-action 'self' https://wa.me",
+  "frame-ancestors 'self'",
+  "object-src 'none'",
+  "script-src 'self' https://challenges.cloudflare.com",
+  "style-src 'self'",
+  "font-src 'self'",
+  "img-src 'self' https://*.supabase.co https://lh3.googleusercontent.com",
+  "media-src 'self' https://*.supabase.co",
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com https://inbox360-whatsapp-webhook.raj-asusrog.workers.dev",
+  "frame-src 'self' https://challenges.cloudflare.com",
+  "worker-src 'self' blob:",
+  'report-uri /api/csp-report'
 ].join('; ');
 
 export const BASE_SECURITY_HEADERS: Record<string, string> = {
-  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+  'Strict-Transport-Security': STRICT_TRANSPORT_SECURITY,
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'SAMEORIGIN',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
@@ -34,8 +58,98 @@ export const BASE_SECURITY_HEADERS: Record<string, string> = {
 
 export const HTML_SECURITY_HEADERS: Record<string, string> = {
   ...BASE_SECURITY_HEADERS,
-  'Content-Security-Policy': CONTENT_SECURITY_POLICY
+  'Content-Security-Policy': CONTENT_SECURITY_POLICY,
+  'Content-Security-Policy-Report-Only': CONTENT_SECURITY_POLICY_REPORT_ONLY
 };
+
+export interface SanitizedCspViolation {
+  violatedDirective: string;
+  effectiveDirective: string;
+  blockedUri: string;
+  documentUri: string;
+  disposition: 'enforce' | 'report';
+  statusCode: number | null;
+}
+
+function sanitizeReportUri(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim().slice(0, 240);
+  if (!trimmed) return '';
+  if (/^(inline|eval|data|blob|wasm-eval|about|self)$/i.test(trimmed)) {
+    return trimmed.toLowerCase();
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return `${parsed.origin}${parsed.pathname}`.slice(0, 240);
+    }
+    return `${parsed.protocol}`.slice(0, 32);
+  } catch {
+    return trimmed.split(/[?#]/)[0].slice(0, 240);
+  }
+}
+
+function normalizeViolationRecord(record: Record<string, unknown>): SanitizedCspViolation | null {
+  const violatedDirective = String(
+    record['violated-directive'] ?? record.violatedDirective ?? record.effectiveDirective ?? ''
+  )
+    .trim()
+    .slice(0, 120);
+  const effectiveDirective = String(
+    record['effective-directive'] ?? record.effectiveDirective ?? violatedDirective
+  )
+    .trim()
+    .slice(0, 120);
+  if (!violatedDirective && !effectiveDirective) {
+    return null;
+  }
+  const blockedUri = sanitizeReportUri(record['blocked-uri'] ?? record.blockedURL ?? record.blockedUri ?? '');
+  const documentUri = sanitizeReportUri(record['document-uri'] ?? record.documentURL ?? record.documentUri ?? '');
+  const rawDisposition = String(record.disposition ?? 'enforce').toLowerCase();
+  const disposition: 'enforce' | 'report' = rawDisposition === 'report' ? 'report' : 'enforce';
+  const rawStatus = record['status-code'] ?? record.statusCode;
+  const statusCode = typeof rawStatus === 'number' && Number.isFinite(rawStatus) ? rawStatus : null;
+
+  return {
+    violatedDirective: violatedDirective || effectiveDirective,
+    effectiveDirective: effectiveDirective || violatedDirective,
+    blockedUri,
+    documentUri,
+    disposition,
+    statusCode
+  };
+}
+
+/**
+ * Parses and sanitizes CSP violation payloads from both legacy application/csp-report
+ * and modern Reporting API (application/reports+json), stripping query strings and tokens.
+ */
+export function sanitizeCspViolationReport(payload: unknown): SanitizedCspViolation[] {
+  if (!payload || typeof payload !== 'object') return [];
+
+  if (Array.isArray(payload)) {
+    const out: SanitizedCspViolation[] = [];
+    for (const item of payload.slice(0, 10)) {
+      if (!item || typeof item !== 'object') continue;
+      const body = (item as Record<string, unknown>).body;
+      if (body && typeof body === 'object') {
+        const normalized = normalizeViolationRecord(body as Record<string, unknown>);
+        if (normalized) out.push(normalized);
+      }
+    }
+    return out;
+  }
+
+  const obj = payload as Record<string, unknown>;
+  const nested = obj['csp-report'];
+  if (nested && typeof nested === 'object' && !Array.isArray(nested)) {
+    const normalized = normalizeViolationRecord(nested as Record<string, unknown>);
+    return normalized ? [normalized] : [];
+  }
+
+  const direct = normalizeViolationRecord(obj);
+  return direct ? [direct] : [];
+}
 
 const EXACT_ALLOWED_ORIGINS = new Set<string>([
   'https://www.unikorn360.com',

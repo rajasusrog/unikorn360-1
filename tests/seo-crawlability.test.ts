@@ -127,7 +127,7 @@ async function runSuite() {
         assert.ok(res.body.includes('https://invoicepro360.unikorn360.com/'));
       }),
 
-      record('3. /sitemap.xml includes all 73 canonical indexable URLs and zero legacy/admin URLs', async () => {
+      record('3. /sitemap.xml includes all 74 canonical indexable URLs and zero legacy/admin URLs', async () => {
         const res = await rawHttpRequest(baseUrl, '/sitemap.xml');
         assert.strictEqual(res.status, 200);
         assert.ok(String(res.headers['content-type']).includes('application/xml'));
@@ -144,11 +144,13 @@ async function runSuite() {
           1 +
           Object.keys(RESOURCE_GUIDES).length +
           1 +
+          1 + // /brand/official-identity
           1 +
           SEED_DIVISIONS.length +
           SEED_SERVICES.length +
           7; // /faq, /privacy-policy, /terms, /disclaimer, /cookie-policy, /refund-policy, /security
         assert.strictEqual(locs.length, expectedCount, `Expected ${expectedCount} sitemap URLs, got ${locs.length}`);
+        assert.ok(locs.includes(`${CANONICAL_ORIGIN}/brand/official-identity`), 'Sitemap missing /brand/official-identity');
 
         for (const loc of locs) {
           assert.ok(loc.startsWith(`${CANONICAL_ORIGIN}`), `Non-canonical loc: ${loc}`);
@@ -408,6 +410,29 @@ async function runSuite() {
         assert.strictEqual(notFoundRes.headers.get('x-robots-tag'), 'noindex, nofollow');
         const nfBody = await notFoundRes.text();
         assert.ok(nfBody.includes('Page Not Found'));
+
+        // Production homepage remains indexable (no X-Robots-Tag)
+        const prodHomeRes = await runEdge('https://www.unikorn360.com/');
+        assert.strictEqual(prodHomeRes.status, 200);
+        assert.strictEqual(prodHomeRes.headers.get('x-robots-tag'), null);
+
+        // Preview deployment (*.pages.dev) is non-indexable while preserving all security protections
+        const previewHomeRes = await runEdge('https://stage12-preview.unikorn360.pages.dev/');
+        assert.strictEqual(previewHomeRes.status, 200);
+        assert.strictEqual(previewHomeRes.headers.get('x-robots-tag'), 'noindex, nofollow');
+        assert.ok(previewHomeRes.headers.get('strict-transport-security'), 'Missing HSTS on preview host');
+        assert.ok(previewHomeRes.headers.get('content-security-policy'), 'Missing CSP on preview host');
+
+        const previewRobotsRes = await runEdge('https://stage12-preview.unikorn360.pages.dev/robots.txt');
+        assert.strictEqual(previewRobotsRes.status, 200);
+        assert.strictEqual(previewRobotsRes.headers.get('x-robots-tag'), 'noindex, nofollow');
+        const previewRobotsText = await previewRobotsRes.text();
+        assert.ok(previewRobotsText.includes('Disallow: /'), 'Preview robots.txt must disallow all');
+        assert.ok(!previewRobotsText.includes('Sitemap:'), 'Preview robots.txt must not advertise sitemap');
+
+        const previewSitemapRes = await runEdge('https://stage12-preview.unikorn360.pages.dev/sitemap.xml');
+        assert.strictEqual(previewSitemapRes.status, 200);
+        assert.strictEqual(previewSitemapRes.headers.get('x-robots-tag'), 'noindex, nofollow');
       })
     ];
 

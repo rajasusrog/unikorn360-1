@@ -641,14 +641,15 @@ export const AdminCreatorManager: React.FC<AdminCreatorManagerProps> = ({ curren
               </div>
               <div className="space-y-3">
                 {[
-                  { key: 'l1_community', name: 'L1 Community Creator', range: '< 5K Followers', count: stats.levelCounts.l1_community, color: 'bg-emerald-400' },
-                  { key: 'l2_nano', name: 'L2 Nano Creator', range: '5K - 20K Followers', count: stats.levelCounts.l2_nano, color: 'bg-cyan-400' },
-                  { key: 'l3_micro', name: 'L3 Micro Creator', range: '20K - 100K Followers', count: stats.levelCounts.l3_micro, color: 'bg-blue-400' },
-                  { key: 'l4_regional', name: 'L4 Regional Creator', range: '100K - 250K Followers', count: stats.levelCounts.l4_regional, color: 'bg-indigo-400' },
-                  { key: 'l5_mid_tier', name: 'L5 Mid-tier Creator', range: '250K - 500K Followers', count: stats.levelCounts.l5_mid_tier, color: 'bg-purple-400' },
-                  { key: 'l6_established', name: 'L6 Established Creator', range: '500K+ Followers', count: stats.levelCounts.l6_established, color: 'bg-[#F3C94F]' }
+                  { key: 'l1_community', name: 'L1 Community Creator', range: '< 5K Followers', count: stats.levelCounts.l1_community, fill: '#34D399' },
+                  { key: 'l2_nano', name: 'L2 Nano Creator', range: '5K - 20K Followers', count: stats.levelCounts.l2_nano, fill: '#22D3EE' },
+                  { key: 'l3_micro', name: 'L3 Micro Creator', range: '20K - 100K Followers', count: stats.levelCounts.l3_micro, fill: '#60A5FA' },
+                  { key: 'l4_regional', name: 'L4 Regional Creator', range: '100K - 250K Followers', count: stats.levelCounts.l4_regional, fill: '#818CF8' },
+                  { key: 'l5_mid_tier', name: 'L5 Mid-tier Creator', range: '250K - 500K Followers', count: stats.levelCounts.l5_mid_tier, fill: '#C084FC' },
+                  { key: 'l6_established', name: 'L6 Established Creator', range: '500K+ Followers', count: stats.levelCounts.l6_established, fill: '#F3C94F' }
                 ].map((lvl) => {
                   const pct = stats.total > 0 ? Math.round((lvl.count / stats.total) * 100) : 0;
+                  const barPct = Math.max(0, Math.min(100, Math.max(pct, lvl.count > 0 ? 6 : 0)));
                   return (
                     <div 
                       key={lvl.key}
@@ -666,10 +667,14 @@ export const AdminCreatorManager: React.FC<AdminCreatorManagerProps> = ({ curren
                         </div>
                       </div>
                       <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
-                        <div 
-                          className={`h-full ${lvl.color} transition-all duration-500`} 
-                          style={{ width: `${Math.max(pct, lvl.count > 0 ? 6 : 0)}%` }}
-                        />
+                        <svg
+                          className="w-full h-full block"
+                          viewBox="0 0 100 6"
+                          preserveAspectRatio="none"
+                          aria-hidden="true"
+                        >
+                          <rect x="0" y="0" width={barPct} height="6" rx="3" fill={lvl.fill} />
+                        </svg>
                       </div>
                     </div>
                   );

@@ -37,7 +37,12 @@ import {
   handleSearchIntelligenceRequest,
   SearchIntelligenceEnv
 } from '../src/lib/searchIntelligenceServer';
-import { resolvePublicRouteMeta, getCanonicalPrerenderPaths } from '../src/lib/seo';
+import { resolvePublicRouteMeta, getCanonicalPrerenderPaths, resolveCanonicalRedirect } from '../src/lib/seo';
+import {
+  BRAND_IDENTITY_CANONICAL_PATH,
+  BRAND_IDENTITY_SEO_TITLE,
+  getVerifiedSameAsUrls
+} from '../src/data/brandIdentityData';
 
 let passed = 0;
 
@@ -453,6 +458,139 @@ async function main() {
     assert.equal(meta.isIndexable, false);
     assert.equal(meta.robots, 'noindex, nofollow');
     assert.ok(!getCanonicalPrerenderPaths().includes('/admin/search-intelligence'));
+  });
+
+  await runCheck('Project 12: 5-category brand taxonomy isolates confusion_monitoring queries from official branded totals', () => {
+    const rules = getDefaultBrandKeywordRules();
+    assert.ok(rules.some((r) => r.pattern === 'invoicepro360' && r.category === 'division_product'));
+    assert.ok(rules.some((r) => r.pattern === 'deeds360' && r.category === 'division_product'));
+    assert.ok(rules.some((r) => r.pattern === 'property360' && r.category === 'division_product'));
+    assert.ok(rules.some((r) => r.pattern === 'advocate360' && r.category === 'division_product'));
+    assert.ok(!rules.some((r) => ['inbox360', 'ledger360', 'pulse360', 'vault360'].includes(r.pattern)));
+
+    const res = classifyBrandQueries(
+      [
+        { query: 'unikorn360', provider: 'google', clicks: 30, impressions: 100, ctr: 0.3, position: 1.1, isBranded: false },
+        { query: 'unicornnexus360', provider: 'google', clicks: 5, impressions: 40, ctr: 0.125, position: 4.5, isBranded: false },
+        { query: 'invoicepro360 gst billing', provider: 'google', clicks: 12, impressions: 80, ctr: 0.15, position: 2.0, isBranded: false },
+        { query: 'custom crm india', provider: 'google', clicks: 4, impressions: 200, ctr: 0.02, position: 12.0, isBranded: false }
+      ],
+      rules
+    );
+    assert.equal(res.summary.brandedClicks, 42);
+    assert.equal(res.summary.confusionMonitoringClicks, 5);
+    assert.equal(res.summary.confusionMonitoringQueryCount, 1);
+    assert.equal(res.summary.nonBrandedClicks, 4);
+    const catC = res.categoryBreakdown.find((c) => c.category === 'confusion_monitoring');
+    assert.equal(catC?.includedInBrandedTotals, false);
+    assert.equal(catC?.clicks, 5);
+  });
+
+  await runCheck('Project 12: /brand/official-identity canonical SEO, sitemap inclusion, trailing-slash redirect & zero unverified claims', () => {
+    const meta = resolvePublicRouteMeta(BRAND_IDENTITY_CANONICAL_PATH);
+    assert.equal(meta.statusCode, 200);
+    assert.equal(meta.isIndexable, true);
+    assert.equal(meta.title, BRAND_IDENTITY_SEO_TITLE);
+    assert.equal(meta.canonicalUrl, 'https://www.unikorn360.com/brand/official-identity');
+    assert.ok(getCanonicalPrerenderPaths().includes('/brand/official-identity'));
+
+    const slashRedirect = resolveCanonicalRedirect('/brand/official-identity/');
+    assert.equal(slashRedirect, '/brand/official-identity');
+
+    const schemaStr = JSON.stringify(meta.schema);
+    assert.ok(schemaStr.includes('"AboutPage"'));
+    assert.ok(schemaStr.includes('"FAQPage"'));
+    assert.ok(schemaStr.includes('"BreadcrumbList"'));
+    assert.ok(!/unicornnexus/i.test(schemaStr), 'Must never publish unverified third-party/historical name in JSON-LD');
+    assert.ok(!/unicornnexus/i.test(meta.description), 'Must never publish unverified historical name in meta description');
+    assert.deepEqual(getVerifiedSameAsUrls(), [], 'Unverified social slots must never emit fabricated sameAs URLs');
+  });
+
+  await runCheck('Project 12: Superadmin RBAC on /brand/social-profiles, A-E Evidence CRUD/PATCH & brand-evidence CSV neutralization', async () => {
+    __resetSearchIntelligenceRuntimeForTests();
+
+    // Admin role attempting PATCH /brand/social-profiles -> 403
+    const adminSocialReq = new Request('https://www.unikorn360.com/api/admin/search-intelligence/brand/social-profiles', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: 'linkedin_company', url: 'https://www.linkedin.com/company/unikorn360' })
+    });
+    const adminSocialRes = await handleSearchIntelligenceRequest(adminSocialReq, TEST_ENV, {
+      overrideAuth: { user: { id: 'a-1', email: 'admin@unikorn360.com' }, role: 'admin' }
+    });
+    assert.equal(adminSocialRes.status, 403);
+
+    // Superadmin submitting invalid javascript: or http:// URL -> 400
+    const badUrlReq = new Request('https://www.unikorn360.com/api/admin/search-intelligence/brand/social-profiles', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: 'linkedin_company', url: 'javascript:alert(1)' })
+    });
+    const badUrlRes = await handleSearchIntelligenceRequest(badUrlReq, TEST_ENV, {
+      overrideAuth: { user: { id: 's-1', email: 'super@unikorn360.com' }, role: 'superadmin' }
+    });
+    assert.equal(badUrlRes.status, 400);
+
+    // Superadmin saving verified https:// URL -> 200
+    const okUrlReq = new Request('https://www.unikorn360.com/api/admin/search-intelligence/brand/social-profiles', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: 'linkedin_company', url: 'https://www.linkedin.com/company/unikorn360/' })
+    });
+    const okUrlRes = await handleSearchIntelligenceRequest(okUrlReq, TEST_ENV, {
+      overrideAuth: { user: { id: 's-1', email: 'super@unikorn360.com' }, role: 'superadmin' }
+    });
+    assert.equal(okUrlRes.status, 200);
+    const okUrlJson = (await okUrlRes.json()) as any;
+    assert.equal(okUrlJson.slot.verified, true);
+    assert.equal(okUrlJson.slot.url, 'https://www.linkedin.com/company/unikorn360/');
+
+    // Log Category D brand confusion observation with formula payload + PATCH resolution status
+    const postEvReq = new Request('https://www.unikorn360.com/api/admin/search-intelligence/brand/mentions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        category: 'name_confusion_observation',
+        classification: 'D',
+        severity: 'medium',
+        resolutionStatus: 'open',
+        title: '=HYPERLINK("https://evil.example","SERP check")',
+        platform: 'Google SERP',
+        evidenceUrl: 'https://www.unikorn360.com/brand/official-identity',
+        archiveReference: 'SERP-2026-12-03',
+        observedDate: '2026-12-03',
+        notes: 'Factual SERP ownership observation'
+      })
+    });
+    const postEvRes = await handleSearchIntelligenceRequest(postEvReq, TEST_ENV, {
+      overrideAuth: { user: { id: 'a-1', email: 'admin@unikorn360.com' }, role: 'admin' }
+    });
+    assert.equal(postEvRes.status, 201);
+    const createdMention = ((await postEvRes.json()) as any).mention;
+    assert.equal(createdMention.classification, 'D');
+    assert.equal(createdMention.resolutionStatus, 'open');
+
+    const patchEvReq = new Request('https://www.unikorn360.com/api/admin/search-intelligence/brand/mentions', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: createdMention.id, resolutionStatus: 'clarified' })
+    });
+    const patchEvRes = await handleSearchIntelligenceRequest(patchEvReq, TEST_ENV, {
+      overrideAuth: { user: { id: 'a-1', email: 'admin@unikorn360.com' }, role: 'admin' }
+    });
+    assert.equal(patchEvRes.status, 200);
+    assert.equal(((await patchEvRes.json()) as any).mention.resolutionStatus, 'clarified');
+
+    // Export brand-evidence CSV and verify formula neutralization
+    const csvReq = new Request('https://www.unikorn360.com/api/admin/search-intelligence/reports/export?type=brand-evidence');
+    const csvRes = await handleSearchIntelligenceRequest(csvReq, TEST_ENV, {
+      overrideAuth: { user: { id: 'a-1', email: 'admin@unikorn360.com' }, role: 'admin' }
+    });
+    assert.equal(csvRes.status, 200);
+    const csvText = await csvRes.text();
+    assert.ok(csvText.includes('Classification (A-E)'));
+    assert.ok(csvText.includes('"\'=HYPERLINK(""https://evil.example"",""SERP check"")"'));
+    assert.ok(csvText.includes('clarified'));
   });
 
   console.log(`\nSummary: ${passed}/${passed} Search & Brand Intelligence QA checks passed.`);

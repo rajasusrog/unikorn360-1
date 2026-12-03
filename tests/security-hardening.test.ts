@@ -7,11 +7,14 @@ import { fileURLToPath } from 'url';
 import { app } from '../server.js';
 import {
   CONTENT_SECURITY_POLICY,
+  CONTENT_SECURITY_POLICY_REPORT_ONLY,
+  STRICT_TRANSPORT_SECURITY,
   buildStrictCorsHeaders,
   isAllowedApiOrigin,
   isBlockedScraperUserAgent,
   isHoneypotTriggered,
   isSuspiciousScannerPath,
+  sanitizeCspViolationReport,
   sanitizeCsvCell
 } from '../src/lib/securityPolicy.js';
 import { onRequest as cloudflareMiddleware, PagesAssetsBinding } from '../functions/_middleware.js';
@@ -23,6 +26,7 @@ import { onRequestGet as cfSitemapGet } from '../functions/sitemap.xml.js';
 import { onRequestGet as cfAdminCreatorsGet } from '../functions/api/admin/creators/index.js';
 import { onRequestGet as cfAdminMembersGet } from '../functions/api/admin/members/index.js';
 import { onRequestPost as cfReceptionistEnquiryPost } from '../functions/api/receptionist/enquiry.js';
+import { onRequest as cfCspReportHandler } from '../functions/api/csp-report.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -332,12 +336,37 @@ async function run() {
         assert.strictEqual(validToken.ok, true);
       }),
 
-      check('10. Strict Content-Security-Policy removes unsafe-inline from script-src and enforces upgrade-insecure-requests', () => {
+      check('10. Strict Content-Security-Policy removes unsafe-inline from script-src & style-src, narrows img-src/font-src, and reconciles 1-year HSTS', () => {
         const scriptSrcMatch = CONTENT_SECURITY_POLICY.match(/script-src[^;]+/);
+        const styleSrcMatch = CONTENT_SECURITY_POLICY.match(/style-src[^;]+/);
+        const fontSrcMatch = CONTENT_SECURITY_POLICY.match(/font-src[^;]+/);
+        const imgSrcMatch = CONTENT_SECURITY_POLICY.match(/img-src[^;]+/);
+
         assert.ok(scriptSrcMatch, 'CSP must define script-src');
         assert.ok(!scriptSrcMatch[0].includes("'unsafe-inline'"), `script-src must not contain unsafe-inline: ${scriptSrcMatch[0]}`);
+        assert.ok(!scriptSrcMatch[0].includes("'unsafe-eval'"), `script-src must not contain unsafe-eval: ${scriptSrcMatch[0]}`);
         assert.ok(scriptSrcMatch[0].includes('https://challenges.cloudflare.com'), 'script-src must allow Cloudflare Turnstile');
+
+        assert.ok(styleSrcMatch, 'CSP must define style-src');
+        assert.strictEqual(styleSrcMatch[0].trim(), "style-src 'self'", `style-src must be strictly 'self', got: ${styleSrcMatch[0]}`);
+
+        assert.ok(fontSrcMatch, 'CSP must define font-src');
+        assert.strictEqual(fontSrcMatch[0].trim(), "font-src 'self'", `font-src must be strictly 'self', got: ${fontSrcMatch[0]}`);
+
+        assert.ok(imgSrcMatch, 'CSP must define img-src');
+        assert.ok(!/\shttps:(?:\s|$)/.test(imgSrcMatch[0]), `img-src must not allow broad https: wildcard: ${imgSrcMatch[0]}`);
+        assert.ok(imgSrcMatch[0].includes('https://*.supabase.co'), 'img-src must allow Supabase storage');
+        assert.ok(imgSrcMatch[0].includes('https://lh3.googleusercontent.com'), 'img-src must allow Google avatars');
+
+        assert.ok(CONTENT_SECURITY_POLICY.includes("object-src 'none'"), 'CSP must include object-src none');
+        assert.ok(CONTENT_SECURITY_POLICY.includes("base-uri 'self'"), 'CSP must include base-uri self');
+        assert.ok(CONTENT_SECURITY_POLICY.includes("frame-ancestors 'self'"), 'CSP must include frame-ancestors self');
         assert.ok(CONTENT_SECURITY_POLICY.includes('upgrade-insecure-requests'), 'CSP must include upgrade-insecure-requests');
+        assert.ok(CONTENT_SECURITY_POLICY.includes('report-uri /api/csp-report'), 'CSP must include report-uri /api/csp-report');
+        assert.ok(CONTENT_SECURITY_POLICY_REPORT_ONLY.includes('report-uri /api/csp-report'), 'Report-Only CSP must report to /api/csp-report');
+
+        assert.strictEqual(STRICT_TRANSPORT_SECURITY, 'max-age=31536000; includeSubDomains');
+        assert.ok(!STRICT_TRANSPORT_SECURITY.includes('preload'), 'HSTS must not auto-include preload without owner approval');
       }),
 
       check('11. Optimized brand display images exist and stay under 100 KB each for fast LCP', () => {
@@ -364,6 +393,84 @@ async function run() {
         assert.ok(html.includes('Data Protection Board of India'), 'Privacy policy must reference DPBI');
         assert.ok(html.includes('Up to 12 months'), 'Privacy policy must include concrete retention schedule');
         assert.ok(html.includes('18 years and older'), 'Privacy policy must include under-18 notice');
+      }),
+
+      check('13. Hardened /api/csp-report endpoint strips query PII, rejects oversized payloads & non-POST, and maintains Express/Cloudflare parity', async () => {
+        // Sanitizer strips tokens/query strings
+        const sanitized = sanitizeCspViolationReport({
+          'csp-report': {
+            'document-uri': 'https://www.unikorn360.com/admin?access_token=secret-jwt#frag',
+            'violated-directive': 'style-src-attr',
+            'blocked-uri': 'https://evil.example/inject.css?key=123',
+            disposition: 'report'
+          }
+        });
+        assert.strictEqual(sanitized.length, 1);
+        assert.strictEqual(sanitized[0].documentUri, 'https://www.unikorn360.com/admin');
+        assert.strictEqual(sanitized[0].blockedUri, 'https://evil.example/inject.css');
+        assert.strictEqual(sanitized[0].disposition, 'report');
+
+        // Cloudflare Pages Function: GET -> 405
+        const cfGet = await cfCspReportHandler({
+          request: new Request('https://www.unikorn360.com/api/csp-report', { method: 'GET' }),
+          env: {}
+        });
+        assert.strictEqual(cfGet.status, 405);
+        assert.strictEqual(cfGet.headers.get('allow'), 'POST');
+
+        // Cloudflare Pages Function: >16KB -> 413
+        const oversizedBody = JSON.stringify({ 'csp-report': { 'blocked-uri': 'a'.repeat(20_000) } });
+        const cfBig = await cfCspReportHandler({
+          request: new Request('https://www.unikorn360.com/api/csp-report', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/csp-report' },
+            body: oversizedBody
+          }),
+          env: {}
+        });
+        assert.strictEqual(cfBig.status, 413);
+
+        // Cloudflare Pages Function: valid report -> 204 no-store noindex
+        const cfValid = await cfCspReportHandler({
+          request: new Request('https://www.unikorn360.com/api/csp-report', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/csp-report' },
+            body: JSON.stringify({ 'csp-report': { 'violated-directive': 'img-src', 'blocked-uri': 'data' } })
+          }),
+          env: {}
+        });
+        assert.strictEqual(cfValid.status, 204);
+        assert.strictEqual(cfValid.headers.get('cache-control'), 'no-store');
+        assert.strictEqual(cfValid.headers.get('x-robots-tag'), 'noindex, nofollow');
+
+        // Express parity: GET -> 405, valid application/csp-report POST -> 204
+        const expGet = await fetch(`${baseUrl}/api/csp-report`);
+        assert.strictEqual(expGet.status, 405);
+        const expPost = await fetch(`${baseUrl}/api/csp-report`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/csp-report' },
+          body: JSON.stringify({ 'csp-report': { 'violated-directive': 'img-src', 'blocked-uri': 'data' } })
+        });
+        assert.strictEqual(expPost.status, 204);
+        assert.strictEqual(expPost.headers.get('cache-control'), 'no-store');
+      }),
+
+      check('14. Prerendered homepage HTML has zero inline styles, zero static external scripts, and authoritative non-duplicate HSTS in dist/_headers', () => {
+        const homeHtml = fs.readFileSync(path.join(rootDir, 'dist', 'index.html'), 'utf-8');
+        assert.strictEqual((homeHtml.match(/<style\b/gi) || []).length, 0, 'dist/index.html must contain zero <style> tags');
+        assert.strictEqual((homeHtml.match(/\sstyle="/gi) || []).length, 0, 'dist/index.html must contain zero inline style="..." attributes');
+        const extScripts = homeHtml.match(/<script[^>]+src="https?:\/\//gi) || [];
+        assert.strictEqual(extScripts.length, 0, `dist/index.html must contain zero static third-party <script> tags, found: ${extScripts.join(', ')}`);
+        const extStyles = homeHtml.match(/<link[^>]+rel="stylesheet"[^>]+href="https?:\/\//gi) || [];
+        assert.strictEqual(extStyles.length, 0, 'dist/index.html must contain zero external stylesheet links');
+
+        const headersTxt = fs.readFileSync(path.join(rootDir, 'dist', '_headers'), 'utf-8');
+        const hstsMatches = headersTxt.match(/Strict-Transport-Security:/gi) || [];
+        assert.strictEqual(hstsMatches.length, 1, 'dist/_headers must emit exactly one Strict-Transport-Security header');
+        assert.ok(headersTxt.includes('Strict-Transport-Security: max-age=31536000; includeSubDomains'));
+        assert.ok(!headersTxt.includes('15768000'), 'dist/_headers must not contain legacy 6-month HSTS');
+        assert.ok(headersTxt.includes('Content-Security-Policy-Report-Only:'), 'dist/_headers must emit Content-Security-Policy-Report-Only');
+        assert.ok(!headersTxt.includes('Cross-Origin-Embedder-Policy:'), 'COEP must remain unset due to Turnstile/OAuth compatibility');
       })
     ];
 

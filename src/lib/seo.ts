@@ -8,6 +8,14 @@ import {
 import { SOLUTIONS_DATA } from '../data/solutionsData';
 import { RESOURCE_GUIDES } from '../data/resourcesData';
 import { BUSINESS_INFO } from '../data/servicesData';
+import {
+  BRAND_IDENTITY_CANONICAL_PATH,
+  BRAND_IDENTITY_H1,
+  BRAND_IDENTITY_SEO_DESCRIPTION,
+  BRAND_IDENTITY_SEO_TITLE,
+  BRAND_VERIFICATION_FAQS,
+  getVerifiedSameAsUrls
+} from '../data/brandIdentityData';
 import { ServiceCatalogItem, ServiceDivision } from '../types/database';
 import { parseRouteLocation } from './router';
 import { getSitemapEntries } from './sitemap';
@@ -101,6 +109,7 @@ function isKnownCaseSensitiveRoute(cleanLower: string): boolean {
     cleanLower === '/solutions' ||
     cleanLower === '/resources' ||
     cleanLower === '/about' ||
+    cleanLower === '/brand/official-identity' ||
     cleanLower === '/contact' ||
     cleanLower === '/faq' ||
     cleanLower === '/privacy-policy' ||
@@ -529,7 +538,7 @@ export function resolvePublicRouteMeta(
     return {
       statusCode: 200,
       pathname: '/solutions',
-      title: 'Business Solutions | Unikorn360 Business Intelligence',
+      title: 'Business Solutions | UNIKORN360 Business Intelligence',
       description:
         'Comprehensive solutions for enterprises: Start a Business, Run & Stay Compliant, Get Funding, Digitise, Automate, and Expand.',
       canonicalUrl,
@@ -543,10 +552,12 @@ export function resolvePublicRouteMeta(
           {
             '@type': 'CollectionPage',
             '@id': `${canonicalUrl}#webpage`,
-            name: 'Integrated Enterprise Solutions | Unikorn360',
+            name: 'Integrated Enterprise Solutions | UNIKORN360',
             description:
               'Outcome-oriented business solutions for enterprises: Start, Run, Fund, Digitise, Automate, and Expand.',
-            url: canonicalUrl
+            url: canonicalUrl,
+            isPartOf: { '@id': `${CANONICAL_ORIGIN}/#website` },
+            publisher: { '@id': `${CANONICAL_ORIGIN}/#organization` }
           },
           makeBreadcrumb([
             { name: 'Home', url: `${CANONICAL_ORIGIN}/` },
@@ -684,9 +695,9 @@ export function resolvePublicRouteMeta(
     return {
       statusCode: 200,
       pathname: '/about',
-      title: 'About Unikorn360 Business Intelligence | Technology & Systems Partner',
+      title: 'About UNIKORN360 Business Intelligence | Technology & Systems Partner',
       description:
-        'Learn about Unikorn360 Business Intelligence: technology, custom applications, automation, and business intelligence partner founded by S. Rajkumar.',
+        'Learn about UNIKORN360 Business Intelligence: technology, custom applications, automation, and business intelligence partner founded by S. Rajkumar.',
       canonicalUrl,
       robots: DEFAULT_INDEX_ROBOTS,
       ogType: 'website',
@@ -698,15 +709,67 @@ export function resolvePublicRouteMeta(
           {
             '@type': 'AboutPage',
             '@id': `${canonicalUrl}#webpage`,
-            name: 'About Unikorn360 Business Intelligence',
+            name: 'About UNIKORN360 Business Intelligence',
             description:
-              'Learn about Unikorn360 Business Intelligence, founded by S. Rajkumar in Vaniyambadi, Tamil Nadu.',
+              'Learn about UNIKORN360 Business Intelligence, founded by S. Rajkumar in Vaniyambadi, Tamil Nadu.',
             url: canonicalUrl,
+            isPartOf: { '@id': `${CANONICAL_ORIGIN}/#website` },
             mainEntity: { '@id': `${CANONICAL_ORIGIN}/#organization` }
           },
           makeBreadcrumb([
             { name: 'Home', url: `${CANONICAL_ORIGIN}/` },
             { name: 'About Us', url: canonicalUrl }
+          ])
+        ]
+      }
+    };
+  }
+
+  // 9b. Official Brand Identity Hub (/brand/official-identity)
+  if (pathname === BRAND_IDENTITY_CANONICAL_PATH) {
+    const canonicalUrl = `${CANONICAL_ORIGIN}${BRAND_IDENTITY_CANONICAL_PATH}`;
+    const verifiedSameAs = getVerifiedSameAsUrls();
+    return {
+      statusCode: 200,
+      pathname: BRAND_IDENTITY_CANONICAL_PATH,
+      title: BRAND_IDENTITY_SEO_TITLE,
+      description: BRAND_IDENTITY_SEO_DESCRIPTION,
+      canonicalUrl,
+      robots: DEFAULT_INDEX_ROBOTS,
+      ogType: 'website',
+      ogImage: DEFAULT_OG_IMAGE,
+      isIndexable: true,
+      schema: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          {
+            '@type': ['AboutPage', 'ProfilePage'],
+            '@id': `${canonicalUrl}#webpage`,
+            url: canonicalUrl,
+            name: BRAND_IDENTITY_SEO_TITLE,
+            headline: BRAND_IDENTITY_H1,
+            description: BRAND_IDENTITY_SEO_DESCRIPTION,
+            isPartOf: { '@id': `${CANONICAL_ORIGIN}/#website` },
+            mainEntity: { '@id': `${CANONICAL_ORIGIN}/#organization` },
+            about: { '@id': `${CANONICAL_ORIGIN}/#organization` },
+            publisher: { '@id': `${CANONICAL_ORIGIN}/#organization` },
+            ...(verifiedSameAs.length > 0 ? { sameAs: verifiedSameAs } : {})
+          },
+          {
+            '@type': 'FAQPage',
+            '@id': `${canonicalUrl}#faq`,
+            mainEntity: BRAND_VERIFICATION_FAQS.map((faq) => ({
+              '@type': 'Question',
+              name: faq.question,
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: faq.answer
+              }
+            }))
+          },
+          makeBreadcrumb([
+            { name: 'Home', url: `${CANONICAL_ORIGIN}/` },
+            { name: 'Official Brand Identity', url: canonicalUrl }
           ])
         ]
       }
@@ -719,8 +782,8 @@ export function resolvePublicRouteMeta(
     return {
       statusCode: 200,
       pathname: '/contact',
-      title: 'Contact Unikorn360 | Business Intelligence & Technology Advisory',
-      description: `Connect with Unikorn360. Phone/WhatsApp: ${BUSINESS_INFO.phone}. Email: ${BUSINESS_INFO.email}. Online consultations and registered office visits available.`,
+      title: 'Contact UNIKORN360 | Business Intelligence & Technology Advisory',
+      description: `Connect with UNIKORN360 Business Intelligence. Phone/WhatsApp: ${BUSINESS_INFO.phone}. Email: ${BUSINESS_INFO.email}. Online consultations and registered office visits available.`,
       canonicalUrl,
       robots: DEFAULT_INDEX_ROBOTS,
       ogType: 'website',
@@ -732,8 +795,9 @@ export function resolvePublicRouteMeta(
           {
             '@type': 'ContactPage',
             '@id': `${canonicalUrl}#webpage`,
-            name: 'Contact Unikorn360 Business Intelligence',
+            name: 'Contact UNIKORN360 Business Intelligence',
             url: canonicalUrl,
+            isPartOf: { '@id': `${CANONICAL_ORIGIN}/#website` },
             mainEntity: { '@id': `${CANONICAL_ORIGIN}/#organization` }
           },
           makeBreadcrumb([
@@ -890,7 +954,7 @@ export function buildSsrHeadMarkup(meta: RouteSeoMetadata): string {
   }
 
   lines.push(
-    `    <meta property="og:site_name" content="Unikorn360 Business Intelligence" />`,
+    `    <meta property="og:site_name" content="UNIKORN360 Business Intelligence" />`,
     `    <meta property="og:locale" content="en_IN" />`,
     `    <meta property="og:image" content="${escapeHtmlAttr(meta.ogImage)}" />`,
     `    <meta name="twitter:card" content="summary_large_image" />`,

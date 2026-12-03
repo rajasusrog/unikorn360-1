@@ -36,12 +36,19 @@ const PASS_THROUGH_EXACT_PATHS = new Set([
   '/.well-known/security.txt'
 ]);
 
+function isPreviewHost(host: string): boolean {
+  return host !== 'www.unikorn360.com' && host !== 'unikorn360.com';
+}
+
 function withSecurityHeaders(
   response: Response,
-  options?: { isHtml?: boolean; stripWildcardCors?: boolean }
+  options?: { isHtml?: boolean; stripWildcardCors?: boolean; forceNoIndex?: boolean }
 ): Response {
   const headers = new Headers(response.headers);
   applySecurityHeadersToResponseHeaders(headers, options);
+  if (options?.forceNoIndex) {
+    headers.set('X-Robots-Tag', 'noindex, nofollow');
+  }
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
@@ -82,6 +89,7 @@ export async function onRequest(context: PagesFunctionContext): Promise<Response
   const url = new URL(request.url);
   const host = url.hostname.toLowerCase();
   const pathname = url.pathname || '/';
+  const previewHost = isPreviewHost(host);
 
   // 0. Fast-fail exploit scanner probes (/.env, wp-login.php, .php, etc.)
   if (isSuspiciousScannerPath(pathname)) {
@@ -124,7 +132,26 @@ export async function onRequest(context: PagesFunctionContext): Promise<Response
   // Only perform HTML route/redirect logic on GET/HEAD; forward other methods directly with security headers
   if (method !== 'GET' && method !== 'HEAD') {
     const apiRes = await next();
-    return withSecurityHeaders(apiRes, { isHtml: false, stripWildcardCors: true });
+    return withSecurityHeaders(apiRes, {
+      isHtml: false,
+      stripWildcardCors: true,
+      forceNoIndex: previewHost
+    });
+  }
+
+  // 1b. Prevent public search indexing on Cloudflare Pages preview (*.pages.dev) and staging hosts
+  if (previewHost && pathname === '/robots.txt') {
+    const headers = new Headers({
+      'Content-Type': 'text/plain; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Robots-Tag': 'noindex, nofollow'
+    });
+    applySecurityHeadersToResponseHeaders(headers, { isHtml: false });
+    const body =
+      '# Non-production preview deployment — search indexing disabled\n' +
+      'User-agent: *\n' +
+      'Disallow: /\n';
+    return new Response(method === 'HEAD' ? null : body, { status: 200, headers });
   }
 
   // 2. Pass through API endpoints, crawler manifests, static assets, and explicit file extensions (except .html)
@@ -138,7 +165,7 @@ export async function onRequest(context: PagesFunctionContext): Promise<Response
     const isApi = pathname.startsWith('/api/');
     const headers = new Headers(passRes.headers);
     applySecurityHeadersToResponseHeaders(headers, { isHtml: false, stripWildcardCors: true });
-    if (isApi) {
+    if (isApi || previewHost) {
       headers.set('X-Robots-Tag', 'noindex, nofollow');
     }
     return new Response(passRes.body, {
@@ -156,6 +183,9 @@ export async function onRequest(context: PagesFunctionContext): Promise<Response
       'Cache-Control': 'public, max-age=3600'
     });
     applySecurityHeadersToResponseHeaders(headers, { isHtml: false });
+    if (previewHost) {
+      headers.set('X-Robots-Tag', 'noindex, nofollow');
+    }
     return new Response(null, { status: 301, headers });
   }
 
@@ -175,7 +205,7 @@ export async function onRequest(context: PagesFunctionContext): Promise<Response
       headers.set('Content-Type', 'text/html; charset=utf-8');
       headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
       applySecurityHeadersToResponseHeaders(headers, { isHtml: true, stripWildcardCors: true });
-      if (!routeMeta.isIndexable) {
+      if (!routeMeta.isIndexable || previewHost) {
         headers.set('X-Robots-Tag', 'noindex, nofollow');
       }
       return new Response(method === 'HEAD' ? null : assetRes.body, {

@@ -87,6 +87,7 @@ import { SolutionsHubPage } from './components/SolutionsHubPage';
 import { ResourcesHubPage } from './components/ResourcesHubPage';
 import { AboutPage } from './components/AboutPage';
 import { ContactPage } from './components/ContactPage';
+import { BrandOfficialIdentityPage } from './pages/BrandOfficialIdentityPage';
 import { FaqHubPage } from './pages/FaqHubPage';
 import { PrivacyPolicyPage } from './pages/legal/PrivacyPolicyPage';
 import { TermsOfServicePage } from './pages/legal/TermsOfServicePage';
@@ -590,7 +591,17 @@ export default function App({ initialPath, initialSearch }: AppProps = {}) {
       return (
         <AboutPage
           onNavigate={navigate}
-          onOpenReviewModal={() => handleOpenReviewModal('About Unikorn360 Position Review')}
+          onOpenReviewModal={() => handleOpenReviewModal('About UNIKORN360 Position Review')}
+        />
+      );
+    }
+
+    // 11b. Official Brand Identity Hub (/brand/official-identity)
+    if (currentPath === '/brand/official-identity') {
+      return (
+        <BrandOfficialIdentityPage
+          onNavigate={navigate}
+          onOpenReviewModal={handleOpenReviewModal}
         />
       );
     }

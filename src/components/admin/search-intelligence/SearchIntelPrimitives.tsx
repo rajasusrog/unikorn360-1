@@ -324,12 +324,16 @@ export const TrendLineChart: React.FC<{
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-3 text-[11px] text-slate-300">
             <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: primaryColor }} />
+              <svg className="w-2.5 h-2.5 shrink-0" viewBox="0 0 10 10" aria-hidden="true">
+                <rect width="10" height="10" rx="2" fill={primaryColor} />
+              </svg>
               {primaryLabel}
             </span>
             {hasSecondary && secondaryLabel && (
               <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: secondaryColor }} />
+                <svg className="w-2.5 h-2.5 shrink-0" viewBox="0 0 10 10" aria-hidden="true">
+                  <rect width="10" height="10" rx="2" fill={secondaryColor} />
+                </svg>
                 {secondaryLabel}
               </span>
             )}

@@ -15,7 +15,9 @@ import {
   AlertThresholdsConfig,
   AiCrawlerEventRow,
   BrandEntityProfile,
+  BrandKeywordCategory,
   BrandKeywordRule,
+  BrandMentionRecord,
   CloudflareSecuritySnapshot,
   ContentOpportunityItem,
   DailySearchPoint,
@@ -31,6 +33,12 @@ import {
 } from '../types/searchIntelligence';
 import { BUSINESS_INFO } from '../data/servicesData';
 import { UNIKORN_FOUR_PRODUCTS } from '../data/productsData';
+import {
+  AUTHORIZED_DOMAINS,
+  BRAND_IDENTITY_CANONICAL_PATH,
+  OFFICIAL_SOCIAL_PROFILE_SLOTS,
+  OfficialSocialProfileSlot
+} from '../data/brandIdentityData';
 import { getSeedDivisionsWithCounts } from '../data/seedData';
 import { CANONICAL_ORIGIN, getCanonicalPrerenderPaths, resolvePublicRouteMeta } from './seo';
 import { sanitizeCsvCell } from './securityPolicy';
@@ -47,25 +55,59 @@ export const DEFAULT_ALERT_THRESHOLDS: AlertThresholdsConfig = {
   auditCrawlDelayMs: 250
 };
 
+export const BRAND_KEYWORD_CATEGORY_LABELS: Record<BrandKeywordCategory, string> = {
+  official_brand: 'Cat A — Official Brand',
+  brand_variation: 'Cat B — Brand Variations',
+  confusion_monitoring: 'Cat C — Confusion Monitoring (Gated)',
+  commercial_intent: 'Cat D — Commercial Intent',
+  division_product: 'Cat E — Divisions & Products'
+};
+
 export function getDefaultBrandKeywordRules(): BrandKeywordRule[] {
   const now = '2026-12-02T00:00:00.000Z';
-  const base: Array<{ id: string; pattern: string; matchType: BrandKeywordRule['matchType']; groupName: string; notes: string }> = [
-    { id: 'seed-brand-1', pattern: 'unikorn360', matchType: 'contains', groupName: 'Core Brand', notes: 'Primary brand identifier' },
-    { id: 'seed-brand-2', pattern: 'unikorn 360', matchType: 'contains', groupName: 'Core Brand', notes: 'Spaced brand query' },
-    { id: 'seed-brand-3', pattern: 'unikorn360 business intelligence', matchType: 'contains', groupName: 'Core Brand', notes: 'Full entity name' },
-    { id: 'seed-brand-4', pattern: 'unikorn360 india', matchType: 'contains', groupName: 'Brand Geo', notes: 'India navigational search' },
-    { id: 'seed-brand-5', pattern: 'unikorn360 official website', matchType: 'contains', groupName: 'Brand Navigational', notes: 'Official website intent' },
-    { id: 'seed-brand-6', pattern: 'unikorn360 services', matchType: 'contains', groupName: 'Brand Services', notes: 'Branded services discovery' },
-    { id: 'seed-brand-7', pattern: 'unikorn360 software', matchType: 'contains', groupName: 'Brand Products', notes: 'Branded software discovery' },
-    { id: 'seed-brand-8', pattern: 'unikorn360\\.com', matchType: 'regex', groupName: 'Brand Domain', notes: 'Domain-targeted query' }
+  const base: Array<{
+    id: string;
+    pattern: string;
+    matchType: BrandKeywordRule['matchType'];
+    category: BrandKeywordCategory;
+    includeInBrandedTotals: boolean;
+    groupName: string;
+    notes: string;
+  }> = [
+    // Category A — Official Brand Keywords
+    { id: 'seed-brand-1', pattern: 'unikorn360', matchType: 'contains', category: 'official_brand', includeInBrandedTotals: true, groupName: 'Cat A — Official Brand', notes: 'Primary official brand identifier' },
+    { id: 'seed-brand-2', pattern: 'unikorn 360', matchType: 'contains', category: 'official_brand', includeInBrandedTotals: true, groupName: 'Cat A — Official Brand', notes: 'Spaced official brand query' },
+    { id: 'seed-brand-3', pattern: 'unikorn360 business intelligence', matchType: 'contains', category: 'official_brand', includeInBrandedTotals: true, groupName: 'Cat A — Official Brand', notes: 'Full legal & trade entity name' },
+    { id: 'seed-brand-4', pattern: 'unikorn360 india', matchType: 'contains', category: 'official_brand', includeInBrandedTotals: true, groupName: 'Cat A — Official Brand', notes: 'India navigational search' },
+    { id: 'seed-brand-5', pattern: 'unikorn360 official website', matchType: 'contains', category: 'official_brand', includeInBrandedTotals: true, groupName: 'Cat A — Official Brand', notes: 'Official website verification intent' },
+    { id: 'seed-brand-8', pattern: 'unikorn360\\.com', matchType: 'regex', category: 'official_brand', includeInBrandedTotals: true, groupName: 'Cat A — Official Brand', notes: 'Domain-targeted query' },
+
+    // Category B — Genuine Brand Variations & Misspellings (Own-Brand Intent)
+    { id: 'seed-var-1', pattern: 'unicorn360', matchType: 'exact', category: 'brand_variation', includeInBrandedTotals: true, groupName: 'Cat B — Brand Variations', notes: 'Common spelling variation (c vs k) — monitoring only, never stuffed' },
+    { id: 'seed-var-2', pattern: 'unicorn 360', matchType: 'exact', category: 'brand_variation', includeInBrandedTotals: true, groupName: 'Cat B — Brand Variations', notes: 'Spaced phonetic spelling variation' },
+    { id: 'seed-var-3', pattern: 'unikorn360 founder', matchType: 'contains', category: 'brand_variation', includeInBrandedTotals: true, groupName: 'Cat B — Brand Variations', notes: 'Founder & leadership lookup' },
+    { id: 'seed-var-4', pattern: 'unikorn360 contact', matchType: 'contains', category: 'brand_variation', includeInBrandedTotals: true, groupName: 'Cat B — Brand Variations', notes: 'Direct contact verification query' },
+
+    // Category C — Historical / Confusion-Risk Monitoring (Strictly Isolated from Own-Brand Totals)
+    { id: 'seed-conf-1', pattern: 'unicornnexus360', matchType: 'contains', category: 'confusion_monitoring', includeInBrandedTotals: false, groupName: 'Cat C — Confusion Monitoring', notes: 'Monitoring-only confusion term — NEVER added to alternateName or public SEO copy' },
+    { id: 'seed-conf-2', pattern: 'unicorn nexus 360', matchType: 'contains', category: 'confusion_monitoring', includeInBrandedTotals: false, groupName: 'Cat C — Confusion Monitoring', notes: 'Monitoring-only spaced confusion term — excluded from own-brand KPI totals' },
+
+    // Category D — Branded Commercial Intent
+    { id: 'seed-brand-6', pattern: 'unikorn360 services', matchType: 'contains', category: 'commercial_intent', includeInBrandedTotals: true, groupName: 'Cat D — Commercial Intent', notes: 'Branded services discovery' },
+    { id: 'seed-brand-7', pattern: 'unikorn360 software', matchType: 'contains', category: 'commercial_intent', includeInBrandedTotals: true, groupName: 'Cat D — Commercial Intent', notes: 'Branded software discovery' },
+    { id: 'seed-comm-1', pattern: 'unikorn360 ai', matchType: 'contains', category: 'commercial_intent', includeInBrandedTotals: true, groupName: 'Cat D — Commercial Intent', notes: 'Branded AI & automation commercial intent' },
+    { id: 'seed-comm-2', pattern: 'unikorn360 creator', matchType: 'contains', category: 'commercial_intent', includeInBrandedTotals: true, groupName: 'Cat D — Commercial Intent', notes: 'Branded Creator Network intent' }
   ];
 
+  // Category E — Verified Standalone Products & Division Identity
   const productRules = UNIKORN_FOUR_PRODUCTS.map((p, idx) => ({
     id: `seed-product-${idx + 1}`,
     pattern: p.name.toLowerCase(),
     matchType: 'contains' as const,
-    groupName: 'Verified Products',
-    notes: `Software product: ${p.name}`
+    category: 'division_product' as BrandKeywordCategory,
+    includeInBrandedTotals: true,
+    groupName: 'Cat E — Divisions & Products',
+    notes: `Verified UNIKORN360 software product: ${p.name}`
   }));
 
   return [...base, ...productRules].map((r) => ({
@@ -109,7 +151,19 @@ export function classifyBrandQueries(
     nonBrandedCtr: number;
     brandedQueryCount: number;
     nonBrandedQueryCount: number;
+    confusionMonitoringClicks: number;
+    confusionMonitoringImpressions: number;
+    confusionMonitoringQueryCount: number;
   };
+  categoryBreakdown: Array<{
+    category: BrandKeywordCategory;
+    label: string;
+    queryCount: number;
+    clicks: number;
+    impressions: number;
+    ctr: number;
+    includedInBrandedTotals: boolean;
+  }>;
 } {
   const activeRules = rules.filter((r) => r.isActive);
   const compiledRegexes = new Map<string, RegExp>();
@@ -125,31 +179,67 @@ export function classifyBrandQueries(
   let nonBrandedImpressions = 0;
   let brandedQueryCount = 0;
   let nonBrandedQueryCount = 0;
+  let confusionMonitoringClicks = 0;
+  let confusionMonitoringImpressions = 0;
+  let confusionMonitoringQueryCount = 0;
+
+  const categoryTotals = new Map<
+    BrandKeywordCategory,
+    { queryCount: number; clicks: number; impressions: number }
+  >([
+    ['official_brand', { queryCount: 0, clicks: 0, impressions: 0 }],
+    ['brand_variation', { queryCount: 0, clicks: 0, impressions: 0 }],
+    ['confusion_monitoring', { queryCount: 0, clicks: 0, impressions: 0 }],
+    ['commercial_intent', { queryCount: 0, clicks: 0, impressions: 0 }],
+    ['division_product', { queryCount: 0, clicks: 0, impressions: 0 }]
+  ]);
 
   const classified = queries.map((q) => {
     const normalized = q.query.trim().toLowerCase();
-    let matchedRule: string | null = null;
+    let matchedRule: BrandKeywordRule | null = null;
     for (const rule of activeRules) {
       const target = rule.pattern.trim().toLowerCase();
       if (!target) continue;
       if (rule.matchType === 'exact' && normalized === target) {
-        matchedRule = `${rule.groupName}: ${rule.pattern}`;
+        matchedRule = rule;
         break;
       }
       if (rule.matchType === 'contains' && normalized.includes(target)) {
-        matchedRule = `${rule.groupName}: ${rule.pattern}`;
+        matchedRule = rule;
         break;
       }
       if (rule.matchType === 'regex') {
         const re = compiledRegexes.get(rule.id);
         if (re && re.test(q.query)) {
-          matchedRule = `${rule.groupName}: /${rule.pattern}/i`;
+          matchedRule = rule;
           break;
         }
       }
     }
-    const isBranded = Boolean(matchedRule);
-    if (isBranded) {
+
+    const matchedCategory: BrandKeywordCategory | null = matchedRule
+      ? matchedRule.category || 'official_brand'
+      : null;
+    const isConfusionMonitoring =
+      Boolean(matchedRule) &&
+      (matchedCategory === 'confusion_monitoring' || matchedRule?.includeInBrandedTotals === false);
+    const isBranded = Boolean(matchedRule) && !isConfusionMonitoring;
+
+    if (matchedCategory) {
+      const bucket = categoryTotals.get(matchedCategory);
+      if (bucket) {
+        bucket.queryCount += 1;
+        bucket.clicks += q.clicks;
+        bucket.impressions += q.impressions;
+      }
+    }
+
+    if (isConfusionMonitoring) {
+      confusionMonitoringClicks += q.clicks;
+      confusionMonitoringImpressions += q.impressions;
+      confusionMonitoringQueryCount += 1;
+      // Keep non-branded totals clean too; confusion monitoring is tracked in its own bucket
+    } else if (isBranded) {
       brandedClicks += q.clicks;
       brandedImpressions += q.impressions;
       brandedQueryCount += 1;
@@ -158,12 +248,31 @@ export function classifyBrandQueries(
       nonBrandedImpressions += q.impressions;
       nonBrandedQueryCount += 1;
     }
+
+    const matchedLabel = matchedRule
+      ? matchedRule.matchType === 'regex'
+        ? `${matchedRule.groupName}: /${matchedRule.pattern}/i`
+        : `${matchedRule.groupName}: ${matchedRule.pattern}`
+      : null;
+
     return {
       ...q,
       isBranded,
-      matchedBrandRule: matchedRule
+      isConfusionMonitoring,
+      matchedBrandCategory: matchedCategory,
+      matchedBrandRule: matchedLabel
     };
   });
+
+  const categoryBreakdown = Array.from(categoryTotals.entries()).map(([category, stats]) => ({
+    category,
+    label: BRAND_KEYWORD_CATEGORY_LABELS[category],
+    queryCount: stats.queryCount,
+    clicks: stats.clicks,
+    impressions: stats.impressions,
+    ctr: stats.impressions > 0 ? stats.clicks / stats.impressions : 0,
+    includedInBrandedTotals: category !== 'confusion_monitoring'
+  }));
 
   return {
     classified,
@@ -175,28 +284,55 @@ export function classifyBrandQueries(
       nonBrandedImpressions,
       nonBrandedCtr: nonBrandedImpressions > 0 ? nonBrandedClicks / nonBrandedImpressions : 0,
       brandedQueryCount,
-      nonBrandedQueryCount
-    }
+      nonBrandedQueryCount,
+      confusionMonitoringClicks,
+      confusionMonitoringImpressions,
+      confusionMonitoringQueryCount
+    },
+    categoryBreakdown
   };
 }
 
-export function getVerifiedBrandEntityProfile(): BrandEntityProfile {
+export function getVerifiedBrandEntityProfile(
+  socialSlots: OfficialSocialProfileSlot[] = OFFICIAL_SOCIAL_PROFILE_SLOTS
+): BrandEntityProfile {
   const divisions = getSeedDivisionsWithCounts();
   return {
     companyName: 'UNIKORN360 Business Intelligence',
     officialDomain: 'unikorn360.com',
     canonicalOrigin: CANONICAL_ORIGIN,
-    approvedLogoUrl: `${CANONICAL_ORIGIN}/assets/brand/unikorn360-mark-192.png`,
+    officialIdentityUrl: `${CANONICAL_ORIGIN}${BRAND_IDENTITY_CANONICAL_PATH}`,
+    approvedLogoUrl: `${CANONICAL_ORIGIN}/assets/brand/unikorn360-favicon-192.png`,
     description:
-      'Enterprise websites, business software, AI automation, security maintenance, creator campaigns, and business setup documentation for MSMEs and growing enterprises across India.',
+      'UNIKORN360 Business Intelligence builds custom websites, SaaS platforms, cybersecurity systems, AI automation, and compliance setup for Indian businesses.',
+    founder: BUSINESS_INFO.founder,
     gstin: BUSINESS_INFO.gstin,
     phone: BUSINESS_INFO.phone,
     email: BUSINESS_INFO.email,
     registeredOffice: BUSINESS_INFO.address.full,
     socialProfiles: [
-      { platform: 'Official Website', url: CANONICAL_ORIGIN, verifiedByEvidence: true },
-      { platform: 'WhatsApp Advisory Desk', url: `https://wa.me/${BUSINESS_INFO.phoneRaw.replace(/[^\d]/g, '')}`, verifiedByEvidence: true }
+      { id: 'official_website', platform: 'Official Website', url: CANONICAL_ORIGIN, verifiedByEvidence: true },
+      {
+        id: 'official_identity_page',
+        platform: 'Official Brand Identity Hub',
+        url: `${CANONICAL_ORIGIN}${BRAND_IDENTITY_CANONICAL_PATH}`,
+        verifiedByEvidence: true
+      },
+      {
+        id: 'whatsapp_desk',
+        platform: 'WhatsApp Advisory Desk',
+        url: `https://wa.me/${BUSINESS_INFO.phoneRaw.replace(/[^\d]/g, '')}`,
+        verifiedByEvidence: true
+      },
+      ...socialSlots.map((slot) => ({
+        id: slot.id,
+        platform: slot.platform,
+        url: slot.url,
+        verifiedByEvidence: slot.verified && Boolean(slot.url),
+        notes: slot.notes
+      }))
     ],
+    authorizedSubdomains: AUTHORIZED_DOMAINS.map((d) => d.url),
     divisions: divisions.map((d) => d.name),
     products: UNIKORN_FOUR_PRODUCTS.map((p) => p.name)
   };
@@ -251,6 +387,9 @@ export function getCanonicalSitemapInventory(): CanonicalPageCatalogItem[] {
     ) {
       pageType = 'Legal & Trust';
       divisionName = 'Governance & Legal';
+    } else if (path === '/brand/official-identity') {
+      pageType = 'Brand Identity Hub';
+      divisionName = 'Corporate & Brand Identity';
     } else if (path === '/faq') {
       pageType = 'FAQ Hub';
     }
@@ -992,6 +1131,7 @@ export type ReportExportType =
   | 'google-performance'
   | 'bing-performance'
   | 'brand-authority'
+  | 'brand-evidence'
   | 'technical-seo-audit'
   | 'ai-crawler-activity'
   | 'security-intelligence'
@@ -1017,6 +1157,7 @@ export function buildSearchIntelligenceCsvReport(
     aiCrawlers: AiCrawlerEventRow[];
     audit: TechnicalSeoAuditReport | null;
     opportunities: ContentOpportunityItem[];
+    brandMentions?: BrandMentionRecord[];
   }
 ): { filename: string; csv: string } {
   const stamp = `${context.startDate}_to_${context.endDate}`;
@@ -1061,19 +1202,53 @@ export function buildSearchIntelligenceCsvReport(
       return {
         filename: `unikorn360-brand-authority-${stamp}.csv`,
         csv: toCsv(
-          ['Query', 'Platform', 'Classification', 'Matched Rule', 'Clicks', 'Impressions', 'CTR (%)', 'Position'],
+          ['Query', 'Platform', 'Classification', 'Category', 'Matched Rule', 'Clicks', 'Impressions', 'CTR (%)', 'Position'],
           [...context.googleQueries, ...context.bingQueries]
-            .filter((q) => q.isBranded)
+            .filter((q) => q.isBranded || q.isConfusionMonitoring)
             .map((q) => [
               q.query,
               q.provider,
-              'Branded',
+              q.isConfusionMonitoring ? 'Confusion Monitoring (Excluded)' : 'Branded',
+              q.matchedBrandCategory || 'official_brand',
               q.matchedBrandRule || '',
               q.clicks,
               q.impressions,
               (q.ctr * 100).toFixed(2),
               q.position.toFixed(2)
             ])
+        )
+      };
+
+    case 'brand-evidence':
+      return {
+        filename: `unikorn360-brand-defence-evidence-dossier-${stamp}.csv`,
+        csv: toCsv(
+          [
+            'Observed Date',
+            'Record Category',
+            'Classification (A-E)',
+            'Severity',
+            'Resolution Status',
+            'Title / Summary',
+            'Platform / Source',
+            'Evidence URL',
+            'Archive Reference',
+            'Notes',
+            'Recorded By'
+          ],
+          (context.brandMentions || []).map((m) => [
+            m.observedDate,
+            m.category,
+            m.classification || 'D',
+            m.severity || 'info',
+            m.resolutionStatus || 'documented',
+            m.title,
+            m.platform,
+            m.evidenceUrl,
+            m.archiveReference || '',
+            m.notes || '',
+            m.createdBy || ''
+          ])
         )
       };
 

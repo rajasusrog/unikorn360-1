@@ -50,7 +50,8 @@ import {
   buildStrictCorsHeaders,
   HTML_SECURITY_HEADERS,
   isBlockedScraperUserAgent,
-  isSuspiciousScannerPath
+  isSuspiciousScannerPath,
+  sanitizeCspViolationReport
 } from './src/lib/securityPolicy';
 import {
   handleSearchIntelligenceRequest,
@@ -98,16 +99,46 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   next();
 });
 
-// Tight default 1 MB body parser (35 MB allowed exclusively on /api/creators/upload-relay)
+// Tight default 1 MB body parser (35 MB on upload-relay; 16 KB on /api/csp-report)
 const defaultJsonParser = express.json({ limit: '1mb' });
 const relayJsonParser = express.json({ limit: '35mb' });
+const cspReportJsonParser = express.json({
+  limit: '16kb',
+  type: ['application/json', 'application/csp-report', 'application/reports+json']
+});
 app.use((req: Request, res: Response, next: NextFunction) => {
-  if (req.path === '/api/creators/upload-relay') {
+  if (req.path === '/api/creators/upload-relay' || req.path === '/api/csp-report') {
     return next();
   }
   return defaultJsonParser(req, res, next);
 });
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
+
+const cspReportRateLimiter = createSlidingWindowRateLimiter(60, 60_000);
+app.post('/api/csp-report', cspReportJsonParser, (req: Request, res: Response) => {
+  const clientIp = String(req.ip || req.socket.remoteAddress || 'unknown');
+  const rate = cspReportRateLimiter(`csp-report:${clientIp}`);
+  if (!rate.allowed) {
+    res.setHeader('Retry-After', String(rate.retryAfterSeconds));
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(429).json({ error: 'Too many CSP reports.', code: 'RATE_LIMITED' });
+  }
+
+  const violations = sanitizeCspViolationReport(req.body);
+  if (violations.length > 0 && process.env.NODE_ENV !== 'test') {
+    console.warn('[CSP-REPORT]', JSON.stringify({ count: violations.length, violations }));
+  }
+
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  return res.status(204).end();
+});
+app.all('/api/csp-report', (_req: Request, res: Response) => {
+  res.setHeader('Allow', 'POST');
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  return res.status(405).type('text/plain').send('Method Not Allowed');
+});
 
 // ====================================================================
 // SUPABASE CLIENT SETUP (Strict Separation of Server Secrets & Capabilities)

@@ -71,6 +71,13 @@ export interface DailySearchPoint {
   conversions?: number;
 }
 
+export type BrandKeywordCategory =
+  | 'official_brand'
+  | 'brand_variation'
+  | 'confusion_monitoring'
+  | 'commercial_intent'
+  | 'division_product';
+
 export interface SearchQueryRow {
   query: string;
   provider: 'google' | 'bing';
@@ -80,6 +87,8 @@ export interface SearchQueryRow {
   position: number;
   isBranded: boolean;
   matchedBrandRule?: string | null;
+  matchedBrandCategory?: BrandKeywordCategory | null;
+  isConfusionMonitoring?: boolean;
   previousClicks?: number | null;
   clicksDeltaPct?: number | null;
 }
@@ -164,20 +173,48 @@ export interface BrandKeywordRule {
   id: string;
   pattern: string;
   matchType: 'exact' | 'contains' | 'regex';
+  category?: BrandKeywordCategory;
+  includeInBrandedTotals?: boolean;
   groupName: string;
   isActive: boolean;
   notes?: string;
   createdAt: string;
 }
 
+export type BrandEvidenceCategory =
+  | 'external_mention'
+  | 'industry_citation'
+  | 'partnership'
+  | 'press'
+  | 'customer_review'
+  | 'listing_update'
+  | 'name_confusion_observation'
+  | 'impersonation_incident'
+  | 'historical_proof_record'
+  | 'trademark_filing_record'
+  | 'serp_ownership_check';
+
+export type BrandEvidenceClassification = 'A' | 'B' | 'C' | 'D' | 'E';
+export type BrandEvidenceSeverity = 'info' | 'low' | 'medium' | 'high';
+export type BrandEvidenceResolutionStatus =
+  | 'open'
+  | 'documented'
+  | 'clarified'
+  | 'escalated_legal'
+  | 'closed';
+
 export interface BrandMentionRecord {
   id: string;
-  category: 'external_mention' | 'industry_citation' | 'partnership' | 'press' | 'customer_review' | 'listing_update';
+  category: BrandEvidenceCategory;
   title: string;
   platform: string;
   evidenceUrl: string;
   observedDate: string;
   verificationStatus: 'verified_with_evidence' | 'pending_review';
+  classification?: BrandEvidenceClassification;
+  severity?: BrandEvidenceSeverity;
+  archiveReference?: string;
+  resolutionStatus?: BrandEvidenceResolutionStatus;
   notes: string;
   createdBy?: string;
   createdAt: string;
@@ -187,13 +224,22 @@ export interface BrandEntityProfile {
   companyName: string;
   officialDomain: string;
   canonicalOrigin: string;
+  officialIdentityUrl?: string;
   approvedLogoUrl: string;
   description: string;
+  founder?: string;
   gstin: string;
   phone: string;
   email: string;
   registeredOffice: string;
-  socialProfiles: { platform: string; url: string; verifiedByEvidence: boolean }[];
+  socialProfiles: {
+    id?: string;
+    platform: string;
+    url: string | null;
+    verifiedByEvidence: boolean;
+    notes?: string;
+  }[];
+  authorizedSubdomains?: string[];
   divisions: string[];
   products: string[];
 }

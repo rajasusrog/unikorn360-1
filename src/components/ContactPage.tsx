@@ -95,8 +95,8 @@ Please let me know how we can connect.`;
   return (
     <div className="min-h-screen bg-[#F6F5F1] text-[#263449]">
       <SEOHead
-        title="Contact Unikorn360 | Business Intelligence & Technology Advisory"
-        description="Connect with Unikorn360. Phone/WhatsApp: +91 98848 24360. Email: contact.unikorn360@gmail.com. Online consultations and registered office visits available."
+        title="Contact UNIKORN360 | Business Intelligence & Technology Advisory"
+        description="Connect with UNIKORN360 Business Intelligence. Phone/WhatsApp: +91 98848 24360. Email: contact.unikorn360@gmail.com. Online consultations and registered office visits available."
         canonicalPath="/contact"
         schema={schema}
       />
@@ -214,13 +214,23 @@ Please let me know how we can connect.`;
                 </div>
               </div>
 
-              <div className="pt-2">
+              <div className="pt-2 space-y-2.5">
                 <a
                   href={`tel:${BUSINESS_INFO.phoneRaw}`}
                   className="w-full py-3 px-4 bg-[#0B1426] hover:bg-[#172744] text-white rounded-lg text-xs font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Phone className="w-4 h-4" />
                   <span>Call {BUSINESS_INFO.phone}</span>
+                </a>
+                <a
+                  href="/brand/official-identity"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('/brand/official-identity');
+                  }}
+                  className="block text-center text-xs font-semibold text-[#0B1426] hover:text-[#C49A36] underline underline-offset-4"
+                >
+                  Verify Official UNIKORN360 Brand Identity &amp; GSTIN →
                 </a>
               </div>
             </div>

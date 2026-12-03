@@ -123,9 +123,9 @@ export const Footer: React.FC<FooterProps> = ({
 
           {/* Col 3: Services & Divisions */}
           <div className="space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-[#0B1426]">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-[#0B1426]">
               Services
-            </h4>
+            </h2>
             <ul className="space-y-2 text-xs text-[#526176]">
               {divisionLinks.map((div) => (
                 <li key={div.slug}>
@@ -152,9 +152,9 @@ export const Footer: React.FC<FooterProps> = ({
 
           {/* Col 4: Solutions & Guides */}
           <div className="space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-[#0B1426]">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-[#0B1426]">
               Solutions &amp; Guides
-            </h4>
+            </h2>
             <ul className="space-y-2 text-xs text-[#526176]">
               <li>
                 <a
@@ -215,9 +215,9 @@ export const Footer: React.FC<FooterProps> = ({
 
           {/* Col 5: Products & Company */}
           <div className="space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-[#0B1426]">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-[#0B1426]">
               Products &amp; Company
-            </h4>
+            </h2>
             <ul className="space-y-2 text-xs text-[#526176]">
               <li>
                 <a
@@ -284,6 +284,15 @@ export const Footer: React.FC<FooterProps> = ({
               </li>
               <li>
                 <a
+                  href="/brand/official-identity"
+                  onClick={(e) => { e.preventDefault(); handleNav('/brand/official-identity'); }}
+                  className="hover:text-[#0B1426] font-semibold text-[#0B1426] transition-colors block"
+                >
+                  Official Brand Identity
+                </a>
+              </li>
+              <li>
+                <a
                   href="/contact"
                   onClick={(e) => { e.preventDefault(); handleNav('/contact'); }}
                   className="hover:text-[#0B1426] transition-colors block"
@@ -311,6 +320,7 @@ export const Footer: React.FC<FooterProps> = ({
           className="pt-6 pb-4 border-b border-[#E4DFD5] flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#526176]"
         >
           {[
+            { path: '/brand/official-identity', label: 'Official Brand Identity' },
             { path: '/privacy-policy', label: 'Privacy Policy' },
             { path: '/terms', label: 'Terms of Service' },
             { path: '/disclaimer', label: 'Legal & AI Disclaimer' },

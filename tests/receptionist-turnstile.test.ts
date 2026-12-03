@@ -19,11 +19,17 @@ import { ReceptionistClientError, receptionistService } from '../src/services/re
 async function runTests() {
   console.log('Running Cloudflare Turnstile integration verification suite...');
 
-  // 1. Verify official Turnstile script tag is present in index.html head and secret key is never exposed
+  // 1. Verify Turnstile loads dynamically on demand (no unpinned external script tag in index.html) and secret key is never exposed
   const indexHtml = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
   assert.ok(
-    indexHtml.includes(`<script src="${CLOUDFLARE_TURNSTILE_SCRIPT_SRC}" async defer></script>`),
-    'index.html must load Cloudflare official Turnstile explicit-render script in head'
+    !indexHtml.includes('challenges.cloudflare.com/turnstile'),
+    'index.html must not statically embed unpinned external Turnstile script (loaded dynamically on widget mount for SRI hygiene)'
+  );
+  const turnstileLibSource = fs.readFileSync(path.resolve(process.cwd(), 'src/lib/turnstile.ts'), 'utf8');
+  assert.ok(
+    turnstileLibSource.includes('CLOUDFLARE_TURNSTILE_SCRIPT_SRC') &&
+      turnstileLibSource.includes("document.createElement('script')"),
+    'src/lib/turnstile.ts must dynamically inject the official Cloudflare Turnstile script on demand'
   );
   assert.equal(CLOUDFLARE_TURNSTILE_SITE_KEY, '0x4AAAAAAGSQqxgKT3aGSBca');
 

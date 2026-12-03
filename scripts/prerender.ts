@@ -9,7 +9,11 @@ import {
   injectSsrIntoTemplate
 } from '../src/lib/seo';
 import { generateSitemapXml } from '../src/lib/sitemap';
-import { CONTENT_SECURITY_POLICY } from '../src/lib/securityPolicy';
+import {
+  CONTENT_SECURITY_POLICY,
+  CONTENT_SECURITY_POLICY_REPORT_ONLY,
+  STRICT_TRANSPORT_SECURITY
+} from '../src/lib/securityPolicy';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -64,7 +68,7 @@ function buildCloudflareRedirects(): string {
 function buildCloudflareHeaders(): string {
   return `# Enterprise security and caching headers for Cloudflare Pages
 /*
-  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Strict-Transport-Security: ${STRICT_TRANSPORT_SECURITY}
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: SAMEORIGIN
@@ -72,6 +76,7 @@ function buildCloudflareHeaders(): string {
   Cross-Origin-Opener-Policy: same-origin-allow-popups
   Cross-Origin-Resource-Policy: same-origin
   Content-Security-Policy: ${CONTENT_SECURITY_POLICY}
+  Content-Security-Policy-Report-Only: ${CONTENT_SECURITY_POLICY_REPORT_ONLY}
 
 /assets/*
   Cache-Control: public, max-age=31536000, immutable

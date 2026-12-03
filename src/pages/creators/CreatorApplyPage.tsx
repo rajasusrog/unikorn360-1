@@ -575,9 +575,12 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
             </span>
           </div>
           <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
-            <div 
-              className="h-full bg-gradient-to-r from-[#43C8E8] to-[#F3C94F] transition-all duration-300 rounded-full"
-              style={{ width: `${(currentStep / 6) * 100}%` }}
+            <div
+              className={`h-full bg-gradient-to-r from-[#43C8E8] to-[#F3C94F] transition-all duration-300 rounded-full ${
+                (['w-1/6', 'w-2/6', 'w-3/6', 'w-4/6', 'w-5/6', 'w-full'] as const)[
+                  Math.max(0, Math.min(5, currentStep - 1))
+                ]
+              }`}
             />
           </div>
 
@@ -1230,11 +1233,35 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
                         </div>
 
                         {vid.status === 'uploading' && (
-                          <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
-                            <div 
-                              className="h-full bg-gradient-to-r from-[#43C8E8] to-[#F3C94F] transition-all duration-200"
-                              style={{ width: `${vid.progress}%` }}
-                            />
+                          <div
+                            className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden"
+                            role="progressbar"
+                            aria-valuenow={Math.max(0, Math.min(100, Math.round(vid.progress)))}
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-label="Video upload progress"
+                          >
+                            <svg
+                              className="w-full h-full block"
+                              viewBox="0 0 100 6"
+                              preserveAspectRatio="none"
+                              aria-hidden="true"
+                            >
+                              <defs>
+                                <linearGradient id={`upload-grad-${vid.id}`} x1="0%" y1="0%" x2="100%" y2="0%">
+                                  <stop offset="0%" stopColor="#43C8E8" />
+                                  <stop offset="100%" stopColor="#F3C94F" />
+                                </linearGradient>
+                              </defs>
+                              <rect
+                                x="0"
+                                y="0"
+                                width={Math.max(0, Math.min(100, vid.progress))}
+                                height="6"
+                                rx="3"
+                                fill={`url(#upload-grad-${vid.id})`}
+                              />
+                            </svg>
                           </div>
                         )}
                       </div>

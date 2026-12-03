@@ -44,8 +44,8 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate, onOpenReviewMo
   return (
     <div className="min-h-screen bg-[#F6F5F1] text-[#263449]">
       <SEOHead
-        title="About Unikorn360 Business Intelligence | Technology & Systems Partner"
-        description="Learn about Unikorn360 Business Intelligence: technology, custom applications, automation, and business intelligence partner founded by S. Rajkumar."
+        title="About UNIKORN360 Business Intelligence | Technology & Systems Partner"
+        description="Learn about UNIKORN360 Business Intelligence: technology, custom applications, automation, and business intelligence partner founded by S. Rajkumar."
         canonicalPath="/about"
         schema={schema}
       />
@@ -200,11 +200,11 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate, onOpenReviewMo
               <span className="text-xs font-semibold uppercase tracking-wider text-[#C49A36] block mb-1">
                 Founder &amp; Principal
               </span>
-              <h4 className="text-base font-bold text-[#0B1426]">
+              <h3 className="text-base font-bold text-[#0B1426]">
                 {BUSINESS_INFO.founder}
-              </h4>
+              </h3>
               <p className="text-xs text-[#526176] mt-1">
-                Founder, Unikorn360 Business Intelligence
+                Founder, UNIKORN360 Business Intelligence
               </p>
               <div className="mt-3 text-xs space-y-1">
                 <p>Phone / WhatsApp: <a href={`tel:${BUSINESS_INFO.phoneRaw}`} className="text-[#0B1426] hover:text-[#C49A36] font-semibold">{BUSINESS_INFO.phone}</a></p>
@@ -216,9 +216,9 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate, onOpenReviewMo
               <span className="text-xs font-semibold uppercase tracking-wider text-[#C49A36] block mb-1">
                 Office Location
               </span>
-              <h4 className="text-base font-bold text-[#0B1426]">
+              <h3 className="text-base font-bold text-[#0B1426]">
                 Registered Office Address
-              </h4>
+              </h3>
               <p className="text-xs text-[#526176] mt-1 leading-relaxed">
                 {BUSINESS_INFO.address.full}
               </p>
@@ -228,13 +228,13 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate, onOpenReviewMo
               <span className="text-xs font-semibold uppercase tracking-wider text-[#C49A36] block mb-1">
                 Statutory Registration
               </span>
-              <h4 className="text-base font-bold text-[#0B1426]">
+              <h3 className="text-base font-bold text-[#0B1426]">
                 GSTIN: {BUSINESS_INFO.gstin}
-              </h4>
+              </h3>
               <p className="text-xs text-[#526176] mt-1">
                 Registered MSME business intelligence and technology advisory service in Tamil Nadu.
               </p>
-              <div className="mt-4">
+              <div className="mt-4 flex flex-wrap items-center gap-3">
                 <button
                   type="button"
                   onClick={onOpenReviewModal}
@@ -243,6 +243,16 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate, onOpenReviewMo
                   <MessageSquare className="w-3.5 h-3.5" />
                   <span>Discuss your project</span>
                 </button>
+                <a
+                  href="/brand/official-identity"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('/brand/official-identity');
+                  }}
+                  className="text-xs font-semibold text-[#0B1426] hover:text-[#C49A36] underline underline-offset-4"
+                >
+                  Official Brand Verification →
+                </a>
               </div>
             </div>
           </div>

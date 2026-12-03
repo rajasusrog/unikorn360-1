@@ -123,6 +123,13 @@ export function getSitemapEntries(options: GenerateSitemapOptions = {}): Sitemap
       section: 'Core Hub Pages'
     },
     {
+      loc: `${baseUrl}/brand/official-identity`,
+      lastmod: optionalDefaultDate,
+      changefreq: 'monthly',
+      priority: '0.9',
+      section: 'Core Hub Pages'
+    },
+    {
       loc: `${baseUrl}/resources`,
       lastmod: optionalDefaultDate,
       changefreq: 'weekly',

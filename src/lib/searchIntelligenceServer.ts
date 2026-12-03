@@ -35,6 +35,11 @@ import {
   AiCrawlerEventRow,
   BacklinkSummaryRow,
   BingCrawlStatsRow,
+  BrandEvidenceCategory,
+  BrandEvidenceClassification,
+  BrandEvidenceResolutionStatus,
+  BrandEvidenceSeverity,
+  BrandKeywordCategory,
   BrandKeywordRule,
   BrandMentionRecord,
   CloudflareSecuritySnapshot,
@@ -90,6 +95,10 @@ import {
 } from './searchIntelligenceVault';
 import { UNIKORN_FOUR_PRODUCTS } from '../data/productsData';
 import { getSeedDivisionsWithCounts } from '../data/seedData';
+import {
+  OFFICIAL_SOCIAL_PROFILE_SLOTS,
+  OfficialSocialProfileSlot
+} from '../data/brandIdentityData';
 
 export interface SearchIntelligenceEnv extends ReceptionistRuntimeEnv {
   APP_URL?: string;
@@ -163,6 +172,8 @@ const runtimeState = {
   cache: {} as CachedProviderData,
   brandKeywords: getDefaultBrandKeywordRules(),
   brandMentions: [] as BrandMentionRecord[],
+  socialProfiles: OFFICIAL_SOCIAL_PROFILE_SLOTS.map((slot) => ({ ...slot })) as OfficialSocialProfileSlot[],
+  ipChecklistIds: [] as string[],
   aiCitations: [] as AiCitationEvidenceRecord[],
   inspections: [] as UrlInspectionRecord[],
   latestAudit: null as TechnicalSeoAuditReport | null,
@@ -176,6 +187,8 @@ export function __resetSearchIntelligenceRuntimeForTests(): void {
   runtimeState.cache = {};
   runtimeState.brandKeywords = getDefaultBrandKeywordRules();
   runtimeState.brandMentions = [];
+  runtimeState.socialProfiles = OFFICIAL_SOCIAL_PROFILE_SLOTS.map((slot) => ({ ...slot }));
+  runtimeState.ipChecklistIds = [];
   runtimeState.aiCitations = [];
   runtimeState.inspections = [];
   runtimeState.latestAudit = null;
@@ -1038,7 +1051,8 @@ export async function handleSearchIntelligenceRequest(
     subpath === '/integrations/test' ||
     subpath === '/integrations/disconnect' ||
     (subpath === '/settings' && method === 'PATCH') ||
-    (subpath === '/brand/keywords' && (method === 'POST' || method === 'DELETE'));
+    (subpath === '/brand/keywords' && (method === 'POST' || method === 'DELETE')) ||
+    (subpath === '/brand/social-profiles' && method === 'PATCH');
 
   const requiredRoles = isSuperadminOnlyRoute ? SETTINGS_ROLES : READ_SYNC_ROLES;
 
@@ -1397,7 +1411,7 @@ export async function handleSearchIntelligenceRequest(
       );
     }
 
-    // 4. BRAND AUTHORITY (Overview, Keywords CRUD, Reputation Log CRUD)
+    // 4. BRAND AUTHORITY & BRAND DEFENCE INTELLIGENCE
     if (subpath === '/brand/overview' && method === 'GET') {
       const g = runtimeState.cache.google;
       const b = runtimeState.cache.bing;
@@ -1406,17 +1420,22 @@ export async function handleSearchIntelligenceRequest(
       return jsonApiResponse(
         {
           provenance: {
-            source: 'UNIKORN360 Brand Intelligence Engine (GSC + Bing + Evidence Register)',
+            source: 'UNIKORN360 Brand Defence Engine (Own-Site GSC/Bing Telemetry + Manual Evidence Register)',
             provider: 'internal_engine',
             state: g || b ? 'cached' : 'unconfigured',
             reportingPeriod: range,
-            lastSyncedAt: g?.syncedAt || b?.syncedAt || null
+            lastSyncedAt: g?.syncedAt || b?.syncedAt || null,
+            note: 'Own-site GSC/Bing search telemetry is strictly isolated from external manual SERP & brand-confusion observations.'
           },
-          entityProfile: getVerifiedBrandEntityProfile(),
+          entityProfile: getVerifiedBrandEntityProfile(runtimeState.socialProfiles),
           summary: classified.summary,
+          categoryBreakdown: classified.categoryBreakdown,
           brandedQueries: classified.classified.filter((q) => q.isBranded),
-          nonBrandedQueries: classified.classified.filter((q) => !q.isBranded).slice(0, 50),
+          confusionMonitoringQueries: classified.classified.filter((q) => q.isConfusionMonitoring),
+          nonBrandedQueries: classified.classified.filter((q) => !q.isBranded && !q.isConfusionMonitoring).slice(0, 50),
           keywords: runtimeState.brandKeywords,
+          socialProfiles: runtimeState.socialProfiles,
+          ipChecklistIds: runtimeState.ipChecklistIds,
           backlinks: b?.backlinks || [],
           backlinksSourceNote:
             'Backlink data is populated strictly from Bing Webmaster REST link reports or verified manual records. GSC is not presented as a complete backlink database.',
@@ -1436,6 +1455,17 @@ export async function handleSearchIntelligenceRequest(
         const pattern = String(body?.pattern || '').trim();
         const matchType =
           body?.matchType === 'exact' || body?.matchType === 'regex' ? body.matchType : 'contains';
+        const allowedCategories: BrandKeywordCategory[] = [
+          'official_brand',
+          'brand_variation',
+          'confusion_monitoring',
+          'commercial_intent',
+          'division_product'
+        ];
+        const category: BrandKeywordCategory = allowedCategories.includes(body?.category as any)
+          ? (body!.category as BrandKeywordCategory)
+          : 'official_brand';
+        const includeInBrandedTotals = category !== 'confusion_monitoring';
         const groupName = String(body?.groupName || 'Custom Brand').trim().slice(0, 60);
         const notes = String(body?.notes || '').trim().slice(0, 200);
         if (!pattern || pattern.length > 120) {
@@ -1451,6 +1481,8 @@ export async function handleSearchIntelligenceRequest(
           id: `kw_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
           pattern,
           matchType,
+          category,
+          includeInBrandedTotals,
           groupName,
           isActive: true,
           notes,
@@ -1465,6 +1497,8 @@ export async function handleSearchIntelligenceRequest(
             body: JSON.stringify({
               pattern,
               match_type: matchType,
+              category,
+              include_in_branded_totals: includeInBrandedTotals,
               group_name: groupName,
               notes,
               created_by: adminUser.id
@@ -1481,10 +1515,140 @@ export async function handleSearchIntelligenceRequest(
       }
     }
 
+    if (subpath === '/brand/social-profiles' && method === 'PATCH') {
+      const body = (await request.json().catch(() => null)) as {
+        id?: string;
+        url?: string | null;
+        handleDisplay?: string | null;
+      } | null;
+      const slotId = String(body?.id || '').trim();
+      const idx = runtimeState.socialProfiles.findIndex((s) => s.id === slotId);
+      if (idx === -1) {
+        return jsonApiResponse({ error: 'Unknown social profile registry slot.' }, 400, corsHeaders);
+      }
+
+      const rawUrl = body?.url === null || body?.url === undefined ? '' : String(body.url).trim();
+      let normalizedUrl: string | null = null;
+      if (rawUrl) {
+        try {
+          const parsed = new URL(rawUrl);
+          if (parsed.protocol !== 'https:' || !parsed.hostname || !parsed.hostname.includes('.')) {
+            return jsonApiResponse(
+              { error: 'Official social profile URLs must be valid https:// URLs with a public domain.' },
+              400,
+              corsHeaders
+            );
+          }
+          normalizedUrl = parsed.toString();
+        } catch {
+          return jsonApiResponse(
+            { error: 'Invalid URL format. Provide a full verified https:// profile URL or clear the field.' },
+            400,
+            corsHeaders
+          );
+        }
+      }
+
+      const handleDisplay =
+        body?.handleDisplay && String(body.handleDisplay).trim()
+          ? String(body.handleDisplay).trim().slice(0, 80)
+          : normalizedUrl
+            ? normalizedUrl.replace(/^https:\/\//i, '').slice(0, 80)
+            : null;
+
+      runtimeState.socialProfiles[idx] = {
+        ...runtimeState.socialProfiles[idx],
+        url: normalizedUrl,
+        handleDisplay,
+        verified: Boolean(normalizedUrl)
+      };
+
+      await supabaseRest(
+        env,
+        'admin_dashboard_settings?on_conflict=setting_key',
+        {
+          method: 'POST',
+          headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+          body: JSON.stringify({
+            setting_key: 'verified_social_profiles',
+            setting_value: runtimeState.socialProfiles,
+            updated_by: adminUser.id,
+            updated_at: new Date().toISOString()
+          })
+        },
+        fetchImpl
+      ).catch(() => null);
+
+      return jsonApiResponse(
+        {
+          slot: runtimeState.socialProfiles[idx],
+          socialProfiles: runtimeState.socialProfiles,
+          entityProfile: getVerifiedBrandEntityProfile(runtimeState.socialProfiles)
+        },
+        200,
+        corsHeaders
+      );
+    }
+
+    if (subpath === '/brand/ip-checklist' && method === 'PATCH') {
+      const body = (await request.json().catch(() => null)) as { completedIds?: unknown } | null;
+      const completedIds = Array.isArray(body?.completedIds)
+        ? Array.from(
+            new Set(
+              body!.completedIds
+                .filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+                .map((v) => v.trim().slice(0, 64))
+            )
+          ).slice(0, 30)
+        : [];
+      runtimeState.ipChecklistIds = completedIds;
+
+      await supabaseRest(
+        env,
+        'admin_dashboard_settings?on_conflict=setting_key',
+        {
+          method: 'POST',
+          headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+          body: JSON.stringify({
+            setting_key: 'brand_ip_checklist',
+            setting_value: completedIds,
+            updated_by: adminUser.id,
+            updated_at: new Date().toISOString()
+          })
+        },
+        fetchImpl
+      ).catch(() => null);
+
+      return jsonApiResponse({ ipChecklistIds: runtimeState.ipChecklistIds }, 200, corsHeaders);
+    }
+
     if (subpath === '/brand/mentions') {
       if (method === 'GET') {
         return jsonApiResponse({ mentions: runtimeState.brandMentions }, 200, corsHeaders);
       }
+      const allowedCats: BrandEvidenceCategory[] = [
+        'external_mention',
+        'industry_citation',
+        'partnership',
+        'press',
+        'customer_review',
+        'listing_update',
+        'name_confusion_observation',
+        'impersonation_incident',
+        'historical_proof_record',
+        'trademark_filing_record',
+        'serp_ownership_check'
+      ];
+      const allowedClassifications: BrandEvidenceClassification[] = ['A', 'B', 'C', 'D', 'E'];
+      const allowedSeverities: BrandEvidenceSeverity[] = ['info', 'low', 'medium', 'high'];
+      const allowedStatuses: BrandEvidenceResolutionStatus[] = [
+        'open',
+        'documented',
+        'clarified',
+        'escalated_legal',
+        'closed'
+      ];
+
       if (method === 'POST') {
         const body = (await request.json().catch(() => null)) as Partial<BrandMentionRecord> | null;
         const title = String(body?.title || '').trim().slice(0, 160);
@@ -1492,24 +1656,36 @@ export async function handleSearchIntelligenceRequest(
         const evidenceUrl = String(body?.evidenceUrl || '').trim();
         const observedDate = String(body?.observedDate || new Date().toISOString().slice(0, 10)).slice(0, 10);
         const notes = String(body?.notes || '').trim().slice(0, 500);
+        const archiveReference = String(body?.archiveReference || '').trim().slice(0, 160);
         if (!title || !platform || !/^https?:\/\//i.test(evidenceUrl)) {
           return jsonApiResponse(
-            { error: 'Title, platform, and a valid https:// evidence URL are required to record a brand mention.' },
+            { error: 'Title, platform, and a valid https:// evidence URL are required to record a brand evidence entry.' },
             400,
             corsHeaders
           );
         }
-        const allowedCats: BrandMentionRecord['category'][] = [
-          'external_mention',
-          'industry_citation',
-          'partnership',
-          'press',
-          'customer_review',
-          'listing_update'
-        ];
         const category = allowedCats.includes(body?.category as any)
-          ? (body!.category as BrandMentionRecord['category'])
+          ? (body!.category as BrandEvidenceCategory)
           : 'external_mention';
+        const classification: BrandEvidenceClassification = allowedClassifications.includes(body?.classification as any)
+          ? (body!.classification as BrandEvidenceClassification)
+          : category === 'historical_proof_record'
+            ? 'B'
+            : category === 'name_confusion_observation'
+              ? 'D'
+              : category === 'impersonation_incident'
+                ? 'E'
+                : 'A';
+        const severity: BrandEvidenceSeverity = allowedSeverities.includes(body?.severity as any)
+          ? (body!.severity as BrandEvidenceSeverity)
+          : category === 'impersonation_incident'
+            ? 'high'
+            : category === 'name_confusion_observation'
+              ? 'medium'
+              : 'info';
+        const resolutionStatus: BrandEvidenceResolutionStatus = allowedStatuses.includes(body?.resolutionStatus as any)
+          ? (body!.resolutionStatus as BrandEvidenceResolutionStatus)
+          : 'documented';
 
         const created: BrandMentionRecord = {
           id: `mention_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -1519,6 +1695,10 @@ export async function handleSearchIntelligenceRequest(
           evidenceUrl,
           observedDate,
           verificationStatus: 'verified_with_evidence',
+          classification,
+          severity,
+          archiveReference: archiveReference || undefined,
+          resolutionStatus,
           notes,
           createdBy: adminUser.email,
           createdAt: new Date().toISOString()
@@ -1536,6 +1716,10 @@ export async function handleSearchIntelligenceRequest(
               platform,
               evidence_url: evidenceUrl,
               observed_date: observedDate,
+              classification,
+              severity,
+              archive_reference: archiveReference || null,
+              resolution_status: resolutionStatus,
               notes,
               created_by: adminUser.id
             })
@@ -1544,6 +1728,36 @@ export async function handleSearchIntelligenceRequest(
         ).catch(() => null);
         return jsonApiResponse({ mention: created, mentions: runtimeState.brandMentions }, 201, corsHeaders);
       }
+
+      if (method === 'PATCH') {
+        const body = (await request.json().catch(() => null)) as Partial<BrandMentionRecord> | null;
+        const id = String(body?.id || '').trim();
+        const idx = runtimeState.brandMentions.findIndex((m) => m.id === id);
+        if (idx === -1) {
+          return jsonApiResponse({ error: 'Evidence record not found.' }, 404, corsHeaders);
+        }
+        const current = runtimeState.brandMentions[idx];
+        const updated: BrandMentionRecord = {
+          ...current,
+          classification: allowedClassifications.includes(body?.classification as any)
+            ? (body!.classification as BrandEvidenceClassification)
+            : current.classification,
+          severity: allowedSeverities.includes(body?.severity as any)
+            ? (body!.severity as BrandEvidenceSeverity)
+            : current.severity,
+          resolutionStatus: allowedStatuses.includes(body?.resolutionStatus as any)
+            ? (body!.resolutionStatus as BrandEvidenceResolutionStatus)
+            : current.resolutionStatus,
+          archiveReference:
+            body?.archiveReference !== undefined
+              ? String(body.archiveReference).trim().slice(0, 160) || undefined
+              : current.archiveReference,
+          notes: body?.notes !== undefined ? String(body.notes).trim().slice(0, 500) : current.notes
+        };
+        runtimeState.brandMentions[idx] = updated;
+        return jsonApiResponse({ mention: updated, mentions: runtimeState.brandMentions }, 200, corsHeaders);
+      }
+
       if (method === 'DELETE') {
         const id = url.searchParams.get('id') || '';
         runtimeState.brandMentions = runtimeState.brandMentions.filter((m) => m.id !== id);
@@ -2037,7 +2251,8 @@ export async function handleSearchIntelligenceRequest(
         cloudflare: runtimeState.cache.cloudflare?.snapshot || buildEmptyCloudflareSnapshot(range),
         aiCrawlers: runtimeState.cache.cloudflare?.crawlerEvents || [],
         audit: runtimeState.latestAudit,
-        opportunities
+        opportunities,
+        brandMentions: runtimeState.brandMentions
       });
 
       return new Response(csv, {
