@@ -428,6 +428,16 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
             <MessageSquare className="w-4 h-4 text-[#C49A36]" />
             <span>AI Receptionist CRM</span>
           </button>
+
+          {currentRole !== 'evaluator' && (
+            <button
+              onClick={() => onNavigate('/admin/search-intelligence')}
+              className="ml-auto px-4 py-2.5 text-xs font-bold uppercase tracking-wider rounded-t-lg transition-colors cursor-pointer flex items-center gap-2 border-b-2 border-cyan-500 bg-[#06162D] text-cyan-300 hover:bg-[#0B2242] whitespace-nowrap shadow-xs"
+            >
+              <Shield className="w-4 h-4 text-emerald-400" />
+              <span>Search &amp; Brand Intelligence →</span>
+            </button>
+          )}
         </div>
 
         {/* TAB 1: CREATOR NETWORK */}

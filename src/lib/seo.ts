@@ -110,7 +110,8 @@ function isKnownCaseSensitiveRoute(cleanLower: string): boolean {
     cleanLower === '/refund-policy' ||
     cleanLower === '/security' ||
     cleanLower === '/admin' ||
-    cleanLower === '/admin/login'
+    cleanLower === '/admin/login' ||
+    cleanLower === '/admin/search-intelligence'
   ) {
     return true;
   }
@@ -498,11 +499,20 @@ export function resolvePublicRouteMeta(
   }
 
   // 6. Admin Portal (Utility / Restricted — always noindex)
-  if (pathname === '/admin' || pathname === '/admin/login') {
+  if (
+    pathname === '/admin' ||
+    pathname === '/admin/login' ||
+    pathname === '/admin/search-intelligence'
+  ) {
     return {
       statusCode: 200,
       pathname,
-      title: pathname === '/admin/login' ? 'Admin Portal Login — UNIKORN360' : 'Admin Services Manager | UNIKORN360',
+      title:
+        pathname === '/admin/login'
+          ? 'Admin Portal Login — UNIKORN360'
+          : pathname === '/admin/search-intelligence'
+            ? 'UNIKORN360 Search & Brand Intelligence | Admin'
+            : 'Admin Services Manager | UNIKORN360',
       description: 'Restricted administrative portal for UNIKORN360 operations.',
       canonicalUrl: `${CANONICAL_ORIGIN}${pathname}`,
       robots: NOINDEX_ROBOTS,

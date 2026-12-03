@@ -47,6 +47,7 @@ import { CreatorApplyPage } from './pages/creators/CreatorApplyPage';
 import { CreatorSuccessPage } from './pages/creators/CreatorSuccessPage';
 import { AdminPage } from './pages/AdminPage';
 import { AdminLoginPage } from './pages/admin/AdminLoginPage';
+import { SearchIntelligencePage } from './pages/admin/SearchIntelligencePage';
 import { OurProductsSection } from './components/OurProductsSection';
 import { SEOHead } from './components/SEOHead';
 
@@ -488,6 +489,15 @@ export default function App({ initialPath, initialSearch }: AppProps = {}) {
       );
     }
 
+    // 6c. Search & Brand Intelligence Command Centre: /admin/search-intelligence
+    if (currentPath === '/admin/search-intelligence') {
+      return (
+        <SearchIntelligencePage
+          onNavigate={navigate}
+        />
+      );
+    }
+
     // 7. Solutions Hub (/solutions)
     if (currentPath === '/solutions') {
       return (
@@ -594,36 +604,44 @@ export default function App({ initialPath, initialSearch }: AppProps = {}) {
     );
   };
 
+  const isStandaloneAdminConsole = currentPath === '/admin/search-intelligence';
+
   return (
     <div className="min-h-screen bg-[#F5F6F7] text-[#505B66] selection:bg-[#214E78] selection:text-white font-sans antialiased">
       {/* Primary Sticky Navigation */}
-      <Navbar
-        currentPath={currentPath}
-        onNavigate={navigate}
-        onOpenReviewModal={handleOpenReviewModal}
-        onScrollToSection={handleScrollToSection}
-        onSelectCategory={(cat) => setSelectedCategoryKey(cat)}
-      />
+      {!isStandaloneAdminConsole && (
+        <Navbar
+          currentPath={currentPath}
+          onNavigate={navigate}
+          onOpenReviewModal={handleOpenReviewModal}
+          onScrollToSection={handleScrollToSection}
+          onSelectCategory={(cat) => setSelectedCategoryKey(cat)}
+        />
+      )}
 
       {/* Main View Router */}
       {renderCurrentView()}
 
       {/* Global Footer */}
-      <Footer
-        onNavigate={navigate}
-        onOpenReviewModal={handleOpenReviewModal}
-        onScrollToSection={handleScrollToSection}
-        onSelectCategory={(cat) => {
-          setSelectedCategoryKey(cat);
-          handleScrollToSection('services');
-        }}
-      />
+      {!isStandaloneAdminConsole && (
+        <Footer
+          onNavigate={navigate}
+          onOpenReviewModal={handleOpenReviewModal}
+          onScrollToSection={handleScrollToSection}
+          onSelectCategory={(cat) => {
+            setSelectedCategoryKey(cat);
+            handleScrollToSection('services');
+          }}
+        />
+      )}
 
       {/* Persistent Mobile Bottom Action Bar */}
-      <MobileBottomBar
-        onOpenReviewModal={() => handleOpenReviewModal('Mobile Quick Inquiry')}
-        onScrollToFinder={() => handleScrollToSection('service-finder')}
-      />
+      {!isStandaloneAdminConsole && (
+        <MobileBottomBar
+          onOpenReviewModal={() => handleOpenReviewModal('Mobile Quick Inquiry')}
+          onScrollToFinder={() => handleScrollToSection('service-finder')}
+        />
+      )}
 
       {/* UNIKORN360 AI Website Receptionist Floating Chat Widget */}
       <ReceptionistWidget

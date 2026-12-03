@@ -1,4 +1,4 @@
-import express, { Request, Response, NextFunction } from 'express';
+import express, { type Request, type Response, type NextFunction } from 'express';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import path from 'path';
 import fs from 'fs';
@@ -52,6 +52,10 @@ import {
   isBlockedScraperUserAgent,
   isSuspiciousScannerPath
 } from './src/lib/securityPolicy';
+import {
+  handleSearchIntelligenceRequest,
+  SearchIntelligenceEnv
+} from './src/lib/searchIntelligenceServer';
 
 dotenv.config();
 
@@ -4117,6 +4121,53 @@ app.patch(
   requireRole(['superadmin', 'admin']),
   handleAdminConversationPatch
 );
+
+// ====================================================================
+// 12B. SEARCH & BRAND INTELLIGENCE COMMAND CENTRE API (Edge-Parity Router)
+// ====================================================================
+app.all('/api/admin/search-intelligence/*', async (req: Request, res: Response) => {
+  try {
+    const protocol = (req.headers['x-forwarded-proto'] as string) || req.protocol || 'http';
+    const host = (req.headers['x-forwarded-host'] as string) || req.get('host') || 'localhost:3000';
+    const fullUrl = `${protocol}://${host}${req.originalUrl}`;
+
+    const headers = new Headers();
+    for (const [k, v] of Object.entries(req.headers)) {
+      if (typeof v === 'string') headers.set(k, v);
+      else if (Array.isArray(v)) headers.set(k, v.join(', '));
+    }
+
+    const method = req.method.toUpperCase();
+    const hasBody = method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS';
+    const bodyString =
+      hasBody && req.body !== undefined
+        ? typeof req.body === 'string'
+          ? req.body
+          : JSON.stringify(req.body)
+        : undefined;
+
+    const webReq = new globalThis.Request(fullUrl, {
+      method,
+      headers,
+      body: bodyString
+    });
+
+    const webRes = await handleSearchIntelligenceRequest(
+      webReq,
+      process.env as unknown as SearchIntelligenceEnv
+    );
+
+    res.status(webRes.status);
+    webRes.headers.forEach((value, key) => {
+      res.setHeader(key, value);
+    });
+    const buf = Buffer.from(await webRes.arrayBuffer());
+    return res.send(buf);
+  } catch (err: any) {
+    console.error('Error in /api/admin/search-intelligence:', err);
+    return res.status(500).json({ error: 'Search Intelligence endpoint error.' });
+  }
+});
 
 // ====================================================================
 // 13. CRAWLER TEXT FILES (/robots.txt & /llms.txt) & CANONICAL REDIRECTS
