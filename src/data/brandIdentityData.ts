@@ -55,13 +55,127 @@ export interface IncidentPlaybookStage {
   guardrail: string;
 }
 
+export interface OfficialBrandIdentityConfig {
+  primaryBrandName: 'UNIKORN360';
+  exactSpelling: 'U-N-I-K-O-R-N-3-6-0';
+  businessDescriptor: 'Business Intelligence';
+  officialDisplayName: 'UNIKORN360 Business Intelligence';
+  legalName: 'UNIKORN360 Business Intelligence';
+  officialDomain: 'unikorn360.com';
+  canonicalOrigin: 'https://www.unikorn360.com';
+  canonicalWebsite: 'https://www.unikorn360.com/';
+  preferredSiteName: 'UNIKORN360';
+  approvedSpacedVariation: 'UNIKORN 360';
+  approvedSiteAlternateNames: readonly ['UNIKORN 360', 'unikorn360.com'];
+  approvedOrganizationAlternateNames: readonly ['UNIKORN360 Business Intelligence', 'UNIKORN 360'];
+  spellingClarificationStatement: string;
+  spellingConfusionMonitoringTerms: readonly string[];
+  historicalInvestigationTerms: readonly string[];
+  verifiedDescription: string;
+  slogan: string;
+  primaryMarket: string;
+  secondaryObjective: string;
+  schemaIds: {
+    organization: string;
+    website: string;
+    founder: string;
+  };
+  officialLogo: {
+    squareUrl: string;
+    squareWebp: string;
+    markWebp: string;
+    bannerUrl: string;
+    bannerWebp: string;
+    faviconUrl: string;
+    width: number;
+    height: number;
+    alt: string;
+    fullAlt: string;
+  };
+  identifiers: {
+    gstin: string;
+    legalStructure: string;
+    founder: string;
+  };
+  contact: {
+    phone: string;
+    phoneRaw: string;
+    whatsappRaw: string;
+    email: string;
+    address: typeof BUSINESS_INFO.address;
+  };
+}
+
+export const OFFICIAL_BRAND_IDENTITY: OfficialBrandIdentityConfig = {
+  primaryBrandName: 'UNIKORN360',
+  exactSpelling: 'U-N-I-K-O-R-N-3-6-0',
+  businessDescriptor: 'Business Intelligence',
+  officialDisplayName: 'UNIKORN360 Business Intelligence',
+  legalName: 'UNIKORN360 Business Intelligence',
+  officialDomain: 'unikorn360.com',
+  canonicalOrigin: 'https://www.unikorn360.com',
+  canonicalWebsite: 'https://www.unikorn360.com/',
+  preferredSiteName: 'UNIKORN360',
+  approvedSpacedVariation: 'UNIKORN 360',
+  approvedSiteAlternateNames: ['UNIKORN 360', 'unikorn360.com'] as const,
+  approvedOrganizationAlternateNames: ['UNIKORN360 Business Intelligence', 'UNIKORN 360'] as const,
+  spellingClarificationStatement:
+    'The official brand name is UNIKORN360. UNIKORN is spelled using the letter K, and the official website is unikorn360.com.',
+  spellingConfusionMonitoringTerms: ['Unicorn360', 'Unicorn 360', 'Unicorn-360'] as const,
+  historicalInvestigationTerms: ['UnicornNexus360', 'Unicorn Nexus 360'] as const,
+  verifiedDescription:
+    'UNIKORN360 Business Intelligence builds custom websites, SaaS platforms, cybersecurity systems, AI automation, and compliance setup for Indian businesses.',
+  slogan: 'Intelligent Systems for Your Business.',
+  primaryMarket: 'India',
+  secondaryObjective: 'International brand recognition',
+  schemaIds: {
+    organization: 'https://www.unikorn360.com/#organization',
+    website: 'https://www.unikorn360.com/#website',
+    founder: 'https://www.unikorn360.com/#founder'
+  },
+  officialLogo: {
+    squareUrl: 'https://www.unikorn360.com/assets/brand/unikorn360-bi-square-v1.png',
+    squareWebp: '/assets/brand/unikorn360-bi-square-256.webp',
+    markWebp: '/assets/brand/unikorn360-mark-128.webp',
+    bannerUrl: 'https://www.unikorn360.com/assets/brand/unikorn360-bi-banner-v1.png',
+    bannerWebp: '/assets/brand/unikorn360-bi-banner-1200.webp',
+    faviconUrl: 'https://www.unikorn360.com/assets/brand/unikorn360-favicon-192.png',
+    width: 1254,
+    height: 1254,
+    alt: 'UNIKORN360 Official Logo',
+    fullAlt: 'UNIKORN360 Business Intelligence Official Logo'
+  },
+  identifiers: {
+    gstin: BUSINESS_INFO.gstin,
+    legalStructure: 'Sole Proprietorship',
+    founder: BUSINESS_INFO.founder
+  },
+  contact: {
+    phone: BUSINESS_INFO.phone,
+    phoneRaw: BUSINESS_INFO.phoneRaw,
+    whatsappRaw: BUSINESS_INFO.whatsappRaw,
+    email: BUSINESS_INFO.email,
+    address: BUSINESS_INFO.address
+  }
+};
+
+export const SUGGESTED_AUTOCOMPLETE_TEST_PREFIXES: readonly string[] = [
+  'unikorn',
+  'uniko',
+  'unikorn3',
+  'unikorn36',
+  'unikorn360',
+  'unikorn 360',
+  'unikorn360 business',
+  'unikorn360 India'
+] as const;
+
 export const BRAND_IDENTITY_CANONICAL_PATH = '/brand/official-identity';
 export const BRAND_IDENTITY_SEO_TITLE =
-  'UNIKORN360 Official Website | Business Intelligence & Technology';
+  'UNIKORN360 Official Website | Brand Identity & Business Information';
 export const BRAND_IDENTITY_SEO_DESCRIPTION =
-  'Verify official UNIKORN360 Business Intelligence identity, canonical domain (unikorn360.com), founder S. Rajkumar, GSTIN 33ANBPR6486P2Z7, products, and contact channels.';
-export const BRAND_IDENTITY_H1 =
-  'UNIKORN360 — Official Brand Identity and Business Information';
+  'Official brand identity for UNIKORN360 (spelled with K) — UNIKORN360 Business Intelligence at unikorn360.com. Verify founder S. Rajkumar, GSTIN 33ANBPR6486P2Z7, divisions, products, and contact channels.';
+export const BRAND_IDENTITY_H1 = 'UNIKORN360 — Official Brand Identity';
 
 export const AUTHORIZED_DOMAINS = [
   {
@@ -91,7 +205,7 @@ export const OFFICIAL_SOCIAL_PROFILE_SLOTS: OfficialSocialProfileSlot[] = [
     url: null,
     handleDisplay: null,
     verified: false,
-    notes: 'Confirmed active by owner — add exact verified https://www.linkedin.com/company/... URL to emit in sameAs.'
+    notes: 'Unverified — add exact owner-confirmed https://www.linkedin.com/company/... URL to emit in sameAs.'
   },
   {
     id: 'linkedin_founder',
@@ -100,7 +214,7 @@ export const OFFICIAL_SOCIAL_PROFILE_SLOTS: OfficialSocialProfileSlot[] = [
     url: null,
     handleDisplay: null,
     verified: false,
-    notes: 'Confirmed active by owner — add exact verified https://www.linkedin.com/in/... URL to bind Person schema.'
+    notes: 'Unverified — add exact owner-confirmed https://www.linkedin.com/in/... URL to bind Person schema.'
   },
   {
     id: 'instagram_business',
@@ -109,7 +223,7 @@ export const OFFICIAL_SOCIAL_PROFILE_SLOTS: OfficialSocialProfileSlot[] = [
     url: null,
     handleDisplay: null,
     verified: false,
-    notes: 'Confirmed active by owner — add exact verified https://www.instagram.com/... URL.'
+    notes: 'Unverified — add exact owner-confirmed https://www.instagram.com/... URL.'
   },
   {
     id: 'youtube_channel',
@@ -118,7 +232,7 @@ export const OFFICIAL_SOCIAL_PROFILE_SLOTS: OfficialSocialProfileSlot[] = [
     url: null,
     handleDisplay: null,
     verified: false,
-    notes: 'Confirmed active by owner — add exact verified https://www.youtube.com/@... URL.'
+    notes: 'Unverified — add exact owner-confirmed https://www.youtube.com/@... URL.'
   },
   {
     id: 'x_official',
@@ -127,7 +241,7 @@ export const OFFICIAL_SOCIAL_PROFILE_SLOTS: OfficialSocialProfileSlot[] = [
     url: null,
     handleDisplay: null,
     verified: false,
-    notes: 'Add exact verified https://x.com/... URL once confirmed for public directory.'
+    notes: 'Unverified — add exact owner-confirmed https://x.com/... URL once confirmed for public directory.'
   },
   {
     id: 'facebook_official',
@@ -136,7 +250,7 @@ export const OFFICIAL_SOCIAL_PROFILE_SLOTS: OfficialSocialProfileSlot[] = [
     url: null,
     handleDisplay: null,
     verified: false,
-    notes: 'Add exact verified https://www.facebook.com/... URL once confirmed for public directory.'
+    notes: 'Unverified — add exact owner-confirmed https://www.facebook.com/... URL once confirmed for public directory.'
   },
   {
     id: 'google_business_profile',
@@ -145,7 +259,7 @@ export const OFFICIAL_SOCIAL_PROFILE_SLOTS: OfficialSocialProfileSlot[] = [
     url: null,
     handleDisplay: null,
     verified: false,
-    notes: 'Link verified Google Maps / Business Profile listing matching GSTIN and VK Complex office address.'
+    notes: 'Unverified — link confirmed Google Maps / Business Profile listing matching GSTIN and VK Complex office address.'
   },
   {
     id: 'bing_places',
@@ -154,7 +268,7 @@ export const OFFICIAL_SOCIAL_PROFILE_SLOTS: OfficialSocialProfileSlot[] = [
     url: null,
     handleDisplay: null,
     verified: false,
-    notes: 'Claim and synchronize NAP details (Name, Address, Phone) with www.unikorn360.com.'
+    notes: 'Unverified — claim and synchronize NAP details (Name, Address, Phone) with www.unikorn360.com.'
   }
 ];
 
@@ -169,9 +283,9 @@ export function getVerifiedSameAsUrls(
 export const CLIENT_VERIFICATION_CHECKLIST = [
   {
     step: '01',
-    title: 'Confirm the Website Domain',
+    title: 'Confirm the Exact Spelling & Website Domain',
     detail:
-      'Every official service page, proposal link, and software portal operates exclusively under https://www.unikorn360.com or one of the four authorized *.unikorn360.com product subdomains.'
+      'Verify the letter K in UNIKORN360 and confirm that every official service page, proposal link, and software portal operates exclusively under https://www.unikorn360.com or one of the four authorized *.unikorn360.com product subdomains.'
   },
   {
     step: '02',
@@ -193,31 +307,37 @@ export const CLIENT_VERIFICATION_CHECKLIST = [
 
 export const BRAND_VERIFICATION_FAQS: BrandFaqItem[] = [
   {
-    question: 'What is the official website of UNIKORN360 Business Intelligence?',
+    question: 'What is the official name of the business?',
+    answer: `The primary official brand name is UNIKORN360, presented publicly with its business descriptor as UNIKORN360 Business Intelligence. It is operated as an Indian sole proprietorship by Founder and Proprietor ${BUSINESS_INFO.founder} under GSTIN ${BUSINESS_INFO.gstin}.`
+  },
+  {
+    question: 'How is UNIKORN360 spelled?',
     answer:
-      'The only official primary website of UNIKORN360 Business Intelligence is https://www.unikorn360.com. Its four authorized standalone software applications operate on subdomains of unikorn360.com: invoicepro360.unikorn360.com, deeds360.unikorn360.com, property360.unikorn360.com, and advocate360.unikorn360.com.'
+      'The official brand name is UNIKORN360, spelled U-N-I-K-O-R-N-3-6-0 using the letter K (not the letter C). The official website domain is unikorn360.com.'
   },
   {
-    question: 'Who is the founder and legal proprietor of UNIKORN360 Business Intelligence?',
-    answer: `UNIKORN360 Business Intelligence is a sole proprietorship founded and operated by ${BUSINESS_INFO.founder}, with its registered office at ${BUSINESS_INFO.address.full} and GSTIN ${BUSINESS_INFO.gstin}.`
-  },
-  {
-    question: 'Is UNIKORN360 affiliated with other similarly named websites or agencies?',
+    question: 'Is UNIKORN360 written as one word?',
     answer:
-      'No. UNIKORN360 Business Intelligence is an independent technology, software, cybersecurity, AI automation, and business advisory proprietorship. It is not affiliated with any third-party agency, marketing firm, or similarly named domain operating outside unikorn360.com.'
+      'Yes. The primary official brand presentation is written as a single word: UNIKORN360. The spaced form "UNIKORN 360" is recognized only as a natural spacing variation referring to the same business.'
   },
   {
-    question: 'How can I verify that a quotation, invoice, or message came from UNIKORN360?',
-    answer: `Confirm that the communication comes from ${BUSINESS_INFO.email} or ${BUSINESS_INFO.phone}, and verify that written quotations and GST tax invoices display UNIKORN360 Business Intelligence with GSTIN ${BUSINESS_INFO.gstin}. You may call ${BUSINESS_INFO.phone} directly before making any payment.`
-  },
-  {
-    question: 'Does UNIKORN360 serve clients outside Tamil Nadu or internationally?',
+    question: 'What is the official UNIKORN360 website?',
     answer:
-      'Yes. While our registered office is located in Vaniyambadi, Tirupathur District, Tamil Nadu, UNIKORN360 serves MSMEs, startups, and enterprises across India and works remotely with international clients for custom websites, SaaS systems, cybersecurity reviews, and AI automation.'
+      'The only official primary website of UNIKORN360 is https://www.unikorn360.com. Its four authorized standalone software applications operate on subdomains of unikorn360.com: invoicepro360.unikorn360.com, deeds360.unikorn360.com, property360.unikorn360.com, and advocate360.unikorn360.com.'
   },
   {
-    question: 'How do I report a suspected lookalike domain, impersonation, or brand confusion?',
-    answer: `Email ${BUSINESS_INFO.email} (Attention: Grievance Officer ${BUSINESS_INFO.founder}) with the website URL, platform name, date observed, and a screenshot or message reference. Our team documents factual reports for customer protection and review.`
+    question: 'What does UNIKORN360 Business Intelligence do?',
+    answer:
+      'UNIKORN360 Business Intelligence designs and engineers custom websites, business software, SaaS platforms, cybersecurity hardening, AI workflow automation, business intelligence dashboards, digital marketing campaigns, and MSME business setup and statutory documentation for clients across India and internationally.'
+  },
+  {
+    question: 'Which services and software products belong to UNIKORN360?',
+    answer:
+      'UNIKORN360 delivers client services across six divisions — Websites & Software, Security & Maintenance, Marketing & Creator Campaigns, AI, Automation & Business Systems, Research & Business Strategy, and Business Setup & Documentation — and operates four standalone software products: InvoicePro360, Deeds360, Property360, and Advocate360.'
+  },
+  {
+    question: 'How can customers verify official communication from UNIKORN360?',
+    answer: `Confirm that web links resolve to https://www.unikorn360.com (or an authorized *.unikorn360.com product subdomain), check that phone or email correspondence originates from ${BUSINESS_INFO.phone} or ${BUSINESS_INFO.email}, and verify that written quotations and GST tax invoices display UNIKORN360 Business Intelligence with Proprietor ${BUSINESS_INFO.founder} and GSTIN ${BUSINESS_INFO.gstin}.`
   }
 ];
 

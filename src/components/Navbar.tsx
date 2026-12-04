@@ -21,6 +21,7 @@ import {
   GraduationCap
 } from 'lucide-react';
 import { BUSINESS_INFO } from '../data/servicesData';
+import { OFFICIAL_BRAND_IDENTITY } from '../data/brandIdentityData';
 import { SOLUTIONS_DATA } from '../data/solutionsData';
 import { UNIKORN_FOUR_PRODUCTS } from '../data/productsData';
 import { ServiceDivision } from '../types/database';
@@ -167,12 +168,12 @@ export const Navbar: React.FC<NavbarProps> = ({
           }}
           className="flex items-center gap-2 sm:gap-3 min-w-0 sm:shrink-0 group text-left cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#214E78] rounded p-1"
           id="nav-brand-logo"
-          aria-label="Unikorn360 Home"
+          aria-label={`${OFFICIAL_BRAND_IDENTITY.primaryBrandName} Home`}
         >
           <div className="w-10 h-10 sm:w-12 sm:h-12 2xl:w-14 2xl:h-14 bg-white border border-[#D8DEE5] rounded-xl flex items-center justify-center p-0.5 group-hover:border-[#A57C35] transition-all relative overflow-hidden shadow-sm shrink-0">
             <img 
-              src="/assets/brand/unikorn360-mark-128.webp" 
-              alt="UNIKORN360 Logo" 
+              src={OFFICIAL_BRAND_IDENTITY.officialLogo.markWebp} 
+              alt={OFFICIAL_BRAND_IDENTITY.officialLogo.alt} 
               width={128}
               height={97}
               decoding="async"
@@ -189,7 +190,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               </span>
             </div>
             <p className="text-[9px] sm:text-[10px] 2xl:text-[11px] text-[#505B66] uppercase tracking-[0.05em] sm:tracking-[0.08em] 2xl:tracking-[0.12em] font-medium mt-0.5 truncate sm:overflow-visible sm:text-clip sm:whitespace-nowrap">
-              Business Intelligence &amp; Systems
+              {OFFICIAL_BRAND_IDENTITY.businessDescriptor}
             </p>
           </div>
         </a>
@@ -745,7 +746,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               }}
               className="text-left py-2 px-3 rounded hover:bg-[#F5F6F7] text-[#30363D]"
             >
-              About Unikorn360
+              About {OFFICIAL_BRAND_IDENTITY.primaryBrandName}
             </a>
             <a
               href="/contact"

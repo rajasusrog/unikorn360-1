@@ -14,20 +14,46 @@ import {
   BRAND_IDENTITY_SEO_DESCRIPTION,
   BRAND_IDENTITY_SEO_TITLE,
   BRAND_VERIFICATION_FAQS,
+  OFFICIAL_BRAND_IDENTITY,
   getVerifiedSameAsUrls
 } from '../data/brandIdentityData';
 import { ServiceCatalogItem, ServiceDivision } from '../types/database';
 import { parseRouteLocation } from './router';
 import { getSitemapEntries } from './sitemap';
 
-export const CANONICAL_ORIGIN = 'https://www.unikorn360.com';
-export const DEFAULT_OG_IMAGE =
-  'https://www.unikorn360.com/assets/brand/unikorn360-bi-banner-v1.png';
+export const CANONICAL_ORIGIN = OFFICIAL_BRAND_IDENTITY.canonicalOrigin;
+export const DEFAULT_OG_IMAGE = OFFICIAL_BRAND_IDENTITY.officialLogo.bannerUrl;
 
 export const HOMEPAGE_SEO_TITLE =
-  'UNIKORN360 | Websites, SaaS, Cybersecurity & AI Systems';
-export const HOMEPAGE_SEO_DESCRIPTION =
-  'UNIKORN360 Business Intelligence builds custom websites, SaaS platforms, cybersecurity systems, AI automation, and compliance setup for Indian businesses.';
+  'UNIKORN360 | Business Intelligence, Software & Technology';
+export const HOMEPAGE_SEO_DESCRIPTION = OFFICIAL_BRAND_IDENTITY.verifiedDescription;
+
+export const HOMEPAGE_WEBSITE_SCHEMA = {
+  '@type': 'WebSite',
+  '@id': OFFICIAL_BRAND_IDENTITY.schemaIds.website,
+  url: OFFICIAL_BRAND_IDENTITY.canonicalWebsite,
+  name: OFFICIAL_BRAND_IDENTITY.preferredSiteName,
+  alternateName: [...OFFICIAL_BRAND_IDENTITY.approvedSiteAlternateNames],
+  publisher: {
+    '@id': OFFICIAL_BRAND_IDENTITY.schemaIds.organization
+  }
+};
+
+export const HOMEPAGE_JSONLD_SCHEMA = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    HOMEPAGE_WEBSITE_SCHEMA,
+    {
+      '@type': 'WebPage',
+      '@id': `${CANONICAL_ORIGIN}/#webpage`,
+      url: OFFICIAL_BRAND_IDENTITY.canonicalWebsite,
+      name: HOMEPAGE_SEO_TITLE,
+      description: HOMEPAGE_SEO_DESCRIPTION,
+      isPartOf: { '@id': OFFICIAL_BRAND_IDENTITY.schemaIds.website },
+      about: { '@id': OFFICIAL_BRAND_IDENTITY.schemaIds.organization }
+    }
+  ]
+};
 
 export interface RouteSeoMetadata {
   statusCode: 200 | 404;
@@ -175,21 +201,12 @@ export function resolvePublicRouteMeta(
       pathname: '/',
       title: HOMEPAGE_SEO_TITLE,
       description: HOMEPAGE_SEO_DESCRIPTION,
-      canonicalUrl: `${CANONICAL_ORIGIN}/`,
+      canonicalUrl: OFFICIAL_BRAND_IDENTITY.canonicalWebsite,
       robots: DEFAULT_INDEX_ROBOTS,
       ogType: 'website',
       ogImage: DEFAULT_OG_IMAGE,
       isIndexable: true,
-      schema: {
-        '@context': 'https://schema.org',
-        '@type': 'WebPage',
-        '@id': `${CANONICAL_ORIGIN}/#webpage`,
-        url: `${CANONICAL_ORIGIN}/`,
-        name: HOMEPAGE_SEO_TITLE,
-        description: HOMEPAGE_SEO_DESCRIPTION,
-        isPartOf: { '@id': `${CANONICAL_ORIGIN}/#website` },
-        about: { '@id': `${CANONICAL_ORIGIN}/#organization` }
-      }
+      schema: HOMEPAGE_JSONLD_SCHEMA
     };
   }
 
@@ -201,7 +218,7 @@ export function resolvePublicRouteMeta(
       pathname: '/services',
       title: 'Services Directory | UNIKORN360 Business Intelligence & Systems',
       description:
-        "Explore Unikorn360's six specialized divisions: Websites & Software, Security & Maintenance, Marketing & Creator Campaigns, AI Automation, Research & Strategy, and Business Setup.",
+        "Explore UNIKORN360's six specialized divisions: Websites & Software, Security & Maintenance, Marketing & Creator Campaigns, AI Automation, Research & Strategy, and Business Setup.",
       canonicalUrl: `${CANONICAL_ORIGIN}/services`,
       robots: DEFAULT_INDEX_ROBOTS,
       ogType: 'website',
@@ -253,7 +270,7 @@ export function resolvePublicRouteMeta(
         return {
           statusCode: 200,
           pathname: `/services/${division.slug}`,
-          title: division.seo_title || `${division.name} Services | Unikorn360`,
+          title: division.seo_title || `${division.name} Services | UNIKORN360`,
           description: division.seo_description || division.short_description,
           canonicalUrl,
           robots: DEFAULT_INDEX_ROBOTS,
@@ -328,7 +345,7 @@ export function resolvePublicRouteMeta(
         return {
           statusCode: 200,
           pathname: `/services/${division.slug}/${service.slug}`,
-          title: service.seo_title || `${service.service_name} | Unikorn360`,
+          title: service.seo_title || `${service.service_name} | UNIKORN360`,
           description: service.seo_description || service.short_description,
           canonicalUrl,
           robots: DEFAULT_INDEX_ROBOTS,
@@ -619,7 +636,7 @@ export function resolvePublicRouteMeta(
     return {
       statusCode: 200,
       pathname: '/resources',
-      title: 'MSME Knowledge Base & Regulatory Guides | Unikorn360',
+      title: 'MSME Knowledge Base & Regulatory Guides | UNIKORN360',
       description:
         'Comprehensive guides for growing businesses on GST compliance, subsidies, DPR preparation for bank loans, factory licences, and business automation.',
       canonicalUrl,
@@ -633,7 +650,7 @@ export function resolvePublicRouteMeta(
           {
             '@type': 'CollectionPage',
             '@id': `${canonicalUrl}#webpage`,
-            name: 'MSME Business Resources & Regulatory Guides | Unikorn360',
+            name: 'MSME Business Resources & Regulatory Guides | UNIKORN360',
             url: canonicalUrl
           },
           makeBreadcrumb([
@@ -954,7 +971,7 @@ export function buildSsrHeadMarkup(meta: RouteSeoMetadata): string {
   }
 
   lines.push(
-    `    <meta property="og:site_name" content="UNIKORN360 Business Intelligence" />`,
+    `    <meta property="og:site_name" content="${escapeHtmlAttr(OFFICIAL_BRAND_IDENTITY.preferredSiteName)}" />`,
     `    <meta property="og:locale" content="en_IN" />`,
     `    <meta property="og:image" content="${escapeHtmlAttr(meta.ogImage)}" />`,
     `    <meta name="twitter:card" content="summary_large_image" />`,

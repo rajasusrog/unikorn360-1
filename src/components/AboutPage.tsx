@@ -12,6 +12,7 @@ import {
 import { SEOHead } from './SEOHead';
 import { Breadcrumbs } from './Breadcrumbs';
 import { BUSINESS_INFO } from '../data/servicesData';
+import { OFFICIAL_BRAND_IDENTITY } from '../data/brandIdentityData';
 
 interface AboutPageProps {
   onNavigate: (path: string) => void;
@@ -68,7 +69,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate, onOpenReviewMo
             </h1>
 
             <p className="mt-4 text-base sm:text-lg text-[#526176] leading-relaxed">
-              Unikorn360 Business Intelligence builds custom websites, software workflows, automation, and reporting cockpits for small and growing enterprises.
+              {OFFICIAL_BRAND_IDENTITY.officialDisplayName} builds custom websites, software workflows, automation, and reporting cockpits for small and growing enterprises.
             </p>
 
             <div className="mt-6 flex flex-wrap items-center gap-3 text-xs text-[#263449]">
@@ -94,8 +95,8 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate, onOpenReviewMo
         {/* Supplied Wide Brand Banner */}
         <div className="bg-[#FAF8F2] border border-[#E4DFD5] rounded-xl overflow-hidden shadow-xs p-2 sm:p-4">
           <img
-            src="/assets/brand/unikorn360-bi-banner-1200.webp"
-            alt="UNIKORN360 Business Intelligence — Software, Digital Services, Automation"
+            src={OFFICIAL_BRAND_IDENTITY.officialLogo.bannerWebp}
+            alt="UNIKORN360 Official Logo Banner — Business Intelligence, Software, Digital Services, Automation"
             width={1200}
             height={400}
             decoding="async"
@@ -107,7 +108,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate, onOpenReviewMo
         <section className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-start">
           <div className="space-y-4 text-sm text-[#263449] leading-relaxed">
             <h2 className="text-2xl font-bold text-[#0B1426] border-b border-[#E4DFD5] pb-3">
-              Why We Built Unikorn360
+              Why We Built {OFFICIAL_BRAND_IDENTITY.primaryBrandName}
             </h2>
 
             <p>
@@ -119,7 +120,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate, onOpenReviewMo
             </p>
 
             <p>
-              Unikorn360 acts as your dedicated technology and operations partner. Instead of bloated packages, we scope and build targeted websites, custom software, automated follow-ups, and executive dashboards designed specifically around how your business operates.
+              {OFFICIAL_BRAND_IDENTITY.primaryBrandName} acts as your dedicated technology and operations partner. Instead of bloated packages, we scope and build targeted websites, custom software, automated follow-ups, and executive dashboards designed specifically around how your business operates.
             </p>
 
             <div className="p-5 bg-white border border-[#E4DFD5] rounded-xl">

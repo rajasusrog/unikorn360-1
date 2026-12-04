@@ -11,11 +11,15 @@ import {
   Globe,
   Plus,
   Save,
+  Search,
   Shield,
   ShieldAlert,
   Trash2
 } from 'lucide-react';
 import {
+  AutocompleteDevice,
+  AutocompleteObservationCategory,
+  AutocompletePersonalizationCondition,
   BrandEvidenceCategory,
   BrandEvidenceClassification,
   BrandEvidenceResolutionStatus,
@@ -29,9 +33,15 @@ import {
   BRAND_IDENTITY_CANONICAL_PATH,
   BRAND_INCIDENT_PLAYBOOK,
   IP_EVIDENCE_READINESS_CHECKLIST,
-  OfficialSocialProfileSlot
+  OfficialSocialProfileSlot,
+  SUGGESTED_AUTOCOMPLETE_TEST_PREFIXES
 } from '../../../data/brandIdentityData';
-import { BRAND_KEYWORD_CATEGORY_LABELS } from '../../../lib/searchIntelligenceEngines';
+import {
+  BRAND_KEYWORD_CATEGORY_LABELS,
+  CANONICAL_BRAND_KEYWORD_CATEGORIES,
+  isConfusionBrandCategory,
+  normalizeBrandKeywordCategory
+} from '../../../lib/searchIntelligenceEngines';
 import {
   DataTable,
   formatBytes,
@@ -71,7 +81,20 @@ const EVIDENCE_CATEGORY_OPTIONS: Array<{ value: BrandEvidenceCategory; label: st
   { value: 'listing_update', label: 'Directory / Listing Update' }
 ];
 
-type BrandSubTab = 'keywords' | 'entity' | 'evidence' | 'ip_playbook';
+type BrandSubTab = 'keywords' | 'autocomplete' | 'entity' | 'evidence' | 'ip_playbook';
+
+const AUTOCOMPLETE_CATEGORY_LABELS: Record<AutocompleteObservationCategory, string> = {
+  official_brand: 'Official UNIKORN360 Brand',
+  spelling_confusion: 'Spelling Confusion (Unicorn360)',
+  historical_confusion: 'Historical Name Confusion',
+  third_party_unrelated: 'Third-Party / Unrelated'
+};
+
+const AUTOCOMPLETE_CONDITION_LABELS: Record<AutocompletePersonalizationCondition, string> = {
+  incognito_signed_out: 'Incognito / Signed Out',
+  signed_in_clean_profile: 'Signed-In Clean Profile',
+  standard_browser: 'Standard Browser Session'
+};
 
 export const BrandAuthorityModule: React.FC<{
   range: DateRangeSelection;
@@ -86,10 +109,26 @@ export const BrandAuthorityModule: React.FC<{
   // Brand keyword rule form (Superadmin only)
   const [kwPattern, setKwPattern] = useState('');
   const [kwMatchType, setKwMatchType] = useState<'contains' | 'exact' | 'regex'>('contains');
-  const [kwCategory, setKwCategory] = useState<BrandKeywordCategory>('official_brand');
-  const [kwGroup, setKwGroup] = useState('Official Brand');
+  const [kwCategory, setKwCategory] = useState<BrandKeywordCategory>('official_exact_brand');
+  const [kwGroup, setKwGroup] = useState('Official Exact Brand');
   const [kwFilterCategory, setKwFilterCategory] = useState<'all' | BrandKeywordCategory>('all');
   const [kwMsg, setKwMsg] = useState('');
+
+  // Manual Autocomplete Observation Register form (Superadmin + Admin)
+  const [acPrefix, setAcPrefix] = useState('unikorn360');
+  const [acSuggestion, setAcSuggestion] = useState('');
+  const [acPosition, setAcPosition] = useState<number>(1);
+  const [acCountry, setAcCountry] = useState('India');
+  const [acLanguage, setAcLanguage] = useState('en-IN');
+  const [acDevice, setAcDevice] = useState<AutocompleteDevice>('desktop');
+  const [acCondition, setAcCondition] = useState<AutocompletePersonalizationCondition>('incognito_signed_out');
+  const [acDate, setAcDate] = useState(new Date().toISOString().slice(0, 10));
+  const [acScreenshotRef, setAcScreenshotRef] = useState('');
+  const [acCategory, setAcCategory] = useState<AutocompleteObservationCategory>('official_brand');
+  const [acNotes, setAcNotes] = useState('');
+  const [acFilterMode, setAcFilterMode] = useState<'all' | 'spelling_confusion_report'>('all');
+  const [acMsg, setAcMsg] = useState('');
+  const [exportingAcCsv, setExportingAcCsv] = useState(false);
 
   // Verified social profile registry drafts (Superadmin only)
   const [socialDrafts, setSocialDrafts] = useState<Record<string, string>>({});
@@ -252,6 +291,55 @@ export const BrandAuthorityModule: React.FC<{
     }
   };
 
+  const handleAddAutocompleteObservation = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAcMsg('');
+    try {
+      const res = await searchIntelligenceService.addAutocompleteObservation({
+        prefix: acPrefix,
+        displayedSuggestion: acSuggestion,
+        position: acPosition,
+        country: acCountry,
+        language: acLanguage,
+        device: acDevice,
+        personalizationCondition: acCondition,
+        observedDate: acDate,
+        screenshotReference: acScreenshotRef || undefined,
+        observationCategory: acCategory,
+        notes: acNotes
+      });
+      setData((prev: any) => (prev ? { ...prev, autocompleteObservations: res.observations } : prev));
+      setAcSuggestion('');
+      setAcScreenshotRef('');
+      setAcNotes('');
+      setAcMsg('Manual point-in-time Autocomplete observation recorded.');
+    } catch (err: any) {
+      setAcMsg(err?.message || 'Failed to record Autocomplete observation.');
+    }
+  };
+
+  const handleDeleteAutocompleteObservation = async (id: string) => {
+    setAcMsg('');
+    try {
+      const res = await searchIntelligenceService.deleteAutocompleteObservation(id);
+      setData((prev: any) => (prev ? { ...prev, autocompleteObservations: res.observations } : prev));
+    } catch (err: any) {
+      setAcMsg(err?.message || 'Failed to delete Autocomplete observation.');
+    }
+  };
+
+  const handleExportAutocompleteCsv = async () => {
+    setExportingAcCsv(true);
+    setAcMsg('');
+    try {
+      await searchIntelligenceService.downloadCsvReport('autocomplete-observations', range);
+    } catch (err: any) {
+      setAcMsg(err?.message || 'Autocomplete CSV export failed.');
+    } finally {
+      setExportingAcCsv(false);
+    }
+  };
+
   const handleToggleIpChecklist = async (itemId: string) => {
     const currentIds: string[] = data?.ipChecklistIds || [];
     const nextIds = currentIds.includes(itemId)
@@ -280,7 +368,9 @@ export const BrandAuthorityModule: React.FC<{
   const filteredKeywords =
     kwFilterCategory === 'all'
       ? allKeywords
-      : allKeywords.filter((k: any) => (k.category || 'official_brand') === kwFilterCategory);
+      : allKeywords.filter(
+          (k: any) => normalizeBrandKeywordCategory(k.category || 'official_exact_brand') === kwFilterCategory
+        );
 
   const allMentions = data.mentions || [];
   const filteredMentions = allMentions.filter((m: any) => {
@@ -289,10 +379,20 @@ export const BrandAuthorityModule: React.FC<{
     return true;
   });
 
+  const allAutocomplete = data.autocompleteObservations || [];
+  const spellingConfusionAutocomplete = allAutocomplete.filter(
+    (o: any) => o.observationCategory === 'spelling_confusion' || o.observationCategory === 'historical_confusion'
+  );
+  const displayedAutocomplete =
+    acFilterMode === 'spelling_confusion_report' ? spellingConfusionAutocomplete : allAutocomplete;
+  const suggestedPrefixes: string[] =
+    data.suggestedAutocompletePrefixes || [...SUGGESTED_AUTOCOMPLETE_TEST_PREFIXES];
+
   const completedIpIds: string[] = data.ipChecklistIds || [];
 
   const subTabs: Array<{ id: BrandSubTab; label: string; badge?: string }> = [
-    { id: 'keywords', label: 'Brand Keywords & Search', badge: `${allKeywords.length}` },
+    { id: 'keywords', label: 'Brand Queries & Taxonomy', badge: `${allKeywords.length}` },
+    { id: 'autocomplete', label: 'Autocomplete Register', badge: `${allAutocomplete.length}` },
     { id: 'entity', label: 'Entity & SERP Ownership', badge: `${verifiedSocialCount}/${socialSlots.length}` },
     { id: 'evidence', label: 'Evidence Register (A–E)', badge: `${allMentions.length}` },
     {
@@ -302,45 +402,59 @@ export const BrandAuthorityModule: React.FC<{
     }
   ];
 
+  const unconfigured = data.provenance.state === 'unconfigured';
+
   return (
     <div className="space-y-6">
       <ProvenanceBar provenance={data.provenance} />
 
-      {/* Top KPI Strip — Strictly Separating Own-Site Telemetry vs Isolated Monitoring vs Evidence */}
+      {/* Top KPI Strip — Strictly Separating Exact Brand, Approved Variations, Isolated Confusion & Manual Logs */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         <MetricCard
-          label="Branded Clicks (Cat A/B/D/E)"
-          value={data.provenance.state === 'unconfigured' ? '—' : formatNumber(data.summary.brandedClicks)}
-          sublabel={`Branded queries: ${data.summary.brandedQueryCount}`}
-          source="Own-Site GSC + Bing Telemetry"
-          state={data.provenance.state}
-          accent="amber"
-        />
-        <MetricCard
-          label="Branded Impressions"
-          value={data.provenance.state === 'unconfigured' ? '—' : formatNumber(data.summary.brandedImpressions)}
-          sublabel={`Branded CTR: ${formatPercent(data.summary.brandedCtr)}`}
-          source="Own-Site GSC + Bing Telemetry"
-          state={data.provenance.state}
-          accent="amber"
-        />
-        <MetricCard
-          label="Confusion Monitoring Queries"
-          value={
-            data.provenance.state === 'unconfigured'
-              ? '—'
-              : formatNumber(data.summary.confusionMonitoringQueryCount ?? 0)
+          label="Exact Official Brand (UNIKORN360)"
+          value={unconfigured ? '—' : formatNumber(data.summary.exactBrandClicks ?? 0)}
+          sublabel={
+            unconfigured
+              ? 'Connect GSC or Bing to stream own-site clicks'
+              : `Impr: ${formatNumber(data.summary.exactBrandImpressions ?? 0)} · Queries: ${data.summary.exactBrandQueryCount ?? 0}`
           }
-          sublabel="Cat C — Excluded from branded totals"
+          source="Own-Site GSC + Bing Telemetry"
+          state={data.provenance.state}
+          accent="amber"
+        />
+        <MetricCard
+          label="All Official Branded (incl. Variations)"
+          value={unconfigured ? '—' : formatNumber(data.summary.brandedClicks ?? 0)}
+          sublabel={
+            unconfigured
+              ? 'Includes UNIKORN 360 & business-identity queries'
+              : `CTR: ${formatPercent(data.summary.brandedCtr)} · Avg Pos: ${
+                  typeof data.summary.brandedAvgPosition === 'number'
+                    ? data.summary.brandedAvgPosition.toFixed(1)
+                    : '—'
+                } · Var Clicks: ${formatNumber(data.summary.approvedVariationClicks ?? 0)}`
+          }
+          source="Own-Site GSC + Bing Telemetry"
+          state={data.provenance.state}
+          accent="amber"
+        />
+        <MetricCard
+          label="Spelling & Historical Confusion"
+          value={unconfigured ? '—' : formatNumber(data.summary.confusionMonitoringClicks ?? 0)}
+          sublabel={
+            unconfigured
+              ? 'Unicorn360 / UnicornNexus360 — Isolated'
+              : `Spelling: ${data.summary.possibleSpellingConfusionQueryCount ?? 0} · Historical: ${data.summary.historicalConfusionQueryCount ?? 0} (Excluded from totals)`
+          }
           source="Isolated Confusion Classifier"
           state={data.provenance.state}
           accent="cyan"
         />
         <MetricCard
-          label="Evidence Register Records"
-          value={formatNumber(allMentions.length)}
-          sublabel={`${verifiedSocialCount}/${socialSlots.length} official profiles verified`}
-          source="Manual Brand Defence Log"
+          label="Manual Registers & Profiles"
+          value={`${formatNumber(allAutocomplete.length)} / ${formatNumber(allMentions.length)}`}
+          sublabel={`Autocomplete logs / Evidence · ${verifiedSocialCount}/${socialSlots.length} profiles`}
+          source="Manual Admin Logs (Point-in-Time)"
           state="live"
           accent="emerald"
         />
@@ -379,25 +493,25 @@ export const BrandAuthorityModule: React.FC<{
       </div>
 
       {/* ================================================================= */}
-      {/* TAB 1: 5-CATEGORY BRAND KEYWORD ENGINE & SEARCH TELEMETRY         */}
+      {/* TAB 1: BRAND QUERY CLASSIFICATION & SEARCH TELEMETRY              */}
       {/* ================================================================= */}
       {activeTab === 'keywords' && (
         <div className="space-y-6">
           <NoticeBanner
             tone="info"
-            title="Strict Provenance Separation: Own-Site Search Telemetry vs. External Observations"
-            message="Search Console and Bing Webmaster metrics below measure impressions and clicks on www.unikorn360.com only. Category C (Confusion Monitoring) terms are tracked separately so third-party or lookalike queries never inflate UNIKORN360 branded totals."
+            title="Strict Provenance & Search Console Boundaries"
+            message="Search Console and Bing Webmaster metrics below reflect own-site impressions and clicks on www.unikorn360.com only (subject to Google Search Console privacy filtering for rare queries). Search Console does NOT provide Google Autocomplete suggestions. Spelling-confusion queries (Unicorn360, Unicorn 360, Unicorn-360) and historical-name queries (UnicornNexus360) are strictly excluded from official branded totals."
           />
 
-          {/* 5-Category Taxonomy Breakdown */}
+          {/* 7-Category Brand Taxonomy Breakdown */}
           <DataTable
-            title="5-Category Brand Keyword Taxonomy Performance"
+            title="Brand Search Query Taxonomy Breakdown (Official Brand vs. Isolated Confusion)"
             rows={data.categoryBreakdown || []}
-            pageSize={6}
+            pageSize={8}
             columns={[
               {
                 key: 'label',
-                label: 'Taxonomy Category',
+                label: 'Classification Category',
                 render: (r: any) => <span className="font-semibold text-white">{r.label}</span>
               },
               {
@@ -406,21 +520,21 @@ export const BrandAuthorityModule: React.FC<{
                 render: (r: any) =>
                   r.includedInBrandedTotals ? (
                     <span className="font-mono text-[10px] text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 rounded">
-                      Included in Branded Totals
+                      Official Branded Totals
                     </span>
                   ) : (
                     <span className="font-mono text-[10px] text-amber-300 bg-amber-500/10 border border-amber-500/25 px-2 py-0.5 rounded">
-                      Monitoring Only (Isolated)
+                      Monitoring Only (Excluded)
                     </span>
                   )
               },
               {
                 key: 'qCount',
-                label: 'Matched Queries',
+                label: 'Queries',
                 align: 'right',
                 render: (r: any) => (
                   <span className="font-mono tabular-nums">
-                    {data.provenance.state === 'unconfigured' ? '—' : formatNumber(r.queryCount)}
+                    {unconfigured ? '—' : formatNumber(r.queryCount)}
                   </span>
                 )
               },
@@ -430,7 +544,7 @@ export const BrandAuthorityModule: React.FC<{
                 align: 'right',
                 render: (r: any) => (
                   <span className="font-mono tabular-nums">
-                    {data.provenance.state === 'unconfigured' ? '—' : formatNumber(r.clicks)}
+                    {unconfigured ? '—' : formatNumber(r.clicks)}
                   </span>
                 )
               },
@@ -440,7 +554,7 @@ export const BrandAuthorityModule: React.FC<{
                 align: 'right',
                 render: (r: any) => (
                   <span className="font-mono tabular-nums">
-                    {data.provenance.state === 'unconfigured' ? '—' : formatNumber(r.impressions)}
+                    {unconfigured ? '—' : formatNumber(r.impressions)}
                   </span>
                 )
               },
@@ -450,24 +564,107 @@ export const BrandAuthorityModule: React.FC<{
                 align: 'right',
                 render: (r: any) => (
                   <span className="font-mono tabular-nums">
-                    {data.provenance.state === 'unconfigured' ? '—' : formatPercent(r.ctr)}
+                    {unconfigured ? '—' : formatPercent(r.ctr)}
+                  </span>
+                )
+              },
+              {
+                key: 'avgPos',
+                label: 'Avg Pos',
+                align: 'right',
+                render: (r: any) => (
+                  <span className="font-mono tabular-nums">
+                    {unconfigured || typeof r.avgPosition !== 'number' ? '—' : r.avgPosition.toFixed(1)}
                   </span>
                 )
               }
             ]}
           />
 
-          {/* Isolated Confusion Monitoring Queries (Cat C) */}
+          {/* Official Branded Queries Table */}
           <DataTable
-            title="Category C — Isolated Name-Confusion Search Queries (Own-Site Impressions Only)"
-            rows={data.confusionMonitoringQueries || []}
-            pageSize={6}
-            emptyMessage="No name-confusion queries observed in connected Google Search Console or Bing Webmaster data for this reporting window."
+            title="Official Branded Search Queries (UNIKORN360, Approved Variations & Business Identity)"
+            rows={data.brandedQueries || []}
+            pageSize={8}
+            emptyMessage="No official branded search queries loaded yet. Connect Google Search Console or Bing Webmaster API in Integrations & Settings to stream live own-site search telemetry."
             columns={[
               {
                 key: 'query',
-                label: 'Query',
+                label: 'Raw Search Query',
+                render: (r: any) => <span className="font-mono text-white">{r.query}</span>
+              },
+              {
+                key: 'cat',
+                label: 'Classification',
+                render: (r: any) => (
+                  <span className="font-mono text-[10px] text-cyan-300 bg-cyan-500/10 border border-cyan-500/25 px-2 py-0.5 rounded">
+                    {r.classificationLabel || r.brandGroup || 'Official Brand'}
+                  </span>
+                )
+              },
+              {
+                key: 'clicks',
+                label: 'Clicks',
+                align: 'right',
+                render: (r: any) => <span className="font-mono tabular-nums">{formatNumber(r.clicks)}</span>
+              },
+              {
+                key: 'impressions',
+                label: 'Impressions',
+                align: 'right',
+                render: (r: any) => <span className="font-mono tabular-nums">{formatNumber(r.impressions)}</span>
+              },
+              {
+                key: 'ctr',
+                label: 'CTR',
+                align: 'right',
+                render: (r: any) => <span className="font-mono tabular-nums">{formatPercent(r.ctr)}</span>
+              },
+              {
+                key: 'pos',
+                label: 'Avg Pos',
+                align: 'right',
+                render: (r: any) => (
+                  <span className="font-mono tabular-nums">
+                    {typeof r.position === 'number' ? r.position.toFixed(1) : '—'}
+                  </span>
+                )
+              },
+              {
+                key: 'src',
+                label: 'Source',
+                render: (r: any) => <span className="text-[11px] text-slate-400">{r.source || 'GSC / Bing'}</span>
+              }
+            ]}
+          />
+
+          {/* Isolated Spelling & Historical Confusion Queries */}
+          <DataTable
+            title="Isolated Spelling & Historical Confusion Queries (Excluded from Official Branded Totals)"
+            rows={data.confusionMonitoringQueries || []}
+            pageSize={6}
+            emptyMessage="No spelling-confusion (Unicorn360 / Unicorn 360 / Unicorn-360) or historical-name (UnicornNexus360) queries observed in connected GSC/Bing data for this window."
+            columns={[
+              {
+                key: 'query',
+                label: 'Raw Search Query',
                 render: (r: any) => <span className="font-mono text-amber-300">{r.query}</span>
+              },
+              {
+                key: 'type',
+                label: 'Confusion Category',
+                render: (r: any) => (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-mono text-[10px] text-amber-200 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded">
+                      {r.isHistoricalConfusion ? 'Historical Name Investigation' : 'Possible Spelling Confusion'}
+                    </span>
+                    {r.requiresInvestigation && (
+                      <span className="font-mono text-[10px] text-rose-300 bg-rose-500/10 border border-rose-500/25 px-1.5 py-0.5 rounded">
+                        Review
+                      </span>
+                    )}
+                  </div>
+                )
               },
               {
                 key: 'rule',
@@ -497,13 +694,103 @@ export const BrandAuthorityModule: React.FC<{
             ]}
           />
 
+          {/* Landing-Page Distribution & Period-over-Period Comparison (Connected GSC Only) */}
+          <div className="space-y-3">
+            {data.historicalComparison && (
+              <div className="bg-[#0B162C] border border-slate-800/90 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div>
+                  <div className="font-bold text-white">GSC Period-over-Period Comparison</div>
+                  <div className="text-[11px] text-slate-400">
+                    Current ({data.historicalComparison.currentPeriod.startDate} → {data.historicalComparison.currentPeriod.endDate}) vs. Previous ({data.historicalComparison.previousPeriod.startDate} → {data.historicalComparison.previousPeriod.endDate})
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-4 font-mono tabular-nums">
+                  <div>
+                    <span className="text-slate-400">Clicks: </span>
+                    <span className="text-white font-semibold">{formatNumber(data.historicalComparison.currentClicks)}</span>
+                    {typeof data.historicalComparison.clicksDeltaPct === 'number' && (
+                      <span className={`ml-1.5 ${data.historicalComparison.clicksDeltaPct >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                        ({data.historicalComparison.clicksDeltaPct >= 0 ? '+' : ''}
+                        {data.historicalComparison.clicksDeltaPct.toFixed(1)}%)
+                      </span>
+                    )}
+                  </div>
+                  <div>
+                    <span className="text-slate-400">Impressions: </span>
+                    <span className="text-white font-semibold">{formatNumber(data.historicalComparison.currentImpressions)}</span>
+                    {typeof data.historicalComparison.impressionsDeltaPct === 'number' && (
+                      <span className={`ml-1.5 ${data.historicalComparison.impressionsDeltaPct >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                        ({data.historicalComparison.impressionsDeltaPct >= 0 ? '+' : ''}
+                        {data.historicalComparison.impressionsDeltaPct.toFixed(1)}%)
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+            <DataTable
+              title="Search Console Landing-Page Distribution (Own-Site Pages)"
+              rows={data.landingPageDistribution || []}
+              pageSize={6}
+              emptyMessage="No Search Console landing-page data loaded for this window. Connect Google Search Console to view page-level impressions, clicks, CTR, and period deltas."
+              columns={[
+                {
+                  key: 'page',
+                  label: 'Landing Page URL',
+                  render: (r: any) => <span className="font-mono text-cyan-300 text-[11px]">{r.page}</span>
+                },
+                {
+                  key: 'clicks',
+                  label: 'Clicks',
+                  align: 'right',
+                  render: (r: any) => <span className="font-mono tabular-nums">{formatNumber(r.clicks)}</span>
+                },
+                {
+                  key: 'delta',
+                  label: 'Prev Delta',
+                  align: 'right',
+                  render: (r: any) =>
+                    typeof r.clicksDelta === 'number' ? (
+                      <span className={`font-mono tabular-nums ${r.clicksDelta >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                        {r.clicksDelta >= 0 ? `+${r.clicksDelta}` : r.clicksDelta}
+                      </span>
+                    ) : (
+                      <span className="font-mono text-slate-500">—</span>
+                    )
+                },
+                {
+                  key: 'impressions',
+                  label: 'Impressions',
+                  align: 'right',
+                  render: (r: any) => <span className="font-mono tabular-nums">{formatNumber(r.impressions)}</span>
+                },
+                {
+                  key: 'ctr',
+                  label: 'CTR',
+                  align: 'right',
+                  render: (r: any) => <span className="font-mono tabular-nums">{formatPercent(r.ctr)}</span>
+                },
+                {
+                  key: 'pos',
+                  label: 'Avg Pos',
+                  align: 'right',
+                  render: (r: any) => (
+                    <span className="font-mono tabular-nums">
+                      {typeof r.position === 'number' ? r.position.toFixed(1) : '—'}
+                    </span>
+                  )
+                }
+              ]}
+            />
+          </div>
+
           {/* Configurable Brand Classification Rules */}
           <div className="bg-[#0B162C] border border-slate-800/90 rounded-xl p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="text-sm font-bold text-white">5-Category Brand Classification Rules</h3>
+                <h3 className="text-sm font-bold text-white">Brand Search Query Classification Rules</h3>
                 <p className="text-[11px] text-slate-400">
-                  Category C (Confusion Monitoring) rules are automatically flagged as Monitoring Only so they never contaminate official branded KPIs.
+                  Spelling-confusion and historical-confusion rules are automatically marked Monitoring Only so they never contaminate official UNIKORN360 branded totals.
                 </p>
               </div>
               {!canManageSettings && (
@@ -528,11 +815,11 @@ export const BrandAuthorityModule: React.FC<{
                   onChange={(e) => {
                     const nextCat = e.target.value as BrandKeywordCategory;
                     setKwCategory(nextCat);
-                    setKwGroup(BRAND_KEYWORD_CATEGORY_LABELS[nextCat].split(' — ')[1] || 'Custom Brand');
+                    setKwGroup(BRAND_KEYWORD_CATEGORY_LABELS[nextCat] || 'Custom Brand');
                   }}
                   className="px-3 py-2 bg-[#071122] border border-slate-700 rounded-lg text-xs text-white"
                 >
-                  {(Object.keys(BRAND_KEYWORD_CATEGORY_LABELS) as BrandKeywordCategory[]).map((cat) => (
+                  {CANONICAL_BRAND_KEYWORD_CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
                       {BRAND_KEYWORD_CATEGORY_LABELS[cat]}
                     </option>
@@ -564,7 +851,7 @@ export const BrandAuthorityModule: React.FC<{
             )}
             {kwMsg && <p className="text-xs text-cyan-300">{kwMsg}</p>}
 
-            {/* Filter pills -> crisp flat segmented filter buttons */}
+            {/* Crisp flat segmented filter buttons */}
             <div className="flex flex-wrap gap-1.5">
               <button
                 type="button"
@@ -577,8 +864,10 @@ export const BrandAuthorityModule: React.FC<{
               >
                 All Categories ({allKeywords.length})
               </button>
-              {(Object.keys(BRAND_KEYWORD_CATEGORY_LABELS) as BrandKeywordCategory[]).map((cat) => {
-                const count = allKeywords.filter((k: any) => (k.category || 'official_brand') === cat).length;
+              {CANONICAL_BRAND_KEYWORD_CATEGORIES.map((cat) => {
+                const count = allKeywords.filter(
+                  (k: any) => normalizeBrandKeywordCategory(k.category || 'official_exact_brand') === cat
+                ).length;
                 return (
                   <button
                     key={cat}
@@ -590,7 +879,7 @@ export const BrandAuthorityModule: React.FC<{
                         : 'bg-[#071122] border-slate-800 text-slate-400 hover:text-slate-200'
                     }`}
                   >
-                    {BRAND_KEYWORD_CATEGORY_LABELS[cat].split(' — ')[0]} ({count})
+                    {BRAND_KEYWORD_CATEGORY_LABELS[cat]} ({count})
                   </button>
                 );
               })}
@@ -609,8 +898,8 @@ export const BrandAuthorityModule: React.FC<{
                   key: 'cat',
                   label: 'Category',
                   render: (r: any) => {
-                    const cat: BrandKeywordCategory = r.category || 'official_brand';
-                    const isolated = cat === 'confusion_monitoring' || r.includeInBrandedTotals === false;
+                    const cat = normalizeBrandKeywordCategory(r.category || 'official_exact_brand');
+                    const isolated = isConfusionBrandCategory(cat) || r.includeInBrandedTotals === false;
                     return (
                       <span
                         className={`font-mono text-[10px] px-2 py-0.5 rounded border ${
@@ -619,7 +908,7 @@ export const BrandAuthorityModule: React.FC<{
                             : 'text-cyan-300 bg-cyan-500/10 border-cyan-500/25'
                         }`}
                       >
-                        {BRAND_KEYWORD_CATEGORY_LABELS[cat].split(' — ')[0]} · {r.groupName}
+                        {BRAND_KEYWORD_CATEGORY_LABELS[cat]}
                       </span>
                     );
                   }
@@ -653,6 +942,345 @@ export const BrandAuthorityModule: React.FC<{
                       }
                     ]
                   : [])
+              ]}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* ================================================================= */}
+      {/* TAB 2: MANUAL AUTOCOMPLETE OBSERVATION REGISTER                   */}
+      {/* ================================================================= */}
+      {activeTab === 'autocomplete' && (
+        <div className="space-y-6">
+          <NoticeBanner
+            tone="warning"
+            title="Manual Point-in-Time Observation Register (Not Automated Scraping or Population Telemetry)"
+            message="Google Search Console does not expose Google Autocomplete predictions, and UNIKORN360 does not run automated Google Autocomplete scrapers. Every entry below is a manually recorded, point-in-time browser observation logged by an authorized administrator under documented country, language, device, and personalization conditions."
+          />
+
+          {/* Summary KPI row for Manual Autocomplete Register */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <MetricCard
+              label="Total Manual Observations"
+              value={formatNumber(allAutocomplete.length)}
+              sublabel="Point-in-time admin logs"
+              source="Manual Observation Register"
+              state="live"
+              accent="cyan"
+            />
+            <MetricCard
+              label="Official UNIKORN360 Suggestions"
+              value={formatNumber(
+                allAutocomplete.filter((o: any) => o.observationCategory === 'official_brand').length
+              )}
+              sublabel="Observed official K-spelling predictions"
+              source="Manual Observation Register"
+              state="live"
+              accent="emerald"
+            />
+            <MetricCard
+              label="Spelling-Confusion Suggestions"
+              value={formatNumber(
+                allAutocomplete.filter((o: any) => o.observationCategory === 'spelling_confusion').length
+              )}
+              sublabel="Unicorn360 / Unicorn 360 / Unicorn-360"
+              source="Manual Observation Register"
+              state="live"
+              accent="amber"
+            />
+            <MetricCard
+              label="Historical-Name Suggestions"
+              value={formatNumber(
+                allAutocomplete.filter((o: any) => o.observationCategory === 'historical_confusion').length
+              )}
+              sublabel="UnicornNexus360 investigation track"
+              source="Manual Observation Register"
+              state="live"
+              accent="amber"
+            />
+          </div>
+
+          <div className="bg-[#0B162C] border border-slate-800/90 rounded-xl p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                  <Search className="w-4 h-4 text-cyan-400" />
+                  Log Manual Google Autocomplete Observation
+                </h3>
+                <p className="text-[11px] text-slate-400 mt-0.5">
+                  Test using a signed-out incognito window for India (`en-IN`) and international baselines. Select a standardized test prefix below or enter a custom prefix.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={exportingAcCsv}
+                onClick={handleExportAutocompleteCsv}
+                className="px-3.5 py-2 bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-200 text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <Download className="w-3.5 h-3.5" />
+                {exportingAcCsv ? 'Exporting CSV...' : 'Export Autocomplete CSV'}
+              </button>
+            </div>
+
+            {/* Standardized Test Prefix Quick-Select */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] text-slate-400 mr-1">Standard Test Prefixes:</span>
+              {suggestedPrefixes.map((pref) => (
+                <button
+                  key={pref}
+                  type="button"
+                  onClick={() => setAcPrefix(pref)}
+                  className={`px-2 py-1 rounded text-[11px] font-mono border cursor-pointer transition-colors ${
+                    acPrefix === pref
+                      ? 'bg-cyan-500/15 border-cyan-500/50 text-cyan-200'
+                      : 'bg-[#071122] border-slate-800 text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  {pref}
+                </button>
+              ))}
+            </div>
+
+            <form onSubmit={handleAddAutocompleteObservation} className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <input
+                type="text"
+                required
+                value={acPrefix}
+                onChange={(e) => setAcPrefix(e.target.value)}
+                placeholder="Query prefix tested (e.g. unikorn360)"
+                aria-label="Query prefix tested"
+                className="px-3 py-2 bg-[#071122] border border-slate-700 rounded-lg text-xs text-white font-mono"
+              />
+              <input
+                type="text"
+                required
+                value={acSuggestion}
+                onChange={(e) => setAcSuggestion(e.target.value)}
+                placeholder="Exact displayed suggestion text"
+                aria-label="Displayed suggestion"
+                className="px-3 py-2 bg-[#071122] border border-slate-700 rounded-lg text-xs text-white"
+              />
+              <div className="grid grid-cols-2 gap-2">
+                <select
+                  value={acPosition}
+                  onChange={(e) => setAcPosition(Number(e.target.value))}
+                  aria-label="Suggestion position"
+                  className="px-3 py-2 bg-[#071122] border border-slate-700 rounded-lg text-xs text-white"
+                >
+                  {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((pos) => (
+                    <option key={pos} value={pos}>
+                      Position #{pos}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={acCategory}
+                  onChange={(e) => setAcCategory(e.target.value as AutocompleteObservationCategory)}
+                  aria-label="Observation category"
+                  className="px-3 py-2 bg-[#071122] border border-slate-700 rounded-lg text-xs text-white"
+                >
+                  {(Object.keys(AUTOCOMPLETE_CATEGORY_LABELS) as AutocompleteObservationCategory[]).map((cat) => (
+                    <option key={cat} value={cat}>
+                      {AUTOCOMPLETE_CATEGORY_LABELS[cat]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <input
+                type="text"
+                required
+                value={acCountry}
+                onChange={(e) => setAcCountry(e.target.value)}
+                placeholder="Country (e.g. India, United States)"
+                aria-label="Country"
+                className="px-3 py-2 bg-[#071122] border border-slate-700 rounded-lg text-xs text-white"
+              />
+              <input
+                type="text"
+                required
+                value={acLanguage}
+                onChange={(e) => setAcLanguage(e.target.value)}
+                placeholder="Language (e.g. en-IN, en-US)"
+                aria-label="Language"
+                className="px-3 py-2 bg-[#071122] border border-slate-700 rounded-lg text-xs text-white font-mono"
+              />
+              <div className="grid grid-cols-2 gap-2">
+                <select
+                  value={acDevice}
+                  onChange={(e) => setAcDevice(e.target.value as AutocompleteDevice)}
+                  aria-label="Device"
+                  className="px-3 py-2 bg-[#071122] border border-slate-700 rounded-lg text-xs text-white"
+                >
+                  <option value="desktop">Desktop</option>
+                  <option value="mobile">Mobile</option>
+                  <option value="tablet">Tablet</option>
+                </select>
+                <input
+                  type="date"
+                  required
+                  value={acDate}
+                  onChange={(e) => setAcDate(e.target.value)}
+                  aria-label="Observation date"
+                  className="px-3 py-2 bg-[#071122] border border-slate-700 rounded-lg text-xs text-white"
+                />
+              </div>
+
+              <select
+                value={acCondition}
+                onChange={(e) => setAcCondition(e.target.value as AutocompletePersonalizationCondition)}
+                aria-label="Browser personalization condition"
+                className="px-3 py-2 bg-[#071122] border border-slate-700 rounded-lg text-xs text-white"
+              >
+                {(Object.keys(AUTOCOMPLETE_CONDITION_LABELS) as AutocompletePersonalizationCondition[]).map((cond) => (
+                  <option key={cond} value={cond}>
+                    {AUTOCOMPLETE_CONDITION_LABELS[cond]}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="text"
+                value={acScreenshotRef}
+                onChange={(e) => setAcScreenshotRef(e.target.value)}
+                placeholder="Screenshot / Evidence File Ref (optional)"
+                aria-label="Screenshot or evidence reference"
+                className="px-3 py-2 bg-[#071122] border border-slate-700 rounded-lg text-xs text-white font-mono"
+              />
+              <button
+                type="submit"
+                className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-[#06162D] text-xs font-bold rounded-lg cursor-pointer"
+              >
+                Record Manual Observation
+              </button>
+
+              <input
+                type="text"
+                value={acNotes}
+                onChange={(e) => setAcNotes(e.target.value)}
+                placeholder="Objective observation notes (e.g. observed in Chrome Incognito, Bengaluru IP, no prior session)..."
+                aria-label="Observation notes"
+                className="sm:col-span-3 px-3 py-2 bg-[#071122] border border-slate-700 rounded-lg text-xs text-white"
+              />
+            </form>
+            {acMsg && <p className="text-xs text-emerald-300">{acMsg}</p>}
+
+            {/* Dedicated View Toggle: All Observations vs Spelling-Confusion Observations Report */}
+            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800/80">
+              <button
+                type="button"
+                onClick={() => setAcFilterMode('all')}
+                className={`px-3 py-1.5 rounded text-xs font-semibold border cursor-pointer ${
+                  acFilterMode === 'all'
+                    ? 'bg-cyan-500/15 border-cyan-500/40 text-cyan-200'
+                    : 'bg-[#071122] border-slate-800 text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                All Manual Observations ({allAutocomplete.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setAcFilterMode('spelling_confusion_report')}
+                className={`px-3 py-1.5 rounded text-xs font-semibold border cursor-pointer ${
+                  acFilterMode === 'spelling_confusion_report'
+                    ? 'bg-amber-500/15 border-amber-500/40 text-amber-200'
+                    : 'bg-[#071122] border-slate-800 text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                Spelling &amp; Historical Confusion Observations Report ({spellingConfusionAutocomplete.length})
+              </button>
+            </div>
+
+            <DataTable
+              rows={displayedAutocomplete}
+              pageSize={10}
+              emptyMessage={
+                acFilterMode === 'spelling_confusion_report'
+                  ? 'No spelling-confusion or historical-name Autocomplete observations have been logged yet.'
+                  : 'No manual Autocomplete observations logged yet. Record periodic signed-out incognito tests across the standardized UNIKORN360 prefixes above.'
+              }
+              columns={[
+                {
+                  key: 'prefix',
+                  label: 'Prefix → Suggestion',
+                  render: (r: any) => (
+                    <div className="max-w-xs">
+                      <div className="font-mono text-[11px] text-cyan-300">Prefix: {r.prefix}</div>
+                      <div className="font-semibold text-white">
+                        #{r.position} · {r.displayedSuggestion}
+                      </div>
+                      {r.screenshotReference && (
+                        <div className="text-[10px] font-mono text-slate-500 mt-0.5">
+                          Evidence Ref: {r.screenshotReference}
+                        </div>
+                      )}
+                    </div>
+                  )
+                },
+                {
+                  key: 'category',
+                  label: 'Category',
+                  render: (r: any) => {
+                    const cat = (r.observationCategory || 'official_brand') as AutocompleteObservationCategory;
+                    const isConfusion = cat === 'spelling_confusion' || cat === 'historical_confusion';
+                    return (
+                      <span
+                        className={`font-mono text-[10px] px-2 py-0.5 rounded border ${
+                          isConfusion
+                            ? 'text-amber-200 bg-amber-500/15 border-amber-500/35'
+                            : 'text-emerald-300 bg-emerald-500/10 border-emerald-500/25'
+                        }`}
+                      >
+                        {AUTOCOMPLETE_CATEGORY_LABELS[cat]}
+                      </span>
+                    );
+                  }
+                },
+                {
+                  key: 'env',
+                  label: 'Test Environment',
+                  render: (r: any) => (
+                    <div className="text-[11px] text-slate-300">
+                      <div>
+                        {r.country} ({r.language}) · <span className="uppercase font-mono text-[10px]">{r.device}</span>
+                      </div>
+                      <div className="text-[10px] text-slate-400">
+                        {AUTOCOMPLETE_CONDITION_LABELS[r.personalizationCondition as AutocompletePersonalizationCondition] ||
+                          r.personalizationCondition}
+                      </div>
+                    </div>
+                  )
+                },
+                {
+                  key: 'date',
+                  label: 'Observed',
+                  render: (r: any) => (
+                    <div className="font-mono text-[11px] tabular-nums text-slate-300">
+                      <div>{r.observedDate}</div>
+                      {r.recordedBy && <div className="text-[10px] text-slate-500 truncate max-w-[140px]">{r.recordedBy}</div>}
+                    </div>
+                  )
+                },
+                {
+                  key: 'notes',
+                  label: 'Notes',
+                  render: (r: any) => <span className="text-xs text-slate-400">{r.notes || '—'}</span>
+                },
+                {
+                  key: 'del',
+                  label: '',
+                  align: 'right',
+                  render: (r: any) => (
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteAutocompleteObservation(r.id)}
+                      className="text-rose-400 hover:text-rose-300 p-1 cursor-pointer"
+                      title="Delete observation"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )
+                }
               ]}
             />
           </div>

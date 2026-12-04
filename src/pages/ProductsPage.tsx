@@ -8,6 +8,10 @@ import {
 import { SEOHead } from '../components/SEOHead';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { UNIKORN_FOUR_PRODUCTS } from '../data/productsData';
+import {
+  BRAND_IDENTITY_CANONICAL_PATH,
+  OFFICIAL_BRAND_IDENTITY
+} from '../data/brandIdentityData';
 import { getProductDesign } from '../data/mediaAssets';
 
 interface ProductsPageProps {
@@ -21,17 +25,29 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
 }) => {
   const itemListSchema = {
     '@context': 'https://schema.org',
-    '@type': 'ItemList',
-    name: 'UNIKORN360 Software Products',
-    url: 'https://www.unikorn360.com/products',
-    numberOfItems: UNIKORN_FOUR_PRODUCTS.length,
-    itemListElement: UNIKORN_FOUR_PRODUCTS.map((product, index) => ({
-      '@type': 'ListItem',
-      position: index + 1,
-      name: product.name,
-      url: product.canonicalUrl,
-      description: product.shortDescription
-    }))
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        '@id': `${OFFICIAL_BRAND_IDENTITY.canonicalOrigin}/products#webpage`,
+        url: `${OFFICIAL_BRAND_IDENTITY.canonicalOrigin}/products`,
+        name: 'UNIKORN360 Software Products',
+        isPartOf: { '@id': OFFICIAL_BRAND_IDENTITY.schemaIds.website },
+        publisher: { '@id': OFFICIAL_BRAND_IDENTITY.schemaIds.organization }
+      },
+      {
+        '@type': 'ItemList',
+        name: 'UNIKORN360 Software Products',
+        url: `${OFFICIAL_BRAND_IDENTITY.canonicalOrigin}/products`,
+        numberOfItems: UNIKORN_FOUR_PRODUCTS.length,
+        itemListElement: UNIKORN_FOUR_PRODUCTS.map((product, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          name: product.name,
+          url: product.canonicalUrl,
+          description: product.shortDescription
+        }))
+      }
+    ]
   };
 
   return (
@@ -93,14 +109,25 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
               >
                 Creators
               </a>
-              ).
+              ). Verify parent company details on our{' '}
+              <a
+                href={BRAND_IDENTITY_CANONICAL_PATH}
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigate(BRAND_IDENTITY_CANONICAL_PATH);
+                }}
+                className="text-[#214E78] font-semibold hover:underline"
+              >
+                Official Brand Identity
+              </a>{' '}
+              record.
             </div>
 
             {/* Corporate Brand Showcase Banner Card */}
             <div className="mt-6 bg-[#FAF8F2] border border-[#D8DEE5] rounded-xl overflow-hidden shadow-xs p-2">
               <img
-                src="/assets/brand/unikorn360-bi-banner-1200.webp"
-                alt="UNIKORN360 Business Intelligence — Software, Digital Services, Automation"
+                src={OFFICIAL_BRAND_IDENTITY.officialLogo.bannerWebp}
+                alt="UNIKORN360 Official Logo Banner — Business Intelligence, Software, Digital Services, Automation"
                 width={1200}
                 height={400}
                 decoding="async"

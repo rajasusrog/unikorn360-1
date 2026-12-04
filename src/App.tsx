@@ -33,7 +33,7 @@ import { RESOURCE_GUIDES } from './data/resourcesData';
 import { servicesDb } from './lib/supabase';
 import { parseRouteLocation, ParsedRouteLocation } from './lib/router';
 
-import { resolveCanonicalRedirect, HOMEPAGE_SEO_TITLE, HOMEPAGE_SEO_DESCRIPTION } from './lib/seo';
+import { resolveCanonicalRedirect, HOMEPAGE_SEO_TITLE, HOMEPAGE_SEO_DESCRIPTION, HOMEPAGE_JSONLD_SCHEMA } from './lib/seo';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 // Dynamic Services Architecture Reusable Pages
@@ -258,6 +258,7 @@ export default function App({ initialPath, initialSearch }: AppProps = {}) {
             title={HOMEPAGE_SEO_TITLE}
             description={HOMEPAGE_SEO_DESCRIPTION}
             canonicalUrl="https://www.unikorn360.com/"
+            schema={HOMEPAGE_JSONLD_SCHEMA}
           />
 
           {/* Hero & clear value proposition */}

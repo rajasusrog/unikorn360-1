@@ -460,7 +460,7 @@ async function main() {
     assert.ok(!getCanonicalPrerenderPaths().includes('/admin/search-intelligence'));
   });
 
-  await runCheck('Project 12: 5-category brand taxonomy isolates confusion_monitoring queries from official branded totals', () => {
+  await runCheck('Project 13.1: Brand query taxonomy separates exact UNIKORN360, approved variations, business identity, spelling confusion & historical confusion', () => {
     const rules = getDefaultBrandKeywordRules();
     assert.ok(rules.some((r) => r.pattern === 'invoicepro360' && r.category === 'division_product'));
     assert.ok(rules.some((r) => r.pattern === 'deeds360' && r.category === 'division_product'));
@@ -470,23 +470,63 @@ async function main() {
 
     const res = classifyBrandQueries(
       [
-        { query: 'unikorn360', provider: 'google', clicks: 30, impressions: 100, ctr: 0.3, position: 1.1, isBranded: false },
-        { query: 'unicornnexus360', provider: 'google', clicks: 5, impressions: 40, ctr: 0.125, position: 4.5, isBranded: false },
+        { query: 'UNIKORN360', provider: 'google', clicks: 30, impressions: 100, ctr: 0.3, position: 1.1, isBranded: false },
+        { query: 'UNIKORN 360', provider: 'google', clicks: 8, impressions: 40, ctr: 0.2, position: 1.5, isBranded: false },
+        { query: 'UNIKORN360 Business Intelligence', provider: 'google', clicks: 15, impressions: 50, ctr: 0.3, position: 1.0, isBranded: false },
+        { query: 'UNIKORN360 services', provider: 'google', clicks: 6, impressions: 30, ctr: 0.2, position: 1.8, isBranded: false },
         { query: 'invoicepro360 gst billing', provider: 'google', clicks: 12, impressions: 80, ctr: 0.15, position: 2.0, isBranded: false },
+        { query: 'Unicorn360', provider: 'google', clicks: 7, impressions: 60, ctr: 0.116, position: 5.5, isBranded: false },
+        { query: 'Unicorn 360', provider: 'google', clicks: 3, impressions: 35, ctr: 0.085, position: 6.2, isBranded: false },
+        { query: 'Unicorn-360', provider: 'google', clicks: 2, impressions: 20, ctr: 0.1, position: 7.0, isBranded: false },
+        { query: 'UnicornNexus360', provider: 'google', clicks: 5, impressions: 40, ctr: 0.125, position: 4.5, isBranded: false },
         { query: 'custom crm india', provider: 'google', clicks: 4, impressions: 200, ctr: 0.02, position: 12.0, isBranded: false }
       ],
       rules
     );
-    assert.equal(res.summary.brandedClicks, 42);
-    assert.equal(res.summary.confusionMonitoringClicks, 5);
-    assert.equal(res.summary.confusionMonitoringQueryCount, 1);
+
+    // Official branded totals: 30 + 8 + 15 + 6 + 12 = 71 (strictly excluding 7+3+2+5 = 17 confusion clicks)
+    assert.equal(res.summary.exactBrandClicks, 30);
+    assert.equal(res.summary.approvedVariationClicks, 8);
+    assert.equal(res.summary.businessIdentityClicks, 15);
+    assert.equal(res.summary.brandedCommercialClicks, 18); // commercial_intent (6) + division_product (12)
+    assert.equal(res.summary.brandedClicks, 71);
+    assert.equal(res.summary.possibleSpellingConfusionClicks, 12);
+    assert.equal(res.summary.possibleSpellingConfusionQueryCount, 3);
+    assert.equal(res.summary.historicalConfusionClicks, 5);
+    assert.equal(res.summary.historicalConfusionQueryCount, 1);
+    assert.equal(res.summary.confusionMonitoringClicks, 17);
+    assert.equal(res.summary.confusionMonitoringQueryCount, 4);
     assert.equal(res.summary.nonBrandedClicks, 4);
-    const catC = res.categoryBreakdown.find((c) => c.category === 'confusion_monitoring');
-    assert.equal(catC?.includedInBrandedTotals, false);
-    assert.equal(catC?.clicks, 5);
+
+    // Raw original query casing must be preserved while matching case-insensitively
+    const exactRow = res.classified.find((q) => q.query === 'UNIKORN360');
+    assert.equal(exactRow?.matchedBrandCategory, 'official_exact_brand');
+    assert.equal(exactRow?.isBranded, true);
+
+    const spellRow = res.classified.find((q) => q.query === 'Unicorn360');
+    assert.equal(spellRow?.matchedBrandCategory, 'possible_spelling_confusion');
+    assert.equal(spellRow?.isBranded, false);
+    assert.equal(spellRow?.isSpellingConfusion, true);
+    assert.equal(spellRow?.requiresInvestigation, true);
+
+    const histRow = res.classified.find((q) => q.query === 'UnicornNexus360');
+    assert.equal(histRow?.matchedBrandCategory, 'historical_name_confusion');
+    assert.equal(histRow?.isBranded, false);
+    assert.equal(histRow?.isHistoricalConfusion, true);
+
+    const catComm = res.categoryBreakdown.find((c) => c.category === 'commercial_intent');
+    assert.equal(catComm?.clicks, 6);
+    const catProd = res.categoryBreakdown.find((c) => c.category === 'division_product');
+    assert.equal(catProd?.clicks, 12);
+    const catSpell = res.categoryBreakdown.find((c) => c.category === 'possible_spelling_confusion');
+    assert.equal(catSpell?.includedInBrandedTotals, false);
+    assert.equal(catSpell?.clicks, 12);
+    const catHist = res.categoryBreakdown.find((c) => c.category === 'historical_name_confusion');
+    assert.equal(catHist?.includedInBrandedTotals, false);
+    assert.equal(catHist?.clicks, 5);
   });
 
-  await runCheck('Project 12: /brand/official-identity canonical SEO, sitemap inclusion, trailing-slash redirect & zero unverified claims', () => {
+  await runCheck('Project 12/13.1: /brand/official-identity canonical SEO, sitemap inclusion, trailing-slash redirect & zero unverified claims', () => {
     const meta = resolvePublicRouteMeta(BRAND_IDENTITY_CANONICAL_PATH);
     assert.equal(meta.statusCode, 200);
     assert.equal(meta.isIndexable, true);
@@ -591,6 +631,105 @@ async function main() {
     assert.ok(csvText.includes('Classification (A-E)'));
     assert.ok(csvText.includes('"\'=HYPERLINK(""https://evil.example"",""SERP check"")"'));
     assert.ok(csvText.includes('clarified'));
+  });
+
+  await runCheck('Project 13.1: Manual Autocomplete Observation Register enforces RBAC, validation, CRUD & formula-safe CSV export', async () => {
+    __resetSearchIntelligenceRuntimeForTests();
+
+    // Unauthenticated -> 401
+    const unauthRes = await handleSearchIntelligenceRequest(
+      new Request('https://www.unikorn360.com/api/admin/search-intelligence/brand/autocomplete'),
+      TEST_ENV
+    );
+    assert.equal(unauthRes.status, 401);
+
+    // Evaluator -> 403
+    const evalRes = await handleSearchIntelligenceRequest(
+      new Request('https://www.unikorn360.com/api/admin/search-intelligence/brand/autocomplete'),
+      TEST_ENV,
+      { overrideAuth: { user: { id: 'e-1', email: 'eval@unikorn360.com' }, role: 'evaluator' } }
+    );
+    assert.equal(evalRes.status, 403);
+
+    // Invalid position (15) -> 400
+    const badPosRes = await handleSearchIntelligenceRequest(
+      new Request('https://www.unikorn360.com/api/admin/search-intelligence/brand/autocomplete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prefix: 'unikorn360',
+          displayedSuggestion: 'unikorn360 business intelligence',
+          position: 15
+        })
+      }),
+      TEST_ENV,
+      { overrideAuth: { user: { id: 'a-1', email: 'admin@unikorn360.com' }, role: 'admin' } }
+    );
+    assert.equal(badPosRes.status, 400);
+
+    // Valid manual observation (with formula payload in notes to verify CSV neutralization)
+    const createRes = await handleSearchIntelligenceRequest(
+      new Request('https://www.unikorn360.com/api/admin/search-intelligence/brand/autocomplete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prefix: 'unikorn',
+          displayedSuggestion: 'unicorn360',
+          position: 2,
+          country: 'India',
+          language: 'en-IN',
+          device: 'desktop',
+          personalizationCondition: 'incognito_signed_out',
+          observedDate: '2026-12-03',
+          screenshotReference: 'AC-IN-2026-12-03-01.png',
+          observationCategory: 'spelling_confusion',
+          notes: '=SUM(1,2) observed in clean signed-out Chrome Incognito'
+        })
+      }),
+      TEST_ENV,
+      { overrideAuth: { user: { id: 'a-1', email: 'admin@unikorn360.com' }, role: 'admin' } }
+    );
+    assert.equal(createRes.status, 201);
+    const createdJson = (await createRes.json()) as any;
+    assert.equal(createdJson.observation.prefix, 'unikorn');
+    assert.equal(createdJson.observation.observationCategory, 'spelling_confusion');
+    assert.equal(createdJson.observations.length, 1);
+
+    // GET /brand/overview includes manual observations and 8 standardized prefixes
+    const overviewRes = await handleSearchIntelligenceRequest(
+      new Request('https://www.unikorn360.com/api/admin/search-intelligence/brand/overview'),
+      TEST_ENV,
+      { overrideAuth: { user: { id: 'a-1', email: 'admin@unikorn360.com' }, role: 'admin' } }
+    );
+    assert.equal(overviewRes.status, 200);
+    const overviewJson = (await overviewRes.json()) as any;
+    assert.equal(overviewJson.autocompleteObservations.length, 1);
+    assert.ok(overviewJson.suggestedAutocompletePrefixes.includes('unikorn360 India'));
+
+    // CSV export includes explicit provenance & formula neutralization
+    const acCsvRes = await handleSearchIntelligenceRequest(
+      new Request('https://www.unikorn360.com/api/admin/search-intelligence/reports/export?type=autocomplete-observations'),
+      TEST_ENV,
+      { overrideAuth: { user: { id: 'a-1', email: 'admin@unikorn360.com' }, role: 'admin' } }
+    );
+    assert.equal(acCsvRes.status, 200);
+    const acCsv = await acCsvRes.text();
+    assert.ok(acCsv.includes('Manual Admin Observation (Not Population-Wide Google Telemetry)'));
+    assert.ok(acCsv.includes('"\'=SUM(1,2) observed in clean signed-out Chrome Incognito"'));
+
+    // DELETE observation -> 200
+    const delRes = await handleSearchIntelligenceRequest(
+      new Request(
+        `https://www.unikorn360.com/api/admin/search-intelligence/brand/autocomplete?id=${encodeURIComponent(
+          createdJson.observation.id
+        )}`,
+        { method: 'DELETE' }
+      ),
+      TEST_ENV,
+      { overrideAuth: { user: { id: 'a-1', email: 'admin@unikorn360.com' }, role: 'admin' } }
+    );
+    assert.equal(delRes.status, 200);
+    assert.equal(((await delRes.json()) as any).observations.length, 0);
   });
 
   console.log(`\nSummary: ${passed}/${passed} Search & Brand Intelligence QA checks passed.`);

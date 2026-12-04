@@ -34,7 +34,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate }) => {
   const [preparedMessage, setPreparedMessage] = useState<string | null>(null);
 
   const buildWhatsAppMessage = () => {
-    return `Hello Unikorn360,
+    return `Hello UNIKORN360,
 I would like to discuss a project with the advisory team:
 • Name: ${form.fullName.trim()}
 • Phone: ${form.phone.trim()}

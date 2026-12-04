@@ -33,6 +33,10 @@ import {
   AlertThresholdsConfig,
   AiCitationEvidenceRecord,
   AiCrawlerEventRow,
+  AutocompleteDevice,
+  AutocompleteObservationCategory,
+  AutocompleteObservationRecord,
+  AutocompletePersonalizationCondition,
   BacklinkSummaryRow,
   BingCrawlStatsRow,
   BrandEvidenceCategory,
@@ -74,6 +78,7 @@ import {
 } from './searchIntelligenceConnectors';
 import {
   buildSearchIntelligenceCsvReport,
+  CANONICAL_BRAND_KEYWORD_CATEGORIES,
   classifyBrandQueries,
   computeContentOpportunities,
   DEFAULT_ALERT_THRESHOLDS,
@@ -81,7 +86,9 @@ import {
   getCanonicalSitemapInventory,
   getDefaultBrandKeywordRules,
   getVerifiedBrandEntityProfile,
+  isConfusionBrandCategory,
   isSafeBrandRegexPattern,
+  normalizeBrandKeywordCategory,
   ReportExportType,
   runTechnicalSeoSitemapAudit
 } from './searchIntelligenceEngines';
@@ -97,7 +104,8 @@ import { UNIKORN_FOUR_PRODUCTS } from '../data/productsData';
 import { getSeedDivisionsWithCounts } from '../data/seedData';
 import {
   OFFICIAL_SOCIAL_PROFILE_SLOTS,
-  OfficialSocialProfileSlot
+  OfficialSocialProfileSlot,
+  SUGGESTED_AUTOCOMPLETE_TEST_PREFIXES
 } from '../data/brandIdentityData';
 
 export interface SearchIntelligenceEnv extends ReceptionistRuntimeEnv {
@@ -172,6 +180,8 @@ const runtimeState = {
   cache: {} as CachedProviderData,
   brandKeywords: getDefaultBrandKeywordRules(),
   brandMentions: [] as BrandMentionRecord[],
+  autocompleteObservations: [] as AutocompleteObservationRecord[],
+  autocompleteHydrated: false,
   socialProfiles: OFFICIAL_SOCIAL_PROFILE_SLOTS.map((slot) => ({ ...slot })) as OfficialSocialProfileSlot[],
   ipChecklistIds: [] as string[],
   aiCitations: [] as AiCitationEvidenceRecord[],
@@ -187,6 +197,8 @@ export function __resetSearchIntelligenceRuntimeForTests(): void {
   runtimeState.cache = {};
   runtimeState.brandKeywords = getDefaultBrandKeywordRules();
   runtimeState.brandMentions = [];
+  runtimeState.autocompleteObservations = [];
+  runtimeState.autocompleteHydrated = false;
   runtimeState.socialProfiles = OFFICIAL_SOCIAL_PROFILE_SLOTS.map((slot) => ({ ...slot }));
   runtimeState.ipChecklistIds = [];
   runtimeState.aiCitations = [];
@@ -195,6 +207,27 @@ export function __resetSearchIntelligenceRuntimeForTests(): void {
   runtimeState.syncLogs = [];
   runtimeState.thresholds = { ...DEFAULT_ALERT_THRESHOLDS };
   runtimeState.supabaseTablesVerified = null;
+}
+
+async function hydrateAutocompleteObservations(
+  env: SearchIntelligenceEnv,
+  fetchImpl: FetchLike = fetch
+): Promise<AutocompleteObservationRecord[]> {
+  if (runtimeState.autocompleteHydrated) {
+    return runtimeState.autocompleteObservations;
+  }
+  runtimeState.autocompleteHydrated = true;
+  const res = await supabaseRest(
+    env,
+    `admin_dashboard_settings?setting_key=eq.brand_autocomplete_observations&limit=1`,
+    { method: 'GET' },
+    fetchImpl
+  ).catch(() => ({ ok: false, status: 503, data: null }));
+
+  if (res.ok && Array.isArray(res.data) && res.data[0] && Array.isArray(res.data[0].setting_value)) {
+    runtimeState.autocompleteObservations = res.data[0].setting_value as AutocompleteObservationRecord[];
+  }
+  return runtimeState.autocompleteObservations;
 }
 
 const READ_SYNC_ROLES: AdminRole[] = ['superadmin', 'admin'];
@@ -1413,33 +1446,86 @@ export async function handleSearchIntelligenceRequest(
 
     // 4. BRAND AUTHORITY & BRAND DEFENCE INTELLIGENCE
     if (subpath === '/brand/overview' && method === 'GET') {
+      await hydrateAutocompleteObservations(env, fetchImpl);
       const g = runtimeState.cache.google;
       const b = runtimeState.cache.bing;
       const combinedQueries = [...(g?.queries || []), ...(b?.queries || [])];
       const classified = classifyBrandQueries(combinedQueries, runtimeState.brandKeywords);
+
+      // Real landing-page distribution from connected GSC telemetry (never fabricated)
+      const prevPagesMap = new Map<string, SearchPageRow>();
+      for (const p of g?.previousPages || []) {
+        prevPagesMap.set(p.url, p);
+      }
+      const landingPageDistribution = (g?.pages || []).slice(0, 25).map((p) => {
+        const prev = prevPagesMap.get(p.url);
+        return {
+          page: p.url,
+          path: p.path,
+          clicks: p.clicks,
+          impressions: p.impressions,
+          ctr: p.ctr,
+          position: p.position,
+          previousClicks: prev ? prev.clicks : null,
+          clicksDelta: prev ? p.clicks - prev.clicks : null,
+          previousImpressions: prev ? prev.impressions : null
+        };
+      });
+
+      const currentPagesClicks = (g?.pages || []).reduce((sum, p) => sum + p.clicks, 0);
+      const previousPagesClicks = (g?.previousPages || []).reduce((sum, p) => sum + p.clicks, 0);
+      const currentPagesImpressions = (g?.pages || []).reduce((sum, p) => sum + p.impressions, 0);
+      const previousPagesImpressions = (g?.previousPages || []).reduce((sum, p) => sum + p.impressions, 0);
+      const hasPreviousPages = (g?.previousPages || []).length > 0;
+      const historicalComparison = g
+        ? {
+            currentPeriod: range,
+            previousPeriod: getPreviousDateRange(range.startDate, range.endDate),
+            currentClicks: currentPagesClicks,
+            previousClicks: hasPreviousPages ? previousPagesClicks : null,
+            clicksDeltaPct:
+              hasPreviousPages && previousPagesClicks > 0
+                ? ((currentPagesClicks - previousPagesClicks) / previousPagesClicks) * 100
+                : null,
+            currentImpressions: currentPagesImpressions,
+            previousImpressions: hasPreviousPages ? previousPagesImpressions : null,
+            impressionsDeltaPct:
+              hasPreviousPages && previousPagesImpressions > 0
+                ? ((currentPagesImpressions - previousPagesImpressions) / previousPagesImpressions) * 100
+                : null,
+            note: 'Derived exclusively from connected Google Search Console page-level reporting windows. Search Console does not return Google Autocomplete data and may omit low-volume queries for user privacy.'
+          }
+        : null;
+
       return jsonApiResponse(
         {
           provenance: {
-            source: 'UNIKORN360 Brand Defence Engine (Own-Site GSC/Bing Telemetry + Manual Evidence Register)',
+            source: 'UNIKORN360 Brand Defence Engine (Own-Site GSC/Bing Telemetry + Manual Evidence & Autocomplete Registers)',
             provider: 'internal_engine',
             state: g || b ? 'cached' : 'unconfigured',
             reportingPeriod: range,
             lastSyncedAt: g?.syncedAt || b?.syncedAt || null,
-            note: 'Own-site GSC/Bing search telemetry is strictly isolated from external manual SERP & brand-confusion observations.'
+            note: 'Own-site GSC/Bing search telemetry is strictly isolated from manual Autocomplete observations and external brand-confusion evidence. Search Console does not expose Google Autocomplete suggestions and may filter rare queries for privacy.'
           },
           entityProfile: getVerifiedBrandEntityProfile(runtimeState.socialProfiles),
           summary: classified.summary,
           categoryBreakdown: classified.categoryBreakdown,
           brandedQueries: classified.classified.filter((q) => q.isBranded),
+          spellingConfusionQueries: classified.classified.filter((q) => q.isSpellingConfusion),
+          historicalConfusionQueries: classified.classified.filter((q) => q.isHistoricalConfusion),
           confusionMonitoringQueries: classified.classified.filter((q) => q.isConfusionMonitoring),
           nonBrandedQueries: classified.classified.filter((q) => !q.isBranded && !q.isConfusionMonitoring).slice(0, 50),
+          landingPageDistribution,
+          historicalComparison,
           keywords: runtimeState.brandKeywords,
           socialProfiles: runtimeState.socialProfiles,
           ipChecklistIds: runtimeState.ipChecklistIds,
           backlinks: b?.backlinks || [],
           backlinksSourceNote:
             'Backlink data is populated strictly from Bing Webmaster REST link reports or verified manual records. GSC is not presented as a complete backlink database.',
-          mentions: runtimeState.brandMentions
+          mentions: runtimeState.brandMentions,
+          autocompleteObservations: runtimeState.autocompleteObservations,
+          suggestedAutocompletePrefixes: [...SUGGESTED_AUTOCOMPLETE_TEST_PREFIXES]
         },
         200,
         corsHeaders
@@ -1455,17 +1541,17 @@ export async function handleSearchIntelligenceRequest(
         const pattern = String(body?.pattern || '').trim();
         const matchType =
           body?.matchType === 'exact' || body?.matchType === 'regex' ? body.matchType : 'contains';
-        const allowedCategories: BrandKeywordCategory[] = [
+        const allowedRawCategories: BrandKeywordCategory[] = [
+          ...CANONICAL_BRAND_KEYWORD_CATEGORIES,
           'official_brand',
           'brand_variation',
-          'confusion_monitoring',
-          'commercial_intent',
-          'division_product'
+          'confusion_monitoring'
         ];
-        const category: BrandKeywordCategory = allowedCategories.includes(body?.category as any)
+        const rawCategory: BrandKeywordCategory = allowedRawCategories.includes(body?.category as any)
           ? (body!.category as BrandKeywordCategory)
-          : 'official_brand';
-        const includeInBrandedTotals = category !== 'confusion_monitoring';
+          : 'official_exact_brand';
+        const category = normalizeBrandKeywordCategory(rawCategory);
+        const includeInBrandedTotals = !isConfusionBrandCategory(category);
         const groupName = String(body?.groupName || 'Custom Brand').trim().slice(0, 60);
         const notes = String(body?.notes || '').trim().slice(0, 200);
         if (!pattern || pattern.length > 120) {
@@ -1512,6 +1598,145 @@ export async function handleSearchIntelligenceRequest(
         const id = url.searchParams.get('id') || '';
         runtimeState.brandKeywords = runtimeState.brandKeywords.filter((k) => k.id !== id);
         return jsonApiResponse({ deleted: id, keywords: runtimeState.brandKeywords }, 200, corsHeaders);
+      }
+    }
+
+    // 4B. MANUAL AUTOCOMPLETE OBSERVATION REGISTER (Non-automated, point-in-time admin logs)
+    // Persists inside existing admin_dashboard_settings (setting_key: 'brand_autocomplete_observations') with zero SQL migration.
+    if (subpath === '/brand/autocomplete') {
+      await hydrateAutocompleteObservations(env, fetchImpl);
+      if (method === 'GET') {
+        return jsonApiResponse(
+          {
+            provenance: {
+              source: 'UNIKORN360 Manual Autocomplete Observation Register',
+              provider: 'manual_evidence',
+              state: 'live',
+              reportingPeriod: range,
+              lastSyncedAt: null,
+              note: 'Contains manually recorded, point-in-time observations by authorized administrators. Not automated scraping and not population-wide Google telemetry.'
+            },
+            observations: runtimeState.autocompleteObservations,
+            suggestedPrefixes: [...SUGGESTED_AUTOCOMPLETE_TEST_PREFIXES]
+          },
+          200,
+          corsHeaders
+        );
+      }
+
+      if (method === 'POST') {
+        const body = (await request.json().catch(() => null)) as Partial<AutocompleteObservationRecord> | null;
+        const prefix = String(body?.prefix || '').trim().slice(0, 120);
+        const displayedSuggestion = String(body?.displayedSuggestion || '').trim().slice(0, 200);
+        const posNum = Number(body?.position);
+        const position = Number.isInteger(posNum) && posNum >= 1 && posNum <= 10 ? posNum : null;
+        const country = String(body?.country || 'India').trim().slice(0, 60) || 'India';
+        const language = String(body?.language || 'en-IN').trim().slice(0, 30) || 'en-IN';
+        const allowedDevices: AutocompleteDevice[] = ['desktop', 'mobile', 'tablet'];
+        const device: AutocompleteDevice = allowedDevices.includes(body?.device as any)
+          ? (body!.device as AutocompleteDevice)
+          : 'desktop';
+        const allowedConditions: AutocompletePersonalizationCondition[] = [
+          'incognito_signed_out',
+          'signed_in_clean_profile',
+          'standard_browser'
+        ];
+        const personalizationCondition: AutocompletePersonalizationCondition = allowedConditions.includes(
+          body?.personalizationCondition as any
+        )
+          ? (body!.personalizationCondition as AutocompletePersonalizationCondition)
+          : 'incognito_signed_out';
+        const rawDate = String(body?.observedDate || new Date().toISOString().slice(0, 10)).trim();
+        const observedDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : new Date().toISOString().slice(0, 10);
+        const screenshotReference = String(body?.screenshotReference || '').trim().slice(0, 200);
+        const allowedObsCats: AutocompleteObservationCategory[] = [
+          'official_brand',
+          'spelling_confusion',
+          'historical_confusion',
+          'third_party_unrelated'
+        ];
+        const observationCategory: AutocompleteObservationCategory = allowedObsCats.includes(
+          body?.observationCategory as any
+        )
+          ? (body!.observationCategory as AutocompleteObservationCategory)
+          : 'official_brand';
+        const notes = String(body?.notes || '').trim().slice(0, 500);
+
+        if (!prefix || !displayedSuggestion || position === null) {
+          return jsonApiResponse(
+            {
+              error:
+                'Query prefix, displayed suggestion, and integer suggestion position (1–10) are required to log a manual Autocomplete observation.'
+            },
+            400,
+            corsHeaders
+          );
+        }
+
+        const created: AutocompleteObservationRecord = {
+          id: `ac_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          prefix,
+          displayedSuggestion,
+          position,
+          country,
+          language,
+          device,
+          personalizationCondition,
+          observedDate,
+          screenshotReference,
+          observationCategory,
+          notes,
+          recordedBy: adminUser.email,
+          createdAt: new Date().toISOString()
+        };
+
+        runtimeState.autocompleteObservations = [created, ...runtimeState.autocompleteObservations].slice(0, 250);
+        await supabaseRest(
+          env,
+          'admin_dashboard_settings?on_conflict=setting_key',
+          {
+            method: 'POST',
+            headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+            body: JSON.stringify({
+              setting_key: 'brand_autocomplete_observations',
+              setting_value: runtimeState.autocompleteObservations,
+              updated_by: adminUser.id,
+              updated_at: new Date().toISOString()
+            })
+          },
+          fetchImpl
+        ).catch(() => null);
+
+        return jsonApiResponse(
+          { observation: created, observations: runtimeState.autocompleteObservations },
+          201,
+          corsHeaders
+        );
+      }
+
+      if (method === 'DELETE') {
+        const id = url.searchParams.get('id') || '';
+        runtimeState.autocompleteObservations = runtimeState.autocompleteObservations.filter((o) => o.id !== id);
+        await supabaseRest(
+          env,
+          'admin_dashboard_settings?on_conflict=setting_key',
+          {
+            method: 'POST',
+            headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+            body: JSON.stringify({
+              setting_key: 'brand_autocomplete_observations',
+              setting_value: runtimeState.autocompleteObservations,
+              updated_by: adminUser.id,
+              updated_at: new Date().toISOString()
+            })
+          },
+          fetchImpl
+        ).catch(() => null);
+        return jsonApiResponse(
+          { deleted: id, observations: runtimeState.autocompleteObservations },
+          200,
+          corsHeaders
+        );
       }
     }
 
@@ -2228,6 +2453,7 @@ export async function handleSearchIntelligenceRequest(
 
     // 13. PROTECTED CSV EXPORTS (Formula-Injection Neutralized)
     if (subpath === '/reports/export' && method === 'GET') {
+      await hydrateAutocompleteObservations(env, fetchImpl);
       const reportType = (url.searchParams.get('type') || 'executive-seo') as ReportExportType;
       const g = runtimeState.cache.google;
       const b = runtimeState.cache.bing;
@@ -2252,7 +2478,8 @@ export async function handleSearchIntelligenceRequest(
         aiCrawlers: runtimeState.cache.cloudflare?.crawlerEvents || [],
         audit: runtimeState.latestAudit,
         opportunities,
-        brandMentions: runtimeState.brandMentions
+        brandMentions: runtimeState.brandMentions,
+        autocompleteObservations: runtimeState.autocompleteObservations
       });
 
       return new Response(csv, {

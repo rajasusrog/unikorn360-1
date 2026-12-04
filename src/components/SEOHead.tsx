@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { CANONICAL_ORIGIN, DEFAULT_OG_IMAGE } from '../lib/seo';
+import { OFFICIAL_BRAND_IDENTITY } from '../data/brandIdentityData';
 
 export interface SEOHeadProps {
   title: string;
@@ -105,12 +106,14 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
     }
 
     // 4. Update OpenGraph Tags
+    updateOrCreateMetaByProp('og:site_name', OFFICIAL_BRAND_IDENTITY.preferredSiteName);
     updateOrCreateMetaByProp('og:title', safeTitle);
     updateOrCreateMetaByProp('og:description', safeDescription);
     updateOrCreateMetaByProp('og:type', ogType);
     updateOrCreateMetaByProp('og:image', resolvedOgImage);
 
     // 5. Update Twitter Meta
+    updateOrCreateMetaByName('twitter:card', 'summary_large_image');
     updateOrCreateMetaByName('twitter:title', safeTitle);
     updateOrCreateMetaByName('twitter:description', safeDescription);
     updateOrCreateMetaByName('twitter:image', resolvedOgImage);

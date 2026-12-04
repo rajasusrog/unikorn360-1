@@ -23,6 +23,7 @@ import {
   BRAND_IDENTITY_SEO_TITLE,
   BRAND_VERIFICATION_FAQS,
   CLIENT_VERIFICATION_CHECKLIST,
+  OFFICIAL_BRAND_IDENTITY,
   getVerifiedSameAsUrls,
   OFFICIAL_SOCIAL_PROFILE_SLOTS
 } from '../data/brandIdentityData';
@@ -136,13 +137,30 @@ export const BrandOfficialIdentityPage: React.FC<BrandOfficialIdentityPageProps>
               {BRAND_IDENTITY_H1}
             </h1>
             <p className="mt-4 text-base sm:text-lg text-[#526176] leading-relaxed max-w-[68ch]">
-              This page is the authoritative brand verification record for{' '}
-              <strong className="text-[#0B1426]">UNIKORN360 Business Intelligence</strong>. Use the
-              verified domain, statutory tax identifier, contact channels, and product registry
-              below to confirm you are communicating with the official UNIKORN360 organization.
+              {OFFICIAL_BRAND_IDENTITY.spellingClarificationStatement}{' '}
+              {OFFICIAL_BRAND_IDENTITY.verifiedDescription}
             </p>
+            <div className="mt-5 p-4 bg-[#FAF8F2] border border-[#E4DFD5] rounded-lg max-w-2xl">
+              <p className="text-xs font-semibold text-[#0B1426]">
+                Official Spelling &amp; Naming Standard
+              </p>
+              <p className="mt-1 text-xs sm:text-sm text-[#263449] leading-relaxed">
+                Primary Brand:{' '}
+                <strong className="font-mono text-[#0B1426]">
+                  {OFFICIAL_BRAND_IDENTITY.primaryBrandName}
+                </strong>{' '}
+                ({OFFICIAL_BRAND_IDENTITY.exactSpelling}) · Business Descriptor:{' '}
+                <strong className="text-[#0B1426]">
+                  {OFFICIAL_BRAND_IDENTITY.businessDescriptor}
+                </strong>{' '}
+                · Approved Spaced Variation:{' '}
+                <span className="font-mono text-[#0B1426]">
+                  {OFFICIAL_BRAND_IDENTITY.approvedSpacedVariation}
+                </span>
+              </p>
+            </div>
             <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[#526176]">
-              <span className="font-mono text-[#0B1426]">https://www.unikorn360.com</span>
+              <span className="font-mono text-[#0B1426]">{OFFICIAL_BRAND_IDENTITY.canonicalOrigin}</span>
               <span aria-hidden="true">·</span>
               <span>Proprietor: {BUSINESS_INFO.founder}</span>
               <span aria-hidden="true">·</span>
@@ -157,11 +175,13 @@ export const BrandOfficialIdentityPage: React.FC<BrandOfficialIdentityPageProps>
           {/* Quick Verification Facts Grid (Single Elevation, Zero Pills) */}
           <dl className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 border-t border-[#E4DFD5] pt-8">
             <div className="p-4 bg-[#F6F5F1] border border-[#E4DFD5] rounded-lg">
-              <dt className="text-xs text-[#526176]">Official Trade Name</dt>
+              <dt className="text-xs text-[#526176]">Official Brand &amp; Descriptor</dt>
               <dd className="mt-1 text-sm font-bold text-[#0B1426]">
-                UNIKORN360 Business Intelligence
+                {OFFICIAL_BRAND_IDENTITY.primaryBrandName}
               </dd>
-              <dd className="mt-0.5 text-xs text-[#526176]">Short mark: UNIKORN360</dd>
+              <dd className="mt-0.5 text-xs text-[#526176]">
+                {OFFICIAL_BRAND_IDENTITY.officialDisplayName}
+              </dd>
             </div>
 
             <div className="p-4 bg-[#F6F5F1] border border-[#E4DFD5] rounded-lg">
@@ -261,15 +281,23 @@ export const BrandOfficialIdentityPage: React.FC<BrandOfficialIdentityPageProps>
               01. Official Brand Name &amp; Domain Registry
             </h2>
             <p className="text-sm text-[#526176] leading-relaxed">
-              The legal and commercial trade name of our business is{' '}
-              <strong className="text-[#0B1426]">UNIKORN360 Business Intelligence</strong>, also
-              referred to concisely as <strong className="text-[#0B1426]">UNIKORN360</strong>.
+              {OFFICIAL_BRAND_IDENTITY.spellingClarificationStatement} Its approved public
+              presentation with business descriptor is{' '}
+              <strong className="text-[#0B1426]">
+                {OFFICIAL_BRAND_IDENTITY.officialDisplayName}
+              </strong>
+              , and the natural spaced variation{' '}
+              <strong className="text-[#0B1426]">
+                {OFFICIAL_BRAND_IDENTITY.approvedSpacedVariation}
+              </strong>{' '}
+              refers to the same business.
             </p>
             <p className="text-sm text-[#526176] leading-relaxed">
               Every official corporate page, service catalogue entry, quotation verification
               pathway, and standalone web application operates exclusively under{' '}
               <span className="font-mono text-[#0B1426]">unikorn360.com</span>. We do not operate
-              websites under third-party lookalike domains.
+              websites under similarly spelled domains outside{' '}
+              <span className="font-mono text-[#0B1426]">unikorn360.com</span>.
             </p>
           </div>
 
@@ -402,8 +430,8 @@ export const BrandOfficialIdentityPage: React.FC<BrandOfficialIdentityPageProps>
                     </div>
                   ) : (
                     <img
-                      src="/assets/brand/unikorn360-bi-square-256.webp"
-                      alt="UNIKORN360 Business Intelligence official square emblem"
+                      src={OFFICIAL_BRAND_IDENTITY.officialLogo.squareWebp}
+                      alt={OFFICIAL_BRAND_IDENTITY.officialLogo.fullAlt}
                       width={256}
                       height={256}
                       loading="lazy"
@@ -423,8 +451,8 @@ export const BrandOfficialIdentityPage: React.FC<BrandOfficialIdentityPageProps>
                     </div>
                   ) : (
                     <img
-                      src="/assets/brand/unikorn360-bi-banner-1200.webp"
-                      alt="UNIKORN360 Business Intelligence official horizontal banner"
+                      src={OFFICIAL_BRAND_IDENTITY.officialLogo.bannerWebp}
+                      alt="UNIKORN360 Official Logo Horizontal Banner"
                       width={1200}
                       height={400}
                       loading="lazy"
@@ -754,16 +782,15 @@ export const BrandOfficialIdentityPage: React.FC<BrandOfficialIdentityPageProps>
                       />
                     </button>
                   </h3>
-                  {isOpen && (
-                    <div
-                      id={panelId}
-                      role="region"
-                      aria-labelledby={btnId}
-                      className="px-6 pb-5 text-sm text-[#526176] leading-relaxed max-w-[72ch]"
-                    >
-                      {faq.answer}
-                    </div>
-                  )}
+                  <div
+                    id={panelId}
+                    role="region"
+                    aria-labelledby={btnId}
+                    hidden={!isOpen}
+                    className="px-6 pb-5 text-sm text-[#526176] leading-relaxed max-w-[72ch]"
+                  >
+                    {faq.answer}
+                  </div>
                 </div>
               );
             })}

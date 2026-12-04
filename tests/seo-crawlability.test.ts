@@ -17,6 +17,7 @@ import {
   getCanonicalPrerenderPaths,
   resolvePublicRouteMeta
 } from '../src/lib/seo.js';
+import { runBrandGovernanceAudit } from '../src/lib/brandGovernanceAudit.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -433,6 +434,38 @@ async function runSuite() {
         const previewSitemapRes = await runEdge('https://stage12-preview.unikorn360.pages.dev/sitemap.xml');
         assert.strictEqual(previewSitemapRes.status, 200);
         assert.strictEqual(previewSitemapRes.headers.get('x-robots-tag'), 'noindex, nofollow');
+      }),
+
+      record('10. Project 13.1: Automated Brand Governance Audit passes across homepage, brand hub, about, contact & products', () => {
+        const auditRoutes = [
+          '/',
+          '/brand/official-identity',
+          '/about',
+          '/contact',
+          '/products',
+          '/products/invoicepro360',
+          '/products/deeds360',
+          '/products/property360',
+          '/products/advocate360'
+        ];
+        const pagesByPath: Record<string, string> = {};
+        for (const route of auditRoutes) {
+          const htmlFile =
+            route === '/'
+              ? path.join(distDir, 'index.html')
+              : path.join(distDir, route.replace(/^\/+/, ''), 'index.html');
+          assert.ok(fs.existsSync(htmlFile), `Missing built HTML for brand governance audit: ${route}`);
+          pagesByPath[route] = fs.readFileSync(htmlFile, 'utf-8');
+        }
+
+        const report = runBrandGovernanceAudit(pagesByPath);
+        assert.strictEqual(
+          report.passed,
+          true,
+          `Brand Governance Audit failed with ${report.summary.criticalCount} critical mismatch(es): ${report.mismatches
+            .map((m) => `[${m.area}] ${m.message}`)
+            .join(' | ')}`
+        );
       })
     ];
 

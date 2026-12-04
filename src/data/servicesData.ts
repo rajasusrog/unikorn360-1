@@ -1,8 +1,8 @@
 import { ServiceItem, EngagementModel, GovernmentScheme, ExampleSolution } from '../types';
 
 export const BUSINESS_INFO = {
-  brand: 'UNIKORN360 BUSINESS INTELLIGENCE',
-  shortBrand: 'Unikorn360',
+  brand: 'UNIKORN360 Business Intelligence',
+  shortBrand: 'UNIKORN360',
   founder: 'S. Rajkumar',
   phone: '+91 98848 24360',
   phoneRaw: '+919884824360',

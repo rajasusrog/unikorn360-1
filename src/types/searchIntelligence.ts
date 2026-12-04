@@ -72,11 +72,17 @@ export interface DailySearchPoint {
 }
 
 export type BrandKeywordCategory =
+  | 'official_exact_brand'
+  | 'official_variation'
+  | 'official_business_identity'
+  | 'possible_spelling_confusion'
+  | 'historical_name_confusion'
+  | 'commercial_intent'
+  | 'division_product'
+  // Legacy category identifiers retained for backward compatibility with existing stored rules
   | 'official_brand'
   | 'brand_variation'
-  | 'confusion_monitoring'
-  | 'commercial_intent'
-  | 'division_product';
+  | 'confusion_monitoring';
 
 export interface SearchQueryRow {
   query: string;
@@ -88,7 +94,11 @@ export interface SearchQueryRow {
   isBranded: boolean;
   matchedBrandRule?: string | null;
   matchedBrandCategory?: BrandKeywordCategory | null;
+  classificationLabel?: string;
   isConfusionMonitoring?: boolean;
+  isSpellingConfusion?: boolean;
+  isHistoricalConfusion?: boolean;
+  requiresInvestigation?: boolean;
   previousClicks?: number | null;
   clicksDeltaPct?: number | null;
 }
@@ -217,6 +227,34 @@ export interface BrandMentionRecord {
   resolutionStatus?: BrandEvidenceResolutionStatus;
   notes: string;
   createdBy?: string;
+  createdAt: string;
+}
+
+export type AutocompleteDevice = 'desktop' | 'mobile' | 'tablet';
+export type AutocompletePersonalizationCondition =
+  | 'incognito_signed_out'
+  | 'signed_in_clean_profile'
+  | 'standard_browser';
+export type AutocompleteObservationCategory =
+  | 'official_brand'
+  | 'spelling_confusion'
+  | 'historical_confusion'
+  | 'third_party_unrelated';
+
+export interface AutocompleteObservationRecord {
+  id: string;
+  prefix: string;
+  displayedSuggestion: string;
+  position: number;
+  country: string;
+  language: string;
+  device: AutocompleteDevice;
+  personalizationCondition: AutocompletePersonalizationCondition;
+  observedDate: string;
+  screenshotReference: string;
+  observationCategory: AutocompleteObservationCategory;
+  notes: string;
+  recordedBy?: string;
   createdAt: string;
 }
 

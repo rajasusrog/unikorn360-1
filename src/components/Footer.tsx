@@ -7,6 +7,7 @@ import {
   CheckCircle2
 } from 'lucide-react';
 import { BUSINESS_INFO } from '../data/servicesData';
+import { OFFICIAL_BRAND_IDENTITY } from '../data/brandIdentityData';
 import { usePublishedCatalog } from '../hooks/usePublishedCatalog';
 
 interface FooterProps {
@@ -58,8 +59,8 @@ export const Footer: React.FC<FooterProps> = ({
             <div className="flex items-start gap-4">
               <div className="w-24 h-24 sm:w-28 sm:h-28 bg-white border border-[#E4DFD5] rounded-xl flex items-center justify-center p-1.5 shadow-xs shrink-0 overflow-hidden">
                 <img
-                  src="/assets/brand/unikorn360-bi-square-256.webp"
-                  alt="UNIKORN360 Business Intelligence — Intelligent Systems. Real-World Impact."
+                  src={OFFICIAL_BRAND_IDENTITY.officialLogo.squareWebp}
+                  alt={OFFICIAL_BRAND_IDENTITY.officialLogo.fullAlt}
                   width={256}
                   height={256}
                   loading="lazy"
@@ -69,7 +70,7 @@ export const Footer: React.FC<FooterProps> = ({
               </div>
               <div className="pt-1">
                 <span className="text-xl font-bold tracking-tight text-[#0B1426] block">
-                  UNIKORN360 Business Intelligence
+                  {OFFICIAL_BRAND_IDENTITY.officialDisplayName}
                 </span>
                 <p className="text-xs text-[#526176] leading-relaxed mt-2 max-w-sm">
                   Custom websites, workflow software, business intelligence dashboards, and statutory business setup for growing companies.

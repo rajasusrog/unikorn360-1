@@ -9,6 +9,10 @@ import { servicesDb } from '../lib/supabase';
 import {
   AlertThresholdsConfig,
   AiCitationEvidenceRecord,
+  AutocompleteDevice,
+  AutocompleteObservationCategory,
+  AutocompleteObservationRecord,
+  AutocompletePersonalizationCondition,
   BrandEntityProfile,
   BrandEvidenceCategory,
   BrandEvidenceClassification,
@@ -188,6 +192,45 @@ export const searchIntelligenceService = {
     return apiJson<{ ipChecklistIds: string[] }>('/brand/ip-checklist', {
       method: 'PATCH',
       body: { completedIds }
+    });
+  },
+
+  getAutocompleteObservations() {
+    return apiJson<{
+      observations: AutocompleteObservationRecord[];
+      suggestedPrefixes: string[];
+    }>('/brand/autocomplete');
+  },
+
+  addAutocompleteObservation(payload: {
+    prefix: string;
+    displayedSuggestion: string;
+    position: number;
+    country: string;
+    language: string;
+    device: AutocompleteDevice;
+    personalizationCondition: AutocompletePersonalizationCondition;
+    observedDate: string;
+    screenshotReference?: string;
+    observationCategory: AutocompleteObservationCategory;
+    notes: string;
+  }) {
+    return apiJson<{
+      observation: AutocompleteObservationRecord;
+      observations: AutocompleteObservationRecord[];
+    }>('/brand/autocomplete', {
+      method: 'POST',
+      body: payload
+    });
+  },
+
+  deleteAutocompleteObservation(id: string) {
+    return apiJson<{
+      deleted: string;
+      observations: AutocompleteObservationRecord[];
+    }>('/brand/autocomplete', {
+      method: 'DELETE',
+      params: { id }
     });
   },
 

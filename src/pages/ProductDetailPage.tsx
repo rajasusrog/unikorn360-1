@@ -21,6 +21,10 @@ import {
   UNIKORN_FOUR_PRODUCTS,
   UnikornProduct
 } from '../data/productsData';
+import {
+  BRAND_IDENTITY_CANONICAL_PATH,
+  OFFICIAL_BRAND_IDENTITY
+} from '../data/brandIdentityData';
 
 interface ProductDetailPageProps {
   productSlug: string;
@@ -113,37 +117,45 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
     .map((slug) => PRODUCTS_BY_SLUG[slug])
     .filter((item): item is UnikornProduct => Boolean(item));
 
-  const softwareSchema = {
+  const productSchemaGraph = {
     '@context': 'https://schema.org',
-    '@type': 'SoftwareApplication',
-    name: product.name,
-    applicationCategory: 'BusinessApplication',
-    operatingSystem: 'Web',
-    url: product.canonicalUrl,
-    sameAs: product.appUrl,
-    description: product.fullDescription,
-    publisher: {
-      '@type': 'Organization',
-      name: 'UNIKORN360 Business Intelligence',
-      url: 'https://www.unikorn360.com'
-    }
-  };
-
-  const faqSchema =
-    productFaqs.length > 0
-      ? {
-          '@context': 'https://schema.org',
-          '@type': 'FAQPage',
-          mainEntity: productFaqs.map((f) => ({
-            '@type': 'Question',
-            name: f.question,
-            acceptedAnswer: {
-              '@type': 'Answer',
-              text: f.answer
+    '@graph': [
+      {
+        '@type': 'SoftwareApplication',
+        '@id': `${product.canonicalUrl}#software`,
+        name: product.name,
+        applicationCategory: 'BusinessApplication',
+        operatingSystem: 'Web',
+        url: product.canonicalUrl,
+        sameAs: product.appUrl,
+        description: product.fullDescription,
+        publisher: { '@id': OFFICIAL_BRAND_IDENTITY.schemaIds.organization }
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: OFFICIAL_BRAND_IDENTITY.canonicalWebsite },
+          { '@type': 'ListItem', position: 2, name: 'Products', item: `${OFFICIAL_BRAND_IDENTITY.canonicalOrigin}/products` },
+          { '@type': 'ListItem', position: 3, name: product.name, item: product.canonicalUrl }
+        ]
+      },
+      ...(productFaqs.length > 0
+        ? [
+            {
+              '@type': 'FAQPage',
+              mainEntity: productFaqs.map((f) => ({
+                '@type': 'Question',
+                name: f.question,
+                acceptedAnswer: {
+                  '@type': 'Answer',
+                  text: f.answer
+                }
+              }))
             }
-          }))
-        }
-      : null;
+          ]
+        : [])
+    ]
+  };
 
   return (
     <main className="bg-[#F5F6F7] min-h-screen pb-20">
@@ -151,7 +163,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         title={product.seoTitle}
         description={product.seoDescription}
         canonicalUrl={product.canonicalUrl}
-        structuredData={faqSchema ? [softwareSchema, faqSchema] : [softwareSchema]}
+        structuredData={productSchemaGraph}
       />
 
       {/* Breadcrumbs */}
@@ -223,7 +235,19 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               >
                 {product.appUrl}
               </a>{' '}
-              <span aria-hidden="true">·</span> Opens in a separate browser tab with independent application sign-in.
+              <span aria-hidden="true">·</span> Opens in a separate browser tab with independent application sign-in.{' '}
+              <span aria-hidden="true">·</span> Published by{' '}
+              <a
+                href={BRAND_IDENTITY_CANONICAL_PATH}
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigate(BRAND_IDENTITY_CANONICAL_PATH);
+                }}
+                className="font-semibold text-[#214E78] hover:underline"
+              >
+                {OFFICIAL_BRAND_IDENTITY.officialDisplayName}
+              </a>
+              .
             </p>
 
             {/* Proposed Interface Design Preview (Beneath introduction & CTAs) */}
