@@ -3,6 +3,12 @@ import {
   jsonApiResponse,
   requireEdgeAdmin
 } from '../../../_lib/edgeSecurity';
+import {
+  computeCreatorAnalyticsStats,
+  matchesFollowerRange,
+  normalizeCreatorStatusFilter,
+  projectCreatorRecordForRole
+} from '../../../../src/lib/creatorShared';
 
 const BASE_CREATOR_COLUMNS = [
   'id',
@@ -58,6 +64,7 @@ export async function onRequestGet(context: {
   const dialect = url.searchParams.get('dialect') || '';
   const category = url.searchParams.get('category') || '';
   const platform = url.searchParams.get('platform') || '';
+  const followerRange = url.searchParams.get('followerRange') || '';
   const search = (url.searchParams.get('search') || '').trim().toLowerCase();
 
   const includeRestrictedFields = admin.role !== 'evaluator';
@@ -69,8 +76,13 @@ export async function onRequestGet(context: {
 
   try {
     const queryParts = [`select=${encodeURIComponent(selectColumns)}`, 'order=created_at.desc', 'limit=500'];
-    if (status && status !== 'all') {
-      queryParts.push(`application_status=eq.${encodeURIComponent(status)}`);
+    const normalizedStatuses = normalizeCreatorStatusFilter(status);
+    if (normalizedStatuses && normalizedStatuses.length > 0) {
+      if (normalizedStatuses.length === 1) {
+        queryParts.push(`application_status=eq.${encodeURIComponent(normalizedStatuses[0])}`);
+      } else {
+        queryParts.push(`application_status=in.(${normalizedStatuses.map(encodeURIComponent).join(',')})`);
+      }
     }
     if (classification && classification !== 'all') {
       queryParts.push(`creator_classification=eq.${encodeURIComponent(classification)}`);
@@ -79,13 +91,24 @@ export async function onRequestGet(context: {
       queryParts.push(`district=eq.${encodeURIComponent(district)}`);
     }
 
-    const res = await fetch(`${admin.cfg.url}/rest/v1/creator_applications?${queryParts.join('&')}`, {
-      method: 'GET',
-      headers: {
-        apikey: admin.cfg.privilegedKey,
-        Authorization: `Bearer ${admin.cfg.privilegedKey}`
-      }
-    });
+    const authHeaders = {
+      apikey: admin.cfg.privilegedKey,
+      Authorization: `Bearer ${admin.cfg.privilegedKey}`
+    };
+
+    const [res, allStatsRes] = await Promise.all([
+      fetch(`${admin.cfg.url}/rest/v1/creator_applications?${queryParts.join('&')}`, {
+        method: 'GET',
+        headers: authHeaders
+      }),
+      fetch(
+        `${admin.cfg.url}/rest/v1/creator_applications?select=application_status,creator_classification,district,creator_categories&limit=2000`,
+        {
+          method: 'GET',
+          headers: authHeaders
+        }
+      )
+    ]);
 
     if (!res.ok) {
       return jsonApiResponse({ error: 'Failed to retrieve creator applications.' }, 502);
@@ -99,6 +122,9 @@ export async function onRequestGet(context: {
         if (dialect && dialect !== 'all' && !(Array.isArray(app.dialects) && app.dialects.includes(dialect))) return false;
         if (category && category !== 'all' && !(Array.isArray(app.creator_categories) && app.creator_categories.includes(category))) return false;
         if (platform && platform !== 'all' && !(Array.isArray(app.social_platforms) && app.social_platforms.includes(platform))) return false;
+        if (followerRange && followerRange !== 'all' && !matchesFollowerRange(app.follower_count, app.subscriber_count, followerRange)) {
+          return false;
+        }
         if (search) {
           const hay = [
             app.full_name,
@@ -106,7 +132,9 @@ export async function onRequestGet(context: {
             app.email,
             app.whatsapp_number,
             app.district,
-            app.town
+            app.town,
+            ...(Array.isArray(app.creator_categories) ? app.creator_categories : []),
+            ...(Array.isArray(app.campaign_matches) ? app.campaign_matches : [])
           ]
             .filter(Boolean)
             .join(' ')
@@ -115,20 +143,12 @@ export async function onRequestGet(context: {
         }
         return true;
       })
-      .map((app) => {
-        if (!includeRestrictedFields) {
-          const { admin_notes: _notes, payments: _payments, ...safeApp } = app;
-          return safeApp;
-        }
-        return app;
-      });
+      .map((app) => projectCreatorRecordForRole(app, admin.role));
 
-    const stats = {
-      total: filtered.length,
-      pending: filtered.filter((a) => a.application_status === 'pending').length,
-      approved: filtered.filter((a) => a.application_status === 'approved').length,
-      shortlisted: filtered.filter((a) => a.application_status === 'shortlisted').length
-    };
+    const allStatsRows = allStatsRes.ok
+      ? ((await allStatsRes.json().catch(() => [])) as Array<Record<string, any>>)
+      : filtered;
+    const stats = computeCreatorAnalyticsStats(allStatsRows.length > 0 ? allStatsRows : filtered);
 
     return jsonApiResponse({ applications: filtered, stats }, 200);
   } catch (err) {

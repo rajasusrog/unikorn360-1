@@ -308,8 +308,8 @@ export function validateCreatorFileConstraints(
     if (!allowedMimes.includes(mimeType)) {
       return { valid: false, error: 'Audience insights must be JPG, PNG, or PDF.' };
     }
-    if (size > 10 * 1024 * 1024) {
-      return { valid: false, error: 'Audience insight file exceeds 10 MB size limit.' };
+    if (size > 5 * 1024 * 1024) {
+      return { valid: false, error: 'Audience insight file exceeds 5 MB size limit.' };
     }
   } else if (category === 'media_kit') {
     if (mimeType !== 'application/pdf') {

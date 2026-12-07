@@ -50,6 +50,7 @@ import {
   buildStrictCorsHeaders,
   HTML_SECURITY_HEADERS,
   isBlockedScraperUserAgent,
+  isHoneypotTriggered,
   isSuspiciousScannerPath,
   sanitizeCspViolationReport
 } from './src/lib/securityPolicy';
@@ -57,6 +58,14 @@ import {
   handleSearchIntelligenceRequest,
   SearchIntelligenceEnv
 } from './src/lib/searchIntelligenceServer';
+import {
+  CREATOR_CATEGORIES,
+  CREATOR_DISTRICTS,
+  matchesFollowerRange,
+  mapWorkflowStatusToPublicStage,
+  normalizeCreatorStatusForWrite
+} from './src/lib/creatorShared';
+import { verifyEdgeTurnstileToken } from './functions/_lib/edgeSecurity';
 
 dotenv.config();
 
@@ -1988,8 +1997,35 @@ app.post('/api/creators/apply', rateLimit(10, 3600000), async (req: Request, res
     const payload = req.body;
 
     // A. Honeypot Anti-Bot Field check
-    if (payload.company_website_hp || payload.business_tax_id_hp) {
+    if (
+      isHoneypotTriggered(payload.website_hp) ||
+      isHoneypotTriggered(payload.companyWebsiteHp) ||
+      payload.company_website_hp ||
+      payload.business_tax_id_hp
+    ) {
       return res.status(400).json({ error: 'Invalid submission parameters.' });
+    }
+
+    // A2. Server-side Cloudflare Turnstile verification (active whenever configured or on production hosts)
+    const applyClientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const applyRequestUrl = `${req.protocol || 'http'}://${req.get('host') || 'localhost'}${req.originalUrl || '/api/creators/apply'}`;
+    const applyTurnstile = await verifyEdgeTurnstileToken(
+      typeof payload.turnstileToken === 'string' ? payload.turnstileToken : undefined,
+      applyClientIp,
+      process.env as any,
+      {
+        requestUrl: applyRequestUrl,
+        failClosedWhenUnconfigured:
+          process.env.NODE_ENV === 'production' &&
+          !applyRequestUrl.includes('localhost') &&
+          !applyRequestUrl.includes('127.0.0.1')
+      }
+    );
+    if (applyTurnstile.ok === false) {
+      return res.status(applyTurnstile.status).json({
+        error: applyTurnstile.error,
+        code: applyTurnstile.code
+      });
     }
 
     // B. Required Fields Validation
@@ -2008,6 +2044,12 @@ app.post('/api/creators/apply', rateLimit(10, 3600000), async (req: Request, res
       if (!payload[field] || (Array.isArray(payload[field]) && payload[field].length === 0)) {
         return res.status(400).json({ error: `Field '${field}' is required.` });
       }
+    }
+
+    if (payload.is18Plus === false) {
+      return res.status(400).json({
+        error: 'Applicants must confirm they are 18 years or older to join the UNIKORN360 Creator Network.'
+      });
     }
 
     // C. Strict Consents Validation (Must all be true)
@@ -2034,10 +2076,47 @@ app.post('/api/creators/apply', rateLimit(10, 3600000), async (req: Request, res
       return res.status(400).json({ error: 'Invalid WhatsApp contact number format.' });
     }
 
+    // D2. Strict HTTP/HTTPS Social & Portfolio URL Validation
+    const parseSafeHttpUrl = (raw: unknown): string | null => {
+      if (typeof raw !== 'string') return null;
+      const trimmed = raw.trim();
+      if (!trimmed) return null;
+      try {
+        const parsed = new URL(trimmed);
+        if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
+        if (!parsed.hostname || !parsed.hostname.includes('.')) return null;
+        return parsed.toString();
+      } catch {
+        return null;
+      }
+    };
+
+    for (const [label, val] of [
+      ['Instagram URL', payload.instagramUrl],
+      ['YouTube URL', payload.youtubeUrl],
+      ['Other platform URL', payload.otherPlatformUrl]
+    ] as const) {
+      if (typeof val === 'string' && val.trim().length > 0 && !parseSafeHttpUrl(val)) {
+        return res.status(400).json({
+          error: `${label} must be a valid https:// or http:// link.`
+        });
+      }
+    }
+
     // E. Minimum Portfolio Check (at least 2 samples between links + uploaded videos)
-    const validLinks = Array.isArray(payload.sampleLinks) 
-      ? payload.sampleLinks.filter((l: string) => typeof l === 'string' && l.trim().length > 0)
-      : [];
+    const rawLinks = Array.isArray(payload.sampleLinks) ? payload.sampleLinks : [];
+    const validLinks: string[] = [];
+    for (const item of rawLinks) {
+      if (typeof item !== 'string' || !item.trim()) continue;
+      const parsed = parseSafeHttpUrl(item);
+      if (!parsed) {
+        return res.status(400).json({
+          error: 'Every portfolio link must be a valid https:// or http:// URL.'
+        });
+      }
+      validLinks.push(parsed);
+    }
+
     const uploadedVideos = Array.isArray(payload.uploadedVideos) ? payload.uploadedVideos : [];
     if (validLinks.length + uploadedVideos.length < 2) {
       return res.status(400).json({
@@ -2383,11 +2462,17 @@ app.post('/api/creators/apply', rateLimit(10, 3600000), async (req: Request, res
         creator_categories: payload.categories || [],
         languages: [payload.primaryLanguage || 'Tamil', ...(payload.additionalLanguages || [])],
         dialects: payload.regionalDialects || [],
-        creator_classification: payload.classification || 'ugc',
+        creator_classification: payload.classification || 'l1_community',
         audience_location: payload.audienceLocation || '',
         audience_insights: {
           genderBreakdown: payload.genderBreakdown || '',
-          topAgeGroup: payload.topAgeGroup || ''
+          topAgeGroup: payload.topAgeGroup || '',
+          is18Plus: payload.is18Plus !== false,
+          otherCategoryText: typeof payload.otherCategoryText === 'string' ? payload.otherCategoryText.trim() : '',
+          preferredCampaignLocations: typeof payload.preferredCampaignLocations === 'string' ? payload.preferredCampaignLocations.trim() : '',
+          equipmentSummary: Array.isArray(payload.equipmentSummary) ? payload.equipmentSummary.filter((e: unknown) => typeof e === 'string' && e.trim().length > 0) : [],
+          equipmentOther: typeof payload.equipmentOther === 'string' ? payload.equipmentOther.trim() : '',
+          additionalNotes: typeof payload.additionalNotes === 'string' ? payload.additionalNotes.trim() : ''
         },
         collaboration_preferences: payload.collaborationTypes || [],
         expected_rates: {
@@ -2592,9 +2677,127 @@ app.get('/api/admin/auth/me', requireAdminAuth, async (req: Request, res: Respon
 app.get('/api/creators/catalog', (_req: Request, res: Response) => {
   return res.json({
     status: 'ok',
-    categories: ['Food & Culinary', 'Travel & Staycations', 'Technology & Gadgets', 'Fashion & Apparel', 'Business & MSME'],
-    districts: ['Chennai', 'Coimbatore', 'Madurai', 'Salem', 'Tirupathur', 'Vellore']
+    categories: [...CREATOR_CATEGORIES],
+    districts: [...CREATOR_DISTRICTS]
   });
+});
+
+// Public Privacy-Safe Application Status Lookup Endpoint (No Auth Required; Rate-Limited + Turnstile)
+app.post('/api/creators/status', rateLimit(15, 600000), async (req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+
+  try {
+    if (isHoneypotTriggered(req.body?.website_hp)) {
+      return res.status(400).json({ error: 'Invalid lookup request.' });
+    }
+
+    const rawRef = typeof req.body?.referenceNumber === 'string' ? req.body.referenceNumber.trim().toUpperCase() : '';
+    const rawContact = typeof req.body?.contact === 'string' ? req.body.contact.trim() : '';
+
+    if (!rawRef || !/^U360-CR-[A-Z0-9-]{4,24}$/.test(rawRef)) {
+      return res.status(400).json({
+        error: 'Please enter a valid UNIKORN360 Creator Reference Number (e.g., U360-CR-XXXX).'
+      });
+    }
+
+    if (!rawContact || rawContact.length < 5) {
+      return res.status(400).json({
+        error: 'Please enter the registered email address or WhatsApp number used in your application.'
+      });
+    }
+
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const requestUrl = `${req.protocol || 'http'}://${req.get('host') || 'localhost'}${req.originalUrl || '/api/creators/status'}`;
+    const turnstileCheck = await verifyEdgeTurnstileToken(
+      typeof req.body?.turnstileToken === 'string' ? req.body.turnstileToken : undefined,
+      clientIp,
+      process.env as any,
+      {
+        requestUrl,
+        failClosedWhenUnconfigured:
+          process.env.NODE_ENV === 'production' &&
+          !requestUrl.includes('localhost') &&
+          !requestUrl.includes('127.0.0.1')
+      }
+    );
+    if (turnstileCheck.ok === false) {
+      return res.status(turnstileCheck.status).json({
+        error: turnstileCheck.error,
+        code: turnstileCheck.code
+      });
+    }
+
+    const emailCandidate = rawContact.toLowerCase();
+    const digitsCandidate = rawContact.replace(/\D/g, '');
+    const last10Candidate = digitsCandidate.length >= 10 ? digitsCandidate.slice(-10) : '';
+
+    let record: any = null;
+    if (supabaseAdmin) {
+      const { data, error } = await supabaseAdmin
+        .from('creator_applications')
+        .select('application_reference, full_name, email, whatsapp_number, district, creator_classification, application_status, created_at, updated_at')
+        .eq('application_reference', rawRef)
+        .maybeSingle();
+
+      if (error && !isTestMemoryFallbackEnabled()) {
+        return res.status(503).json({ error: 'Unable to check application status right now. Please try again shortly.' });
+      }
+      if (data) record = data;
+    }
+
+    if (!record && !supabaseAdmin) {
+      if (!isTestMemoryFallbackEnabled()) {
+        return sendMissingPrivilegedConfig(res);
+      }
+      record = memoryApplications.find((a) => a.application_reference?.toUpperCase() === rawRef) || null;
+    }
+
+    const genericNotFound =
+      'No matching application was found for that reference number and email/WhatsApp combination.';
+
+    if (!record) {
+      return res.status(404).json({
+        error: genericNotFound,
+        code: 'NOT_FOUND'
+      });
+    }
+
+    const storedEmail = String(record.email || '').trim().toLowerCase();
+    const storedDigits = String(record.whatsapp_number || '').replace(/\D/g, '');
+    const storedLast10 = storedDigits.length >= 10 ? storedDigits.slice(-10) : '';
+
+    const emailMatches = storedEmail.length > 0 && emailCandidate === storedEmail;
+    const phoneMatches =
+      (digitsCandidate.length >= 8 && digitsCandidate === storedDigits) ||
+      (last10Candidate.length === 10 && last10Candidate === storedLast10);
+
+    if (!emailMatches && !phoneMatches) {
+      return res.status(404).json({
+        error: genericNotFound,
+        code: 'NOT_FOUND'
+      });
+    }
+
+    const firstName = String(record.full_name || '').trim().split(/\s+/)[0] || 'Creator';
+    const stage = mapWorkflowStatusToPublicStage(record.application_status);
+
+    return res.json({
+      success: true,
+      application: {
+        referenceNumber: record.application_reference,
+        firstName,
+        district: record.district || '',
+        classification: record.creator_classification || 'l1_community',
+        submittedAt: record.created_at,
+        updatedAt: record.updated_at || record.created_at,
+        stage
+      }
+    });
+  } catch (err: any) {
+    console.error('Error in /api/creators/status:', err);
+    return res.status(500).json({ error: 'Failed to check application status.' });
+  }
 });
 
 // 2. List Applications (Search, Multi-Filter, and Intelligence Analytics Stats)
@@ -2610,6 +2813,7 @@ app.get('/api/admin/creators', requireAdminAuth, async (req: Request, res: Respo
       dialect, 
       category, 
       platform, 
+      followerRange,
       search 
     } = req.query;
 
@@ -2698,6 +2902,9 @@ app.get('/api/admin/creators', requireAdminAuth, async (req: Request, res: Respo
       if (platform && platform !== 'all') {
         apps = apps.filter(a => Array.isArray(a.social_platforms) && a.social_platforms.includes(platform));
       }
+      if (followerRange && typeof followerRange === 'string' && followerRange !== 'all') {
+        apps = apps.filter(a => matchesFollowerRange(a.follower_count, a.subscriber_count, followerRange));
+      }
 
       const { data: allRecords } = await supabaseAdmin
         .from('creator_applications')
@@ -2756,6 +2963,10 @@ app.get('/api/admin/creators', requireAdminAuth, async (req: Request, res: Respo
 
     if (platform && platform !== 'all') {
       results = results.filter(a => a.social_platforms?.includes(platform as string));
+    }
+
+    if (followerRange && typeof followerRange === 'string' && followerRange !== 'all') {
+      results = results.filter(a => matchesFollowerRange(a.follower_count, a.subscriber_count, followerRange));
     }
 
     if (search && typeof search === 'string') {
@@ -2917,8 +3128,8 @@ app.patch('/api/admin/creators/:id/status', requireAdminAuth, requireRole(['supe
     const { status, adminNotes } = req.body;
     const callerRole = (req as any).adminRole as 'superadmin' | 'admin';
 
-    const allowed = ['new', 'reviewing', 'shortlisted', 'approved', 'rejected', 'inactive', 'pending', 'reviewed'];
-    if (status && !allowed.includes(status)) {
+    const normalizedStatus = status ? normalizeCreatorStatusForWrite(status) : null;
+    if (status && !normalizedStatus) {
       return res.status(400).json({ error: 'Invalid status code' });
     }
 
@@ -2928,10 +3139,10 @@ app.patch('/api/admin/creators/:id/status', requireAdminAuth, requireRole(['supe
     const newActivity = {
       id: `act_${Date.now()}`,
       event_type: 'status_updated',
-      action: `Status Changed to ${status ? status.toUpperCase() : 'UPDATED'}`,
+      action: `Status Changed to ${normalizedStatus ? normalizedStatus.toUpperCase() : 'UPDATED'}`,
       actor_email: actorEmail,
       timestamp: new Date().toISOString(),
-      details: adminNotes || `Workflow status updated to ${status}.`
+      details: adminNotes || `Workflow status updated to ${normalizedStatus || 'updated'}.`
     };
 
     if (supabaseAdmin) {
@@ -2948,7 +3159,7 @@ app.patch('/api/admin/creators/:id/status', requireAdminAuth, requireRole(['supe
         updated_at: new Date().toISOString(),
         activity_log: updatedLog
       };
-      if (status) updateData.application_status = status;
+      if (normalizedStatus) updateData.application_status = normalizedStatus;
       if (adminNotes !== undefined) updateData.admin_notes = adminNotes;
 
       const { data, error } = await supabaseAdmin
@@ -2972,7 +3183,7 @@ app.patch('/api/admin/creators/:id/status', requireAdminAuth, requireRole(['supe
 
     const item = memoryApplications.find(a => a.id === id || a.application_reference === id);
     if (!item) return res.status(404).json({ error: 'Application not found' });
-    if (status) item.application_status = status;
+    if (normalizedStatus) item.application_status = normalizedStatus;
     if (adminNotes !== undefined) item.admin_notes = adminNotes;
     item.activity_log = [newActivity, ...(item.activity_log || [])];
     item.updated_at = new Date().toISOString();
@@ -3132,7 +3343,7 @@ app.post('/api/admin/creators/:id/payments', requireAdminAuth, requireRole(['sup
   }
 });
 
-// 8. Submit 100-Point Unicorn Creator Score Evaluation (Superadmin, Admin, and Evaluator allowed)
+// 8. Submit 100-Point UNIKORN360 Creator Score Evaluation (Superadmin, Admin, and Evaluator allowed)
 app.post('/api/admin/creators/:id/evaluate', requireAdminAuth, requireRole(['superadmin', 'admin', 'evaluator']), async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
@@ -3188,7 +3399,7 @@ app.post('/api/admin/creators/:id/evaluate', requireAdminAuth, requireRole(['sup
     const newActivity = {
       id: `act_${Date.now()}`,
       event_type: 'evaluation_submitted',
-      action: `Unicorn Score Evaluated: ${total_score}/100`,
+      action: `UNIKORN360 Creator Score Evaluated: ${total_score}/100`,
       actor_email: reviewerEmail,
       timestamp: new Date().toISOString(),
       details: evaluation_notes || 'Score matrix submitted by authorized reviewer.'

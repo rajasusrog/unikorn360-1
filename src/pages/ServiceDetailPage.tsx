@@ -818,6 +818,36 @@ export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({
         </section>
       )}
 
+      {/* Contextual Creator Network Handoff for Influencer & UGC Service Pages */}
+      {(service.slug === 'influencer-campaign-management' || service.slug === 'ugc-content-production') && (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10">
+          <div className="bg-white border border-[#D8DEE5] rounded-xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="max-w-2xl">
+              <span className="text-[10px] font-bold text-[#A57C35] uppercase tracking-[0.2em] block">
+                For Independent Creators
+              </span>
+              <h2 className="text-lg font-bold font-serif text-[#30363D] mt-1">
+                Are You a Content Creator Looking to Join Brand Campaigns?
+              </h2>
+              <p className="text-xs text-[#505B66] mt-1 leading-relaxed">
+                This page is for brands hiring UNIKORN360 to manage campaigns. Tamil content creators, regional influencers, and UGC video producers can register free in the UNIKORN360 Creator Network.
+              </p>
+            </div>
+            <a
+              href="/creators"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/creators');
+              }}
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#214E78] hover:bg-[#173858] text-white text-xs font-semibold uppercase tracking-wider rounded transition-colors whitespace-nowrap shrink-0"
+            >
+              <span>Visit Creator Network</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </a>
+          </div>
+        </section>
+      )}
+
       {/* Bottom Back / Navigation Links */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
         <div className="flex items-center justify-between text-xs font-semibold">

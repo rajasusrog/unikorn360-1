@@ -118,9 +118,10 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
     updateOrCreateMetaByName('twitter:description', safeDescription);
     updateOrCreateMetaByName('twitter:image', resolvedOgImage);
 
-    // 6. Inject Schema JSON-LD if provided
+    // 6. Reconcile Schema JSON-LD without stripping prerendered structured data during hydration
     const activeSchema = schema || structuredData;
     let scriptTag = document.querySelector('script#page-jsonld-schema') as HTMLScriptElement | null;
+    const isNoIndexPage = (robots || '').toLowerCase().includes('noindex');
     if (activeSchema) {
       if (!scriptTag) {
         scriptTag = document.createElement('script');
@@ -129,16 +130,9 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
         document.head.appendChild(scriptTag);
       }
       scriptTag.text = JSON.stringify(activeSchema);
-    } else if (scriptTag) {
+    } else if (isNoIndexPage && scriptTag) {
       scriptTag.remove();
     }
-
-    return () => {
-      const existing = document.querySelector('script#page-jsonld-schema');
-      if (existing) {
-        existing.remove();
-      }
-    };
   }, [title, description, canonicalPath, canonicalUrlProp, omitCanonical, robots, ogType, ogImage, schema, structuredData]);
 
   return null;

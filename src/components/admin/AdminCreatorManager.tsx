@@ -54,6 +54,7 @@ import {
   CreatorEvaluation,
   CreatorPayment
 } from '../../types/creator';
+import { matchesFollowerRange, normalizeInrDisplay } from '../../lib/creatorShared';
 
 interface AdminCreatorManagerProps {
   currentRole?: 'superadmin' | 'admin' | 'evaluator';
@@ -88,8 +89,14 @@ export const AdminCreatorManager: React.FC<AdminCreatorManagerProps> = ({ curren
   const [modalNotes, setModalNotes] = useState<string>('');
   const [saveFeedback, setSaveFeedback] = useState<string>('');
   const [downloadingAsset, setDownloadingAsset] = useState<string | null>(null);
+  const [dossierLoading, setDossierLoading] = useState<boolean>(false);
+  const [dossierError, setDossierError] = useState<string>('');
+  const [dossierNotice, setDossierNotice] = useState<string>('');
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState<boolean>(false);
+  const [deletingCreator, setDeletingCreator] = useState<boolean>(false);
+  const [loadError, setLoadError] = useState<string>('');
 
-  // 100-Point Unicorn Creator Score State
+  // 100-Point UNIKORN360 Creator Score State
   const [evalEngagement, setEvalEngagement] = useState<number>(12);      // Max 15
   const [evalViewsScore, setEvalViewsScore] = useState<number>(8);       // Max 10
   const [evalContent, setEvalContent] = useState<number>(8);             // Max 10
@@ -118,7 +125,7 @@ export const AdminCreatorManager: React.FC<AdminCreatorManagerProps> = ({ curren
   const [payNotes, setPayNotes] = useState('');
   const [paySaveMessage, setPaySaveMessage] = useState('');
 
-  // Calculate live Unicorn Score / 100
+  // Calculate live UNIKORN360 Creator Score / 100
   const computedTotalScore = useMemo(() => {
     return (
       Number(evalEngagement) +
@@ -145,52 +152,7 @@ export const AdminCreatorManager: React.FC<AdminCreatorManagerProps> = ({ curren
     evalReliability
   ]);
 
-  const loadData = async () => {
-    setLoading(true);
-    try {
-      const result = await creatorService.getApplications({
-        status: statusFilter,
-        classification: classificationFilter,
-        district: districtFilter,
-        town: townFilter,
-        category: categoryFilter,
-        language: languageFilter,
-        dialect: dialectFilter,
-        platform: platformFilter,
-        search: searchQuery
-      });
-      setApplications(result.applications);
-      setStatsData(result.stats);
-    } catch (err) {
-      console.error('Failed to load applications:', err);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  };
-
-  useEffect(() => {
-    loadData();
-  }, [statusFilter, classificationFilter, districtFilter, categoryFilter, languageFilter, dialectFilter, platformFilter]);
-
-  const handleManualRefresh = () => {
-    setRefreshing(true);
-    loadData();
-  };
-
-  // Open Dossier Modal
-  const openDossier = (app: CreatorApplicationRecord) => {
-    setSelectedApp(app);
-    setModalStatus(app.status);
-    setModalNotes(app.adminNotes || '');
-    setDossierTab('profile');
-    setSaveFeedback('');
-    setEvalSaveMessage('');
-    setCampaignSaveMessage('');
-    setPaySaveMessage('');
-
-    // Pre-populate evaluation fields if available
-    const existingEval = app.evaluations?.[0];
+  const applyEvaluationFields = (existingEval?: CreatorEvaluation) => {
     if (existingEval) {
       setEvalEngagement(existingEval.engagement_quality ?? 12);
       setEvalViewsScore(existingEval.average_views_score ?? 8);
@@ -205,7 +167,6 @@ export const AdminCreatorManager: React.FC<AdminCreatorManagerProps> = ({ curren
       setEvalNotes(existingEval.evaluation_notes || '');
       setEvaluatorName(existingEval.evaluated_by_name || 'Lead Evaluator');
     } else {
-      // Defaults
       setEvalEngagement(12);
       setEvalViewsScore(8);
       setEvalContent(8);
@@ -217,12 +178,80 @@ export const AdminCreatorManager: React.FC<AdminCreatorManagerProps> = ({ curren
       setEvalCostEfficiency(4);
       setEvalReliability(4);
       setEvalNotes('');
+      setEvaluatorName('Lead Evaluator');
+    }
+  };
+
+  const loadData = async () => {
+    setLoading(true);
+    setLoadError('');
+    try {
+      const result = await creatorService.getApplications({
+        status: statusFilter,
+        classification: classificationFilter,
+        district: districtFilter,
+        town: townFilter,
+        category: categoryFilter,
+        language: languageFilter,
+        dialect: dialectFilter,
+        platform: platformFilter,
+        followerRange: followerRangeFilter,
+        search: searchQuery
+      });
+      setApplications(result.applications);
+      setStatsData(result.stats);
+    } catch (err: any) {
+      console.error('Failed to load applications:', err);
+      setLoadError(err?.message || 'Failed to load creator applications.');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  };
+
+  useEffect(() => {
+    loadData();
+  }, [statusFilter, classificationFilter, districtFilter, categoryFilter, languageFilter, dialectFilter, platformFilter, followerRangeFilter]);
+
+  const handleManualRefresh = () => {
+    setRefreshing(true);
+    loadData();
+  };
+
+  // Open Dossier Modal & Load Full Dossier (Assets + Evaluations + Audience Insights)
+  const openDossier = async (app: CreatorApplicationRecord) => {
+    setSelectedApp(app);
+    setModalStatus(app.status);
+    setModalNotes(app.adminNotes || '');
+    setDossierTab('profile');
+    setSaveFeedback('');
+    setEvalSaveMessage('');
+    setCampaignSaveMessage('');
+    setPaySaveMessage('');
+    setDossierError('');
+    setDossierNotice('');
+    setShowDeleteConfirm(false);
+    applyEvaluationFields(app.evaluations?.[0]);
+
+    setDossierLoading(true);
+    try {
+      const fullDossier = await creatorService.getApplicationDossier(app.id);
+      setSelectedApp((prev) => (prev && prev.id === app.id ? fullDossier : prev));
+      setModalStatus(fullDossier.status);
+      setModalNotes(fullDossier.adminNotes || '');
+      applyEvaluationFields(fullDossier.evaluations?.[0]);
+      setApplications((prev) => prev.map((item) => (item.id === fullDossier.id ? fullDossier : item)));
+    } catch (err: any) {
+      setDossierError(`Could not load full dossier details: ${err?.message || 'Unknown error'}`);
+    } finally {
+      setDossierLoading(false);
     }
   };
 
   // Status & Notes Update
   const handleUpdateStatus = async () => {
     if (!selectedApp) return;
+    setDossierError('');
     try {
       await creatorService.updateApplicationStatus(selectedApp.id, modalStatus, modalNotes);
       setSaveFeedback('Workflow status & audit notes successfully updated.');
@@ -233,13 +262,14 @@ export const AdminCreatorManager: React.FC<AdminCreatorManagerProps> = ({ curren
 
       setTimeout(() => setSaveFeedback(''), 3000);
     } catch (e: any) {
-      alert(`Update failed: ${e.message}`);
+      setDossierError(`Status update failed: ${e?.message || 'Unexpected error'}`);
     }
   };
 
-  // Save 100-Point Unicorn Score
+  // Save 100-Point UNIKORN360 Creator Score
   const handleSaveEvaluation = async () => {
     if (!selectedApp) return;
+    setDossierError('');
     try {
       const evaluationPayload: CreatorEvaluation = {
         application_id: selectedApp.id,
@@ -258,25 +288,26 @@ export const AdminCreatorManager: React.FC<AdminCreatorManagerProps> = ({ curren
       };
 
       const result = await creatorService.submitEvaluation(selectedApp.id, evaluationPayload);
-      setEvalSaveMessage(`Unicorn Score saved: ${result.total_score}/100 recorded in database.`);
+      setEvalSaveMessage(`UNIKORN360 Creator Score saved: ${result.total_score}/100 recorded in database.`);
 
       // Update in local state
       setSelectedApp(prev => prev ? ({
         ...prev,
         latestScore: result.total_score,
-        evaluations: [evaluationPayload, ...(prev.evaluations || [])]
+        evaluations: [{ ...evaluationPayload, total_score: result.total_score, created_at: new Date().toISOString() }, ...(prev.evaluations || [])]
       }) : null);
       setApplications(prev => prev.map(a => a.id === selectedApp.id ? { ...a, latestScore: result.total_score } : a));
 
       setTimeout(() => setEvalSaveMessage(''), 4000);
     } catch (e: any) {
-      alert(`Failed to save evaluation: ${e.message}`);
+      setDossierError(`Failed to save evaluation: ${e?.message || 'Unexpected error'}`);
     }
   };
 
   // Add Campaign Match Tag
   const handleAddCampaign = async (campaignTitle: string) => {
     if (!selectedApp || !campaignTitle.trim()) return;
+    setDossierError('');
     const currentMatches = selectedApp.campaignMatches || [];
     if (currentMatches.includes(campaignTitle.trim())) return;
 
@@ -289,13 +320,14 @@ export const AdminCreatorManager: React.FC<AdminCreatorManagerProps> = ({ curren
       setCampaignSaveMessage(`Assigned to "${campaignTitle.trim()}".`);
       setTimeout(() => setCampaignSaveMessage(''), 3000);
     } catch (e: any) {
-      alert(`Failed to assign campaign: ${e.message}`);
+      setDossierError(`Failed to assign campaign: ${e?.message || 'Unexpected error'}`);
     }
   };
 
   // Remove Campaign Tag
   const handleRemoveCampaign = async (campaignTitle: string) => {
     if (!selectedApp) return;
+    setDossierError('');
     const currentMatches = selectedApp.campaignMatches || [];
     const updated = currentMatches.filter(c => c !== campaignTitle);
     try {
@@ -303,21 +335,30 @@ export const AdminCreatorManager: React.FC<AdminCreatorManagerProps> = ({ curren
       setSelectedApp(prev => prev ? ({ ...prev, campaignMatches: updated }) : null);
       setApplications(prev => prev.map(a => a.id === selectedApp.id ? { ...a, campaignMatches: updated } : a));
     } catch (e: any) {
-      alert(`Failed to remove campaign: ${e.message}`);
+      setDossierError(`Failed to remove campaign: ${e?.message || 'Unexpected error'}`);
     }
   };
 
-  // Permanently Delete Creator (Superadmin only)
-  const handleDeleteCreator = async () => {
+  // Permanently Delete Creator (Superadmin only — inline confirmation modal, no window.confirm)
+  const handleDeleteCreator = () => {
     if (!selectedApp) return;
-    if (confirm(`Are you sure you want to permanently delete creator application ${selectedApp.referenceNumber} (${selectedApp.fullName})? This action is strictly restricted to Superadmins and is irreversible.`)) {
-      try {
-        await creatorService.deleteApplication(selectedApp.id);
-        setApplications(prev => prev.filter(a => a.id !== selectedApp.id));
-        setSelectedApp(null);
-      } catch (err: any) {
-        alert(`Delete failed: ${err.message}`);
-      }
+    setDossierError('');
+    setShowDeleteConfirm(true);
+  };
+
+  const confirmDeleteCreator = async () => {
+    if (!selectedApp) return;
+    setDeletingCreator(true);
+    setDossierError('');
+    try {
+      await creatorService.deleteApplication(selectedApp.id);
+      setApplications(prev => prev.filter(a => a.id !== selectedApp.id));
+      setShowDeleteConfirm(false);
+      setSelectedApp(null);
+    } catch (err: any) {
+      setDossierError(`Delete failed: ${err?.message || 'Unexpected error'}`);
+    } finally {
+      setDeletingCreator(false);
     }
   };
 
@@ -325,6 +366,7 @@ export const AdminCreatorManager: React.FC<AdminCreatorManagerProps> = ({ curren
   const handleRecordPayment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedApp || !payCampaign || !payAmount) return;
+    setDossierError('');
 
     try {
       await creatorService.recordPayment(selectedApp.id, {
@@ -364,26 +406,34 @@ export const AdminCreatorManager: React.FC<AdminCreatorManagerProps> = ({ curren
       setPaySaveMessage('Payment logged successfully.');
       setTimeout(() => setPaySaveMessage(''), 3000);
     } catch (e: any) {
-      alert(`Failed to record payment: ${e.message}`);
+      setDossierError(`Failed to record payment: ${e?.message || 'Unexpected error'}`);
     }
   };
 
-  // Download signed asset
+  // Download signed asset via safe temporary anchor element (no window.open)
   const handleDownloadAsset = async (storagePath?: string) => {
+    setDossierError('');
+    setDossierNotice('');
     if (!storagePath) {
-      alert('No storage path found for this asset.');
+      setDossierError('No storage path found for this asset.');
       return;
     }
     setDownloadingAsset(storagePath);
     try {
       const signedUrl = await creatorService.getSignedDownloadUrl(storagePath);
       if (signedUrl && !signedUrl.startsWith('data:')) {
-        window.open(signedUrl, '_blank', 'noopener,noreferrer');
+        const anchor = document.createElement('a');
+        anchor.href = signedUrl;
+        anchor.target = '_blank';
+        anchor.rel = 'noopener noreferrer';
+        document.body.appendChild(anchor);
+        anchor.click();
+        document.body.removeChild(anchor);
       } else {
-        alert('File is securely stored in private bucket. Signed download link authorized.');
+        setDossierNotice('File is stored in the private creator bucket. Signed URL authorization succeeded.');
       }
     } catch (e: any) {
-      alert(`Download authorization failed: ${e.message}`);
+      setDossierError(`Download authorization failed: ${e?.message || 'Unexpected error'}`);
     } finally {
       setDownloadingAsset(null);
     }
@@ -412,15 +462,11 @@ export const AdminCreatorManager: React.FC<AdminCreatorManagerProps> = ({ curren
         if (!app.cityTown.toLowerCase().includes(townFilter.trim().toLowerCase())) return false;
       }
 
-      // Follower range filter
+      // Follower range filter (handles K/M/L notation and subscriberCount fallback)
       if (followerRangeFilter !== 'all') {
-        const raw = app.followerCount.replace(/[^0-9]/g, '');
-        const count = parseInt(raw, 10) || 0;
-        if (followerRangeFilter === '<10k' && count >= 10000) return false;
-        if (followerRangeFilter === '10k-50k' && (count < 10000 || count > 50000)) return false;
-        if (followerRangeFilter === '50k-100k' && (count < 50000 || count > 100000)) return false;
-        if (followerRangeFilter === '100k-500k' && (count < 100000 || count > 500000)) return false;
-        if (followerRangeFilter === '500k+' && count < 500000) return false;
+        if (!matchesFollowerRange(app.followerCount, app.subscriberCount, followerRangeFilter)) {
+          return false;
+        }
       }
 
       return true;
@@ -490,6 +536,22 @@ export const AdminCreatorManager: React.FC<AdminCreatorManagerProps> = ({ curren
 
   return (
     <div className="space-y-6 text-left">
+      {loadError && (
+        <div role="alert" className="p-3.5 rounded-xl bg-rose-950/70 border border-rose-800 text-rose-200 text-xs flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+            <span>{loadError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={handleManualRefresh}
+            className="px-3 py-1 rounded-lg bg-rose-900/70 hover:bg-rose-800 text-white font-semibold cursor-pointer shrink-0"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
       {/* Top Banner: Private Access & Human Review Guarantee */}
       <div className="bg-gradient-to-r from-[#081B37] via-[#0A2246] to-[#081B37] border border-cyan-500/20 rounded-2xl p-5 sm:p-6 shadow-xl relative overflow-hidden">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
@@ -958,7 +1020,7 @@ export const AdminCreatorManager: React.FC<AdminCreatorManagerProps> = ({ curren
                     <th className="py-3.5 px-4">Reference & Name</th>
                     <th className="py-3.5 px-3">Location</th>
                     <th className="py-3.5 px-3">Level (L1-L6)</th>
-                    <th className="py-3.5 px-3">Unicorn Score / 100</th>
+                    <th className="py-3.5 px-3">UNIKORN360 Score / 100</th>
                     <th className="py-3.5 px-3">Platform & Reach</th>
                     <th className="py-3.5 px-3">Categories & Campaigns</th>
                     <th className="py-3.5 px-3">Workflow Status</th>
@@ -1011,7 +1073,7 @@ export const AdminCreatorManager: React.FC<AdminCreatorManagerProps> = ({ curren
                             </span>
                           </td>
 
-                          {/* Unicorn Score / 100 */}
+                          {/* UNIKORN360 Creator Score / 100 */}
                           <td className="py-3.5 px-3">
                             {app.latestScore ? (
                               <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-mono font-bold border ${getScoreBadgeColor(app.latestScore)}`}>
@@ -1121,7 +1183,7 @@ export const AdminCreatorManager: React.FC<AdminCreatorManagerProps> = ({ curren
                   </span>
                   {selectedApp.latestScore && (
                     <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold border ${getScoreBadgeColor(selectedApp.latestScore)}`}>
-                      ★ {selectedApp.latestScore}/100 Unicorn Score
+                      ★ {selectedApp.latestScore}/100 UNIKORN360 Score
                     </span>
                   )}
                 </div>
@@ -1153,7 +1215,10 @@ export const AdminCreatorManager: React.FC<AdminCreatorManagerProps> = ({ curren
                   </button>
                 )}
                 <button
-                  onClick={() => setSelectedApp(null)}
+                  onClick={() => {
+                    setShowDeleteConfirm(false);
+                    setSelectedApp(null);
+                  }}
                   className="w-8 h-8 rounded-lg bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center transition-colors"
                 >
                   <X className="w-4 h-4" />
@@ -1161,13 +1226,41 @@ export const AdminCreatorManager: React.FC<AdminCreatorManagerProps> = ({ curren
               </div>
             </div>
 
+            {/* Inline Delete Confirmation Banner (Superadmin Only) */}
+            {showDeleteConfirm && currentRole === 'superadmin' && (
+              <div role="alert" className="px-5 sm:px-6 py-3 bg-rose-950/80 border-b border-rose-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                <div className="text-rose-200">
+                  <strong className="text-rose-300">Permanent Deletion:</strong> Delete creator application{' '}
+                  <span className="font-mono font-bold text-white">{selectedApp.referenceNumber}</span> ({selectedApp.fullName})? This cannot be undone.
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setShowDeleteConfirm(false)}
+                    disabled={deletingCreator}
+                    className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={confirmDeleteCreator}
+                    disabled={deletingCreator}
+                    className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold cursor-pointer disabled:opacity-60"
+                  >
+                    {deletingCreator ? 'Deleting...' : 'Confirm Delete'}
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* Dossier Tabs */}
             <div className="flex items-center gap-1 bg-[#071933] px-5 sm:px-6 border-b border-slate-800 overflow-x-auto text-xs py-2">
               {[
                 { id: 'profile', label: 'Profile & Socials', icon: Users },
                 { id: 'assets', label: 'Media Assets & Files', icon: Video },
                 { id: 'commercials', label: 'Pricing & Gear', icon: DollarSign },
-                { id: 'score', label: 'Unicorn Score / 100', icon: Sparkles },
+                { id: 'score', label: 'UNIKORN360 Score / 100', icon: Sparkles },
                 { id: 'campaigns', label: 'Campaign Matches', icon: Tag },
                 ...(currentRole !== 'evaluator' ? [{ id: 'payments', label: 'Payment History', icon: CreditCard }] : []),
                 { id: 'activity', label: 'Activity Audit Log', icon: History }
@@ -1193,6 +1286,46 @@ export const AdminCreatorManager: React.FC<AdminCreatorManagerProps> = ({ curren
 
             {/* Modal Body / Tab Content */}
             <div className="p-5 sm:p-6 overflow-y-auto space-y-6 flex-1 text-xs">
+              {dossierLoading && (
+                <div className="p-2.5 rounded-xl bg-cyan-950/40 border border-cyan-800/50 text-cyan-200 flex items-center gap-2">
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin text-[#43C8E8]" />
+                  <span>Loading full creator dossier, uploaded assets, and latest evaluation history...</span>
+                </div>
+              )}
+
+              {dossierError && (
+                <div role="alert" className="p-3 rounded-xl bg-rose-950/70 border border-rose-800 text-rose-200 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+                    <span>{dossierError}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setDossierError('')}
+                    className="p-1 text-rose-300 hover:text-white cursor-pointer"
+                    aria-label="Dismiss error"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+
+              {dossierNotice && (
+                <div className="p-3 rounded-xl bg-cyan-950/50 border border-cyan-800 text-cyan-200 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <Info className="w-4 h-4 text-[#43C8E8] shrink-0" />
+                    <span>{dossierNotice}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setDossierNotice('')}
+                    className="p-1 text-cyan-300 hover:text-white cursor-pointer"
+                    aria-label="Dismiss notice"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
               
               {/* TAB 1: Profile & Socials */}
               {dossierTab === 'profile' && (
@@ -1482,37 +1615,37 @@ export const AdminCreatorManager: React.FC<AdminCreatorManagerProps> = ({ curren
                 <div className="space-y-6">
                   <div>
                     <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider mb-3">
-                      Indicative Creator Compensation & Rates
+                      Indicative Creator Compensation &amp; Rates
                     </h4>
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
                       <div className="p-3.5 rounded-xl bg-slate-900 border border-slate-800">
                         <span className="text-[10px] text-slate-400 block">UGC Video Ad</span>
                         <span className="text-base font-bold text-[#F3C94F] mt-1 block">
-                          {selectedApp.rateUgcVideo ? `₹${selectedApp.rateUgcVideo}` : '₹1,500 - ₹3,000'}
+                          {normalizeInrDisplay(selectedApp.rateUgcVideo, '₹1,500 - ₹3,000')}
                         </span>
                       </div>
                       <div className="p-3.5 rounded-xl bg-slate-900 border border-slate-800">
                         <span className="text-[10px] text-slate-400 block">Sponsored Reel / Post</span>
                         <span className="text-base font-bold text-[#F3C94F] mt-1 block">
-                          {selectedApp.rateSponsoredReel ? `₹${selectedApp.rateSponsoredReel}` : '₹3,500 - ₹8,000'}
+                          {normalizeInrDisplay(selectedApp.rateSponsoredReel, '₹3,500 - ₹8,000')}
                         </span>
                       </div>
                       <div className="p-3.5 rounded-xl bg-slate-900 border border-slate-800">
                         <span className="text-[10px] text-slate-400 block">Story Post</span>
                         <span className="text-base font-bold text-white mt-1 block">
-                          {selectedApp.rateStory ? `₹${selectedApp.rateStory}` : '₹800 - ₹1,500'}
+                          {normalizeInrDisplay(selectedApp.rateStory, '₹800 - ₹1,500')}
                         </span>
                       </div>
                       <div className="p-3.5 rounded-xl bg-slate-900 border border-slate-800">
                         <span className="text-[10px] text-slate-400 block">On-Location Daily</span>
                         <span className="text-base font-bold text-white mt-1 block">
-                          {selectedApp.rateOnLocationDaily ? `₹${selectedApp.rateOnLocationDaily}` : 'Negotiable'}
+                          {normalizeInrDisplay(selectedApp.rateOnLocationDaily, 'Negotiable')}
                         </span>
                       </div>
                       <div className="p-3.5 rounded-xl bg-slate-900 border border-slate-800">
                         <span className="text-[10px] text-slate-400 block">Production Extras</span>
                         <span className="text-base font-bold text-white mt-1 block">
-                          {selectedApp.rateAdditionalProduction || 'Standard'}
+                          {normalizeInrDisplay(selectedApp.rateAdditionalProduction, 'Standard')}
                         </span>
                       </div>
                     </div>
@@ -1536,21 +1669,78 @@ export const AdminCreatorManager: React.FC<AdminCreatorManagerProps> = ({ curren
                     </div>
                   </div>
 
-                  {/* Previous Campaigns */}
-                  <div>
-                    <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">
-                      Previous Brand Collaboration Experience
-                    </h4>
-                    <div className="p-3.5 rounded-xl bg-slate-900 border border-slate-800">
-                      <p className="text-slate-300 leading-relaxed">
-                        {selectedApp.priorCollabDetails || 'Open to initial brand collaborations with UNIKORN360 guidance.'}
-                      </p>
+                  {/* Production Gear & Travel */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+                      <h4 className="text-[11px] font-bold text-[#43C8E8] uppercase tracking-wider">
+                        Production Equipment &amp; Setup
+                      </h4>
+                      {selectedApp.equipmentSummary && selectedApp.equipmentSummary.length > 0 ? (
+                        <div className="flex flex-wrap gap-1.5">
+                          {selectedApp.equipmentSummary.map((gear, idx) => (
+                            <span key={idx} className="px-2.5 py-1 rounded-lg bg-[#06162D] text-slate-200 border border-slate-800 text-[11px]">
+                              {gear}
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-slate-400">No specific equipment list recorded.</p>
+                      )}
+                      {selectedApp.equipmentOther && (
+                        <p className="text-[11px] text-slate-300 pt-1 border-t border-slate-800">
+                          Other gear: <span className="text-white">{selectedApp.equipmentOther}</span>
+                        </p>
+                      )}
                     </div>
+
+                    <div className="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+                      <h4 className="text-[11px] font-bold text-[#F3C94F] uppercase tracking-wider">
+                        Travel &amp; Campaign Territory
+                      </h4>
+                      <p className="text-slate-200">
+                        Travel Availability: <span className="font-semibold text-white">{selectedApp.travelAvailability || 'Not specified'}</span>
+                      </p>
+                      {selectedApp.preferredCampaignLocations && (
+                        <p className="text-slate-300">
+                          Preferred Locations: <span className="text-white">{selectedApp.preferredCampaignLocations}</span>
+                        </p>
+                      )}
+                      {selectedApp.otherCategoryText && (
+                        <p className="text-slate-300">
+                          Custom Category Note: <span className="text-white">{selectedApp.otherCategoryText}</span>
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Previous Campaigns & Additional Notes */}
+                  <div className="space-y-3">
+                    <div>
+                      <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">
+                        Previous Brand Collaboration Experience
+                      </h4>
+                      <div className="p-3.5 rounded-xl bg-slate-900 border border-slate-800">
+                        <p className="text-slate-300 leading-relaxed">
+                          {selectedApp.priorCollabDetails || 'Open to initial brand collaborations with UNIKORN360 guidance.'}
+                        </p>
+                      </div>
+                    </div>
+
+                    {selectedApp.additionalNotes && (
+                      <div>
+                        <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">
+                          Applicant Notes
+                        </h4>
+                        <div className="p-3.5 rounded-xl bg-slate-900 border border-slate-800">
+                          <p className="text-slate-300 leading-relaxed">{selectedApp.additionalNotes}</p>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
 
-              {/* TAB 4: Unicorn Creator Score / 100 */}
+              {/* TAB 4: UNIKORN360 Creator Score / 100 */}
               {dossierTab === 'score' && (
                 <div className="space-y-6">
                   {/* Score Header */}

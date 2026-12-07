@@ -4,6 +4,7 @@ import {
   requireEdgeAdmin,
   UUID_REGEX
 } from '../../../_lib/edgeSecurity';
+import { projectCreatorRecordForRole } from '../../../../src/lib/creatorShared';
 
 const BASE_CREATOR_COLUMNS = [
   'id',
@@ -86,12 +87,13 @@ export async function onRequestGet(context: {
       return jsonApiResponse({ error: 'Creator application not found.' }, 404);
     }
 
-    if (!includeRestrictedFields) {
-      delete app.admin_notes;
-      delete app.payments;
+    if (Array.isArray(app.evaluations)) {
+      app.evaluations = [...app.evaluations].sort((a, b) =>
+        String(b?.created_at || '').localeCompare(String(a?.created_at || ''))
+      );
     }
 
-    return jsonApiResponse({ application: app }, 200);
+    return jsonApiResponse({ application: projectCreatorRecordForRole(app, admin.role) }, 200);
   } catch (err) {
     console.error('GET /api/admin/creators/:id error:', err);
     return jsonApiResponse({ error: 'Failed to retrieve creator dossier.' }, 500);

@@ -4,15 +4,10 @@ import {
   requireEdgeAdmin,
   UUID_REGEX
 } from '../../../../_lib/edgeSecurity';
-
-const ALLOWED_CREATOR_STATUSES = [
-  'pending',
-  'under_review',
-  'shortlisted',
-  'approved',
-  'rejected',
-  'inactive'
-];
+import {
+  normalizeCreatorStatusForWrite,
+  projectCreatorRecordForRole
+} from '../../../../../src/lib/creatorShared';
 
 export async function onRequestPatch(context: {
   request: Request;
@@ -35,8 +30,8 @@ export async function onRequestPatch(context: {
     return jsonApiResponse({ error: 'Invalid JSON request body.' }, 400);
   }
 
-  const status = String(body.status || '').trim();
-  if (!ALLOWED_CREATOR_STATUSES.includes(status)) {
+  const normalizedStatus = normalizeCreatorStatusForWrite(body.status);
+  if (!normalizedStatus) {
     return jsonApiResponse({ error: 'Invalid creator application status.' }, 400);
   }
 
@@ -55,19 +50,21 @@ export async function onRequestPatch(context: {
       ? ((await existingRes.json().catch(() => [])) as Array<{ activity_log?: unknown[] }>)
       : [];
     const currentLog = Array.isArray(existingRows?.[0]?.activity_log) ? existingRows[0].activity_log : [];
-    const nextLog = [
-      ...currentLog,
-      {
-        id: `act-${Date.now()}`,
-        action: `Status updated to ${status}`,
-        actor_email: admin.user.email,
-        timestamp: new Date().toISOString(),
-        details: typeof body.adminNotes === 'string' && body.adminNotes.trim() ? 'Admin notes updated.' : 'Status changed.'
-      }
-    ];
+    const newActivity = {
+      id: `act_${Date.now()}`,
+      event_type: 'status_updated',
+      action: `Status Changed to ${normalizedStatus.toUpperCase()}`,
+      actor_email: admin.user.email,
+      timestamp: new Date().toISOString(),
+      details:
+        typeof body.adminNotes === 'string' && body.adminNotes.trim()
+          ? body.adminNotes.trim().slice(0, 500)
+          : `Workflow status updated to ${normalizedStatus}.`
+    };
+    const nextLog = [newActivity, ...currentLog];
 
     const patchBody: Record<string, unknown> = {
-      application_status: status,
+      application_status: normalizedStatus,
       activity_log: nextLog,
       updated_at: new Date().toISOString()
     };
@@ -93,7 +90,10 @@ export async function onRequestPatch(context: {
       return jsonApiResponse({ error: 'Creator application not found.' }, 404);
     }
 
-    return jsonApiResponse({ success: true, application: rows[0] }, 200);
+    return jsonApiResponse(
+      { success: true, application: projectCreatorRecordForRole(rows[0], admin.role) },
+      200
+    );
   } catch (err) {
     console.error('PATCH /api/admin/creators/:id/status error:', err);
     return jsonApiResponse({ error: 'Failed to update creator status.' }, 500);

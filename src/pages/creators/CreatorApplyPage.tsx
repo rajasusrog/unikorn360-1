@@ -34,13 +34,33 @@ import {
 import { 
   CreatorApplicationFormData, 
   CreatorUploadedFile, 
-  CreatorClassification 
+  CreatorClassification,
+  CLASSIFICATION_LABELS
 } from '../../types/creator';
 import {
   TurnstileChallengeController,
   TurnstileVerificationError,
   isRegisteredTurnstileHost
 } from '../../lib/turnstile';
+import {
+  trackCreatorFunnelEvent,
+  saveRecentCreatorReference
+} from '../../lib/creatorAnalytics';
+
+function isValidHttpUrl(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return (
+      (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
+      Boolean(parsed.hostname) &&
+      parsed.hostname.includes('.')
+    );
+  } catch {
+    return false;
+  }
+}
 
 interface CreatorApplyPageProps {
   onNavigate: (path: string) => void;
@@ -70,7 +90,7 @@ const INITIAL_FORM_DATA: CreatorApplicationFormData = {
   primaryLanguage: 'Tamil',
   additionalLanguages: ['English'],
   regionalDialects: ['Standard / Neutral Tamil'],
-  classification: 'ugc',
+  classification: 'l1_community',
   audienceLocation: 'Tamil Nadu',
   genderBreakdown: '',
   topAgeGroup: '18 - 35 years',
@@ -116,9 +136,14 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isVerifyingSecurity, setIsVerifyingSecurity] = useState(false);
   const [serverError, setServerError] = useState<string>('');
+  const [uploadNotice, setUploadNotice] = useState<string>('');
   const [websiteHp, setWebsiteHp] = useState<string>('');
   const turnstileContainerRef = useRef<HTMLDivElement | null>(null);
   const turnstileControllerRef = useRef<TurnstileChallengeController | null>(null);
+
+  useEffect(() => {
+    trackCreatorFunnelEvent('creator_application_started', { step: 1 });
+  }, []);
 
   useEffect(() => {
     if (currentStep !== 6 || !isRegisteredTurnstileHost()) {
@@ -182,11 +207,28 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
   const validateStep2 = (): boolean => {
     const errs: Record<string, string> = {};
     if (formData.primaryPlatform === 'Instagram' && !formData.instagramUrl.trim()) {
-      errs.instagramUrl = 'Please provide your Instagram profile link or handle.';
+      errs.instagramUrl = 'Please provide your Instagram profile link (https://instagram.com/...).';
+    } else if (formData.instagramUrl.trim() && !isValidHttpUrl(formData.instagramUrl)) {
+      errs.instagramUrl = 'Enter a valid https:// or http:// Instagram profile URL.';
     }
+
     if (formData.primaryPlatform === 'YouTube' && !formData.youtubeUrl.trim()) {
-      errs.youtubeUrl = 'Please provide your YouTube channel link.';
+      errs.youtubeUrl = 'Please provide your YouTube channel link (https://youtube.com/...).';
+    } else if (formData.youtubeUrl.trim() && !isValidHttpUrl(formData.youtubeUrl)) {
+      errs.youtubeUrl = 'Enter a valid https:// or http:// YouTube channel URL.';
     }
+
+    if (
+      (formData.primaryPlatform === 'Facebook' ||
+        formData.primaryPlatform === 'LinkedIn' ||
+        formData.primaryPlatform === 'Other') &&
+      !formData.otherPlatformUrl.trim()
+    ) {
+      errs.otherPlatformUrl = `Please provide your ${formData.primaryPlatform} profile or portfolio link.`;
+    } else if (formData.otherPlatformUrl.trim() && !isValidHttpUrl(formData.otherPlatformUrl)) {
+      errs.otherPlatformUrl = 'Enter a valid https:// or http:// profile or portfolio URL.';
+    }
+
     if (!formData.followerCount.trim() && !formData.subscriberCount.trim()) {
       errs.followerCount = 'Please indicate your approximate followers or subscribers (or 0 for new UGC creators).';
     }
@@ -207,12 +249,34 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
   // Step 4 Validation
   const validateStep4 = (): boolean => {
     const errs: Record<string, string> = {};
-    const validLinksCount = formData.sampleLinks.filter(l => l.trim().length > 0).length;
-    const uploadedVideosCount = formData.uploadedVideos.length;
-    const totalPortfolioItems = validLinksCount + uploadedVideosCount;
+    const anyUploading =
+      formData.uploadedVideos.some((v) => v.status === 'uploading') ||
+      formData.uploadedInsights.some((i) => i.status === 'uploading') ||
+      formData.uploadedMediaKit?.status === 'uploading';
+
+    if (anyUploading) {
+      errs.portfolio = 'Please wait for your active file uploads to complete before continuing.';
+      setErrors(errs);
+      return false;
+    }
+
+    const nonEmptyLinks = formData.sampleLinks.map((l) => l.trim()).filter(Boolean);
+    const hasInvalidSampleLink = nonEmptyLinks.some((link) => !isValidHttpUrl(link));
+    if (hasInvalidSampleLink) {
+      errs.portfolio = 'Every portfolio link must be a valid https:// or http:// URL.';
+      setErrors(errs);
+      return false;
+    }
+
+    const validLinksCount = nonEmptyLinks.length;
+    const readyVideosCount = formData.uploadedVideos.filter(v => v.status === 'ready').length;
+    const failedVideosCount = formData.uploadedVideos.filter(v => v.status === 'error').length;
+    const totalPortfolioItems = validLinksCount + readyVideosCount;
 
     if (totalPortfolioItems < 2) {
-      errs.portfolio = 'Please provide at least 2 portfolio examples (either sample video links or video file uploads).';
+      errs.portfolio = failedVideosCount > 0
+        ? 'One or more video uploads failed. Remove failed uploads or provide at least 2 completed portfolio examples (sample links or successfully uploaded videos).'
+        : 'Please provide at least 2 portfolio examples (either sample video links or completed video file uploads).';
     }
 
     setErrors(errs);
@@ -250,6 +314,7 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
     else if (currentStep === 5) isValid = validateStep5();
 
     if (isValid) {
+      trackCreatorFunnelEvent('creator_step_completed', { step: currentStep });
       setCurrentStep(prev => Math.min(prev + 1, 6));
       window.scrollTo({ top: 100, behavior: 'smooth' });
     }
@@ -279,9 +344,11 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
   const handleVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
+    setUploadNotice('');
 
     if (formData.uploadedVideos.length + files.length > 3) {
-      alert('You can upload a maximum of 3 video samples.');
+      setUploadNotice('You can upload a maximum of 3 video samples.');
+      e.target.value = '';
       return;
     }
 
@@ -291,15 +358,15 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
     for (let i = 0; i < filesArray.length; i++) {
       const file = filesArray[i];
       const validTypes = ['video/mp4', 'video/quicktime'];
-      const isMovOrMp4 = validTypes.includes(file.type) || file.name.endsWith('.mp4') || file.name.endsWith('.mov');
+      const isMovOrMp4 = validTypes.includes(file.type) || /\.(mp4|mov)$/i.test(file.name);
       
       if (!isMovOrMp4) {
-        alert(`File "${file.name}" is not MP4 or MOV. Please upload only MP4 or MOV videos.`);
+        setUploadNotice(`File "${file.name}" is not MP4 or MOV. Please upload only MP4 or MOV videos.`);
         continue;
       }
 
       if (file.size > 30 * 1024 * 1024) {
-        alert(`File "${file.name}" exceeds the 30 MB size limit.`);
+        setUploadNotice(`File "${file.name}" exceeds the 30 MB size limit.`);
         continue;
       }
 
@@ -319,6 +386,7 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
         uploadedVideos: [...prev.uploadedVideos, placeholder]
       }));
 
+      trackCreatorFunnelEvent('creator_upload_started', { assetCategory: 'video_sample' });
       try {
         const result = await creatorService.uploadFileSecurely(file, 'video_sample', (pct) => {
           updateVideoProgress(fileId, { progress: pct });
@@ -329,10 +397,15 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
           status: 'ready',
           storagePath: result.storagePath
         });
+        trackCreatorFunnelEvent('creator_upload_success', { assetCategory: 'video_sample' });
       } catch (err: any) {
         updateVideoProgress(fileId, {
           status: 'error',
           errorMessage: err.message || 'Upload failed'
+        });
+        trackCreatorFunnelEvent('creator_upload_failed', {
+          assetCategory: 'video_sample',
+          errorCode: typeof err?.code === 'string' ? err.code : 'UPLOAD_FAILED'
         });
       }
     }
@@ -345,9 +418,11 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
   const handleInsightUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
+    setUploadNotice('');
 
     if (formData.uploadedInsights.length + files.length > 5) {
-      alert('You can upload a maximum of 5 audience insight screenshots.');
+      setUploadNotice('You can upload a maximum of 5 audience insight screenshots.');
+      e.target.value = '';
       return;
     }
 
@@ -360,12 +435,12 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
       const isValid = validTypes.includes(file.type) || /\.(jpg|jpeg|png|pdf)$/i.test(file.name);
       
       if (!isValid) {
-        alert(`File "${file.name}" is not JPG, PNG, or PDF.`);
+        setUploadNotice(`File "${file.name}" is not JPG, PNG, or PDF.`);
         continue;
       }
 
       if (file.size > 5 * 1024 * 1024) {
-        alert(`File "${file.name}" exceeds the 5 MB limit.`);
+        setUploadNotice(`File "${file.name}" exceeds the 5 MB limit.`);
         continue;
       }
 
@@ -385,6 +460,7 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
         uploadedInsights: [...prev.uploadedInsights, placeholder]
       }));
 
+      trackCreatorFunnelEvent('creator_upload_started', { assetCategory: 'audience_insight' });
       try {
         const result = await creatorService.uploadFileSecurely(file, 'audience_insight', (pct) => {
           updateInsightProgress(fileId, { progress: pct });
@@ -395,10 +471,15 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
           status: 'ready',
           storagePath: result.storagePath
         });
+        trackCreatorFunnelEvent('creator_upload_success', { assetCategory: 'audience_insight' });
       } catch (err: any) {
         updateInsightProgress(fileId, {
           status: 'error',
           errorMessage: err.message || 'Upload failed'
+        });
+        trackCreatorFunnelEvent('creator_upload_failed', {
+          assetCategory: 'audience_insight',
+          errorCode: typeof err?.code === 'string' ? err.code : 'UPLOAD_FAILED'
         });
       }
     }
@@ -411,14 +492,17 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
   const handleMediaKitUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setUploadNotice('');
 
-    if (file.type !== 'application/pdf' && !file.name.endsWith('.pdf')) {
-      alert('Media kit must be a PDF file.');
+    if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) {
+      setUploadNotice('Media kit must be a PDF file.');
+      e.target.value = '';
       return;
     }
 
     if (file.size > 10 * 1024 * 1024) {
-      alert('Media kit PDF must be under 10 MB.');
+      setUploadNotice('Media kit PDF must be under 10 MB.');
+      e.target.value = '';
       return;
     }
 
@@ -436,6 +520,7 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
 
     updateField('uploadedMediaKit', placeholder);
 
+    trackCreatorFunnelEvent('creator_upload_started', { assetCategory: 'media_kit' });
     try {
       const result = await creatorService.uploadFileSecurely(file, 'media_kit', (pct) => {
         setFormData(prev => prev.uploadedMediaKit ? ({
@@ -453,6 +538,7 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
           storagePath: result.storagePath
         }
       }) : prev);
+      trackCreatorFunnelEvent('creator_upload_success', { assetCategory: 'media_kit' });
     } catch (err: any) {
       setFormData(prev => prev.uploadedMediaKit ? ({
         ...prev,
@@ -462,6 +548,10 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
           errorMessage: err.message || 'Upload failed'
         }
       }) : prev);
+      trackCreatorFunnelEvent('creator_upload_failed', {
+        assetCategory: 'media_kit',
+        errorCode: typeof err?.code === 'string' ? err.code : 'UPLOAD_FAILED'
+      });
     }
   };
 
@@ -482,7 +572,7 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
     const hasUploadingMediaKit = formData.uploadedMediaKit?.status === 'uploading';
 
     if (hasUploadingVideo || hasUploadingInsight || hasUploadingMediaKit) {
-      alert('Please wait for your file uploads to complete before submitting.');
+      setServerError('Please wait for your file uploads to complete before submitting.');
       return;
     }
 
@@ -516,10 +606,17 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
         turnstileToken,
         website_hp: websiteHp
       });
-      // Route to success page with real reference number
-      onNavigate(`/creators/success?ref=${record.referenceNumber}`);
+      saveRecentCreatorReference(record.referenceNumber);
+      trackCreatorFunnelEvent('creator_submission_success', {
+        tierLevel: formData.classification
+      });
+      // Route to success page without leaking application reference in the URL query string
+      onNavigate('/creators/success');
     } catch (err: any) {
       console.error('Failed to submit application', err);
+      trackCreatorFunnelEvent('creator_submission_failed', {
+        errorCode: typeof err?.code === 'string' ? err.code : 'SUBMIT_FAILED'
+      });
       setServerError(err.message || 'An error occurred while saving your application. Please try again.');
       window.scrollTo({ top: 120, behavior: 'smooth' });
     } finally {
@@ -606,7 +703,7 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
         {/* Form Container */}
         <div className="bg-[#081B37] border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl">
           {serverError && (
-            <div className="mb-6 p-4 rounded-xl bg-rose-950/80 border border-rose-800 text-rose-200 text-xs flex items-start gap-3">
+            <div role="alert" aria-live="assertive" className="mb-6 p-4 rounded-xl bg-rose-950/80 border border-rose-800 text-rose-200 text-xs flex items-start gap-3">
               <AlertCircle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
               <div>
                 <p className="font-bold text-sm text-white mb-0.5">Submission Notice</p>
@@ -803,10 +900,10 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
                 {/* Instagram URL */}
                 <div>
                   <label className="block text-xs font-semibold text-slate-200 mb-1.5">
-                    Instagram Profile Link or Handle
+                    Instagram Profile URL
                   </label>
                   <input
-                    type="text"
+                    type="url"
                     value={formData.instagramUrl}
                     onChange={(e) => updateField('instagramUrl', e.target.value)}
                     placeholder="https://instagram.com/yourhandle"
@@ -833,15 +930,16 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
                 {/* Other Platform URL */}
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-semibold text-slate-200 mb-1.5">
-                    Other Platform Link (Optional)
+                    Other Platform Link {(formData.primaryPlatform === 'Facebook' || formData.primaryPlatform === 'LinkedIn' || formData.primaryPlatform === 'Other') ? <span className="text-[#F3C94F]">*</span> : '(Optional)'}
                   </label>
                   <input
                     type="text"
                     value={formData.otherPlatformUrl}
                     onChange={(e) => updateField('otherPlatformUrl', e.target.value)}
-                    placeholder="Facebook page, portfolio website, Twitter, etc."
+                    placeholder="Facebook page, LinkedIn profile, portfolio website, etc."
                     className="w-full bg-[#06162D] border border-slate-700 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-400 focus:border-[#43C8E8] focus:outline-none"
                   />
+                  {errors.otherPlatformUrl && <p className="text-rose-400 text-xs mt-1">{errors.otherPlatformUrl}</p>}
                 </div>
 
                 {/* Follower Count */}
@@ -928,11 +1026,12 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   {[
-                    { id: 'ugc', title: 'UGC Creator', desc: 'No follower minimum. Focus on video ads/hooks.' },
-                    { id: 'nano', title: 'Nano (1k - 10k)', desc: 'Niche local community authority.' },
-                    { id: 'micro', title: 'Micro (10k - 50k)', desc: 'Consistent engagement & regional views.' },
-                    { id: 'mid', title: 'Mid-Tier (50k - 500k)', desc: 'Broad reach & brand campaign experience.' },
-                    { id: 'macro', title: 'Macro (500k+)', desc: 'Statewide brand ambassador reach.' }
+                    { id: 'l1_community', title: 'L1 Community / UGC (< 5K)', desc: 'No follower minimum. Ideal for UGC video ads & hooks.' },
+                    { id: 'l2_nano', title: 'L2 Nano (5K – 20K)', desc: 'Niche local community authority & high trust.' },
+                    { id: 'l3_micro', title: 'L3 Micro (20K – 100K)', desc: 'Consistent engagement & strong regional views.' },
+                    { id: 'l4_regional', title: 'L4 Regional (100K – 250K)', desc: 'Multi-district recognition & proven campaign reach.' },
+                    { id: 'l5_mid_tier', title: 'L5 Mid-Tier (250K – 500K)', desc: 'High-volume reach & structured brand productions.' },
+                    { id: 'l6_established', title: 'L6 Established (500K+)', desc: 'Statewide flagship brand ambassador reach.' }
                   ].map((tier) => (
                     <button
                       key={tier.id}
@@ -1122,9 +1221,26 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
               </div>
 
               {errors.portfolio && (
-                <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-300 text-xs flex items-center gap-2">
+                <div role="alert" className="p-3 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-300 text-xs flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>{errors.portfolio}</span>
+                </div>
+              )}
+
+              {uploadNotice && (
+                <div role="alert" className="p-3 rounded-xl bg-amber-950/60 border border-amber-700/70 text-amber-200 text-xs flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0 text-amber-400" />
+                    <span>{uploadNotice}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setUploadNotice('')}
+                    className="p-1 text-amber-300 hover:text-white cursor-pointer"
+                    aria-label="Dismiss upload warning"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               )}
 
@@ -1635,7 +1751,7 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
                       3. Niche &amp; Classification
                     </h3>
                     <p className="text-xs text-slate-300">
-                      Tier: <span className="font-semibold text-white uppercase">{formData.classification}</span>
+                      Tier: <span className="font-semibold text-white">{CLASSIFICATION_LABELS[formData.classification]?.label || formData.classification}</span>
                     </p>
                     <p className="text-xs text-slate-300">
                       Categories: <span className="text-white">{formData.categories.join(', ')}</span>
@@ -1664,10 +1780,10 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
                       Links provided: {formData.sampleLinks.filter(l => l.trim()).length}
                     </p>
                     <p className="text-xs text-slate-300">
-                      Videos uploaded: {formData.uploadedVideos.length}
+                      Videos uploaded: {formData.uploadedVideos.filter(v => v.status === 'ready').length}
                     </p>
                     <p className="text-xs text-slate-400">
-                      Audience screenshots: {formData.uploadedInsights.length}
+                      Audience screenshots: {formData.uploadedInsights.filter(i => i.status === 'ready').length}
                     </p>
                   </div>
                   <button

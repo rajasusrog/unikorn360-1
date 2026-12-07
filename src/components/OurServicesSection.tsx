@@ -137,6 +137,29 @@ export const OurServicesSection: React.FC<OurServicesSectionProps> = ({
           })}
         </div>
 
+        {/* Contextual Creator Network pathway (kept separate from business service divisions) */}
+        <div className="mt-8 p-5 sm:p-6 bg-white border border-[#E4DFD5] rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="max-w-2xl">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#C49A36] block">
+              UNIKORN360 Creator Network
+            </span>
+            <p className="mt-1 text-sm text-[#263449] leading-relaxed">
+              Are you a Tamil content creator, regional influencer, or UGC video producer looking for vetted brand collaborations across Tamil Nadu?
+            </p>
+          </div>
+          <a
+            href="/creators"
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate('/creators');
+            }}
+            className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0B1426] hover:bg-[#172744] text-white text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0"
+          >
+            <span>Explore Creator Network</span>
+            <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+          </a>
+        </div>
+
         {status === 'error' && (
           <div className="mt-6 p-3.5 bg-white border border-[#E4DFD5] rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#526176]">
             <span>Showing division overview while live catalogue counts are temporarily unavailable.</span>

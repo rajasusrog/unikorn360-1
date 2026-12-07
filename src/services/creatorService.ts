@@ -2,73 +2,16 @@ import {
   CreatorApplicationFormData, 
   CreatorApplicationRecord, 
   ApplicationStatus,
-  CreatorUploadedFile,
-  CreatorEvaluation
+  CreatorEvaluation,
+  CreatorStatusLookupResult
 } from '../types/creator';
 import { servicesDb } from '../lib/supabase';
 import { sanitizeCsvCell } from '../lib/securityPolicy';
+import { CREATOR_CATEGORIES, CREATOR_DISTRICTS } from '../lib/creatorShared';
 
-export const TN_DISTRICTS = [
-  'Ariyalur',
-  'Chengalpattu',
-  'Chennai',
-  'Coimbatore',
-  'Cuddalore',
-  'Dharmapuri',
-  'Dindigul',
-  'Erode',
-  'Kallakurichi',
-  'Kancheepuram',
-  'Karur',
-  'Krishnagiri',
-  'Madurai',
-  'Mayiladuthurai',
-  'Nagapattinam',
-  'Kanniyakumari',
-  'Namakkal',
-  'Perambalur',
-  'Pudukkottai',
-  'Ramanathapuram',
-  'Ranipet',
-  'Salem',
-  'Sivaganga',
-  'Tenkasi',
-  'Thanjavur',
-  'Theni',
-  'Thoothukudi',
-  'Tiruchirappalli',
-  'Tirunelveli',
-  'Tirupathur',
-  'Tiruppur',
-  'Tiruvallur',
-  'Tiruvannamalai',
-  'Tiruvarur',
-  'Vellore',
-  'Viluppuram',
-  'Virudhunagar',
-  'Other State / UT'
-];
+export const TN_DISTRICTS = [...CREATOR_DISTRICTS];
 
-export const CONTENT_CATEGORIES = [
-  'Food & Culinary',
-  'Travel & Staycations',
-  'Automotive & Bikes',
-  'Fashion & Apparel',
-  'Beauty & Skincare',
-  'Technology & Gadgets',
-  'Education & Career',
-  'Fitness & Wellness',
-  'Property & Real Estate',
-  'Agriculture & Rural Life',
-  'Business & MSME',
-  'Lifestyle & Vlogging',
-  'Entertainment & Comedy',
-  'Family & Parenting',
-  'Shopping & Retail Deals',
-  'Photography & Filmmaking',
-  'Product Reviews',
-  'Other'
-];
+export const CONTENT_CATEGORIES = [...CREATOR_CATEGORIES];
 
 export const COLLABORATION_TYPES = [
   'UGC Video Creation Only',
@@ -112,6 +55,7 @@ if (typeof window !== 'undefined') {
   localStorage.removeItem('unikorn360_admin_session');
   localStorage.removeItem('unikorn360_creator_network_applications');
 }
+
 export interface UploadResult {
   storagePath: string;
   originalFilename: string;
@@ -127,6 +71,121 @@ const API_BASE_URL = (
 
 function resolveApiUrl(path: string): string {
   return `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`;
+}
+
+export function mapBackendCreatorRecord(app: any): CreatorApplicationRecord {
+  const assets = Array.isArray(app.assets) ? app.assets : [];
+  const mediaKitAsset = assets.find((a: any) => a.file_type === 'media_kit');
+  const insights = app.audience_insights && typeof app.audience_insights === 'object'
+    ? app.audience_insights
+    : {};
+
+  return {
+    id: app.id,
+    referenceNumber: app.application_reference,
+    fullName: app.full_name || '',
+    whatsapp: app.whatsapp_number || '',
+    email: app.email || '',
+    state: app.state || 'Tamil Nadu',
+    district: app.district || '',
+    cityTown: app.town || '',
+    contactLanguage: app.contact_language || 'Tamil',
+    is18Plus: insights.is18Plus !== false,
+    primaryPlatform: app.social_platforms?.[0] || 'Instagram',
+    instagramUrl: app.instagram_url || '',
+    youtubeUrl: app.youtube_url || '',
+    otherPlatformUrl: app.other_profile_urls?.[0] || '',
+    followerCount: app.follower_count || '',
+    subscriberCount: app.subscriber_count || '',
+    averageViewsLast10: app.average_views || '',
+    publishingFrequency: app.publishing_frequency || '',
+    categories: Array.isArray(app.creator_categories) ? app.creator_categories : [],
+    otherCategoryText: typeof insights.otherCategoryText === 'string' ? insights.otherCategoryText : '',
+    primaryLanguage: app.languages?.[0] || 'Tamil',
+    additionalLanguages: Array.isArray(app.languages) ? app.languages.slice(1) : [],
+    regionalDialects: Array.isArray(app.dialects) ? app.dialects : [],
+    classification: app.creator_classification || 'l1_community',
+    audienceLocation: app.audience_location || '',
+    genderBreakdown:
+      typeof insights.genderBreakdown === 'string'
+        ? insights.genderBreakdown
+        : typeof insights.gender === 'string'
+          ? insights.gender
+          : '',
+    topAgeGroup:
+      typeof insights.topAgeGroup === 'string'
+        ? insights.topAgeGroup
+        : typeof insights.age === 'string'
+          ? insights.age
+          : '',
+    hasPriorCollabs: app.previous_collaborations?.hasPrior ? 'yes' : 'no',
+    priorCollabDetails: app.previous_collaborations?.details || '',
+    sampleLinks: Array.isArray(app.portfolio_urls) ? app.portfolio_urls : [],
+    uploadedVideos: assets
+      .filter((a: any) => a.file_type === 'video_sample')
+      .map((a: any) => ({
+        id: a.id,
+        name: a.original_filename,
+        size: Number(a.file_size),
+        type: a.mime_type,
+        category: 'video' as const,
+        progress: 100,
+        status: 'ready' as const,
+        storagePath: a.storage_path
+      })),
+    uploadedInsights: assets
+      .filter((a: any) => a.file_type === 'audience_insight')
+      .map((a: any) => ({
+        id: a.id,
+        name: a.original_filename,
+        size: Number(a.file_size),
+        type: a.mime_type,
+        category: 'insight' as const,
+        progress: 100,
+        status: 'ready' as const,
+        storagePath: a.storage_path
+      })),
+    uploadedMediaKit: mediaKitAsset
+      ? {
+          id: mediaKitAsset.id || 'mk',
+          name: mediaKitAsset.original_filename,
+          size: Number(mediaKitAsset.file_size),
+          type: mediaKitAsset.mime_type || 'application/pdf',
+          category: 'mediakit' as const,
+          progress: 100,
+          status: 'ready' as const,
+          storagePath: mediaKitAsset.storage_path
+        }
+      : null,
+    collaborationTypes: Array.isArray(app.collaboration_preferences) ? app.collaboration_preferences : [],
+    rateUgcVideo: app.expected_rates?.ugc || '',
+    rateSponsoredReel: app.expected_rates?.sponsoredReel || '',
+    rateStory: app.expected_rates?.story || '',
+    rateAdditionalProduction: app.expected_rates?.additionalProduction || '',
+    rateOnLocationDaily: app.expected_rates?.onLocationDaily || '',
+    travelAvailability: app.travel_availability || '',
+    preferredCampaignLocations:
+      typeof insights.preferredCampaignLocations === 'string'
+        ? insights.preferredCampaignLocations
+        : '',
+    equipmentSummary: Array.isArray(insights.equipmentSummary)
+      ? insights.equipmentSummary.filter((e: unknown): e is string => typeof e === 'string')
+      : [],
+    equipmentOther: typeof insights.equipmentOther === 'string' ? insights.equipmentOther : '',
+    additionalNotes: typeof insights.additionalNotes === 'string' ? insights.additionalNotes : '',
+    consentAccuracy: true,
+    consentProcessing: true,
+    consentContact: true,
+    consentBrandSharing: true,
+    submittedAt: app.created_at,
+    status: app.application_status as ApplicationStatus,
+    adminNotes: typeof app.admin_notes === 'string' ? app.admin_notes : undefined,
+    campaignMatches: Array.isArray(app.campaign_matches) ? app.campaign_matches : [],
+    payments: Array.isArray(app.payments) ? app.payments : undefined,
+    activityLog: Array.isArray(app.activity_log) ? app.activity_log : [],
+    evaluations: Array.isArray(app.evaluations) ? app.evaluations : undefined,
+    latestScore: typeof app.latest_score === 'number' ? app.latest_score : app.latest_score ? Number(app.latest_score) : undefined
+  };
 }
 
 export const creatorService = {
@@ -152,7 +211,8 @@ export const creatorService = {
     });
 
     if (!res.ok) {
-      throw new Error(`Failed to initialize upload session (HTTP ${res.status}).`);
+      const errJson = await res.json().catch(() => ({}));
+      throw new Error(errJson.error || `Failed to initialize upload session (HTTP ${res.status}).`);
     }
 
     const data = await res.json();
@@ -212,7 +272,7 @@ export const creatorService = {
         : {};
       if (signRes.status === 405 || contentType.includes('text/html')) {
         throw new Error(
-          `Upload API unavailable (HTTP ${signRes.status}). This domain is serving static files only without the backend server (server.ts) running.`
+          `Upload API unavailable (HTTP ${signRes.status}). Please refresh and try again.`
         );
       }
       if (errJson.error && (errJson.error.includes('expired') || errJson.error.includes('session'))) {
@@ -230,8 +290,11 @@ export const creatorService = {
     }
     onProgress(25);
 
-    // 2. Direct upload using Supabase signed URL
-    if (signData.mode === 'direct_signed_url' && signData.signedUrl) {
+    // 2. Direct upload using Supabase signed URL (accepts both canonical and legacy mode names)
+    if (
+      (signData.mode === 'direct_signed_url' || signData.mode === 'signed-url') &&
+      signData.signedUrl
+    ) {
       return new Promise<UploadResult>((resolve, reject) => {
         const xhr = new XMLHttpRequest();
         xhr.open('PUT', signData.signedUrl, true);
@@ -266,7 +329,7 @@ export const creatorService = {
       });
     }
 
-    // 3. Fallback: Server Relay Upload
+    // 3. Fallback: Server Relay Upload (Node local dev / test mode)
     return new Promise<UploadResult>((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = async () => {
@@ -314,15 +377,25 @@ export const creatorService = {
     });
   },
 
-  // Submit Application to Real Backend API
+  // Submit Application to Backend API
   submitApplication: async (
     formData: CreatorApplicationFormData,
     security?: { turnstileToken?: string; website_hp?: string }
   ): Promise<CreatorApplicationRecord> => {
     const session = await creatorService.ensureUploadSession();
 
+    const readyVideos = formData.uploadedVideos.filter((v) => v.status === 'ready' && Boolean(v.storagePath));
+    const readyInsights = formData.uploadedInsights.filter((i) => i.status === 'ready' && Boolean(i.storagePath));
+    const readyMediaKit =
+      formData.uploadedMediaKit && formData.uploadedMediaKit.status === 'ready' && formData.uploadedMediaKit.storagePath
+        ? formData.uploadedMediaKit
+        : null;
+
     const payload = {
       ...formData,
+      uploadedVideos: readyVideos,
+      uploadedInsights: readyInsights,
+      uploadedMediaKit: readyMediaKit,
       uploadSessionId: session.uploadSessionId,
       submissionSecret: session.submissionSecret,
       ...(security?.turnstileToken ? { turnstileToken: security.turnstileToken } : {}),
@@ -343,7 +416,7 @@ export const creatorService = {
     if (!res.ok) {
       if (res.status === 405 || contentType.includes('text/html')) {
         throw new Error(
-          `Application API unavailable (HTTP ${res.status}). This domain is serving static files only without the backend server (server.ts) running.`
+          `Application API unavailable (HTTP ${res.status}). Please refresh and try again.`
         );
       }
       if (data.error && (data.error.includes('expired') || data.error.includes('session'))) {
@@ -356,6 +429,9 @@ export const creatorService = {
 
     const createdRecord: CreatorApplicationRecord = {
       ...formData,
+      uploadedVideos: readyVideos,
+      uploadedInsights: readyInsights,
+      uploadedMediaKit: readyMediaKit,
       id: data.id || `app-${Date.now()}`,
       referenceNumber: data.referenceNumber,
       submittedAt: new Date().toISOString(),
@@ -365,7 +441,35 @@ export const creatorService = {
     return createdRecord;
   },
 
-  // Fetch Applications for Admin Dashboard
+  // Public Privacy-Safe Application Status Lookup
+  checkApplicationStatus: async (
+    referenceNumber: string,
+    contact: string,
+    security?: { turnstileToken?: string; website_hp?: string }
+  ): Promise<CreatorStatusLookupResult> => {
+    const res = await fetch(resolveApiUrl('/api/creators/status'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        referenceNumber: referenceNumber.trim().toUpperCase(),
+        contact: contact.trim(),
+        ...(security?.turnstileToken ? { turnstileToken: security.turnstileToken } : {}),
+        ...(security?.website_hp !== undefined ? { website_hp: security.website_hp } : {})
+      })
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || `Unable to look up application status (HTTP ${res.status}).`);
+    }
+
+    if (!data?.application || typeof data.application !== 'object') {
+      throw new Error('Status service returned an unexpected response. Please try again.');
+    }
+
+    return data.application as CreatorStatusLookupResult;
+  },
+
   // Fetch Applications and Intelligence Stats for Admin Dashboard
   getApplications: async (filters?: {
     status?: string;
@@ -380,121 +484,38 @@ export const creatorService = {
     search?: string;
   }): Promise<{ applications: CreatorApplicationRecord[]; stats: any }> => {
     const queryParams = new URLSearchParams();
-      if (filters?.status && filters.status !== 'all') queryParams.append('status', filters.status);
-      if (filters?.classification && filters.classification !== 'all') queryParams.append('classification', filters.classification);
-      if (filters?.district && filters.district !== 'all') queryParams.append('district', filters.district);
-      if (filters?.town) queryParams.append('town', filters.town);
-      if (filters?.language && filters.language !== 'all') queryParams.append('language', filters.language);
-      if (filters?.dialect && filters.dialect !== 'all') queryParams.append('dialect', filters.dialect);
-      if (filters?.category && filters.category !== 'all') queryParams.append('category', filters.category);
-      if (filters?.platform && filters.platform !== 'all') queryParams.append('platform', filters.platform);
-      if (filters?.search) queryParams.append('search', filters.search);
+    if (filters?.status && filters.status !== 'all') queryParams.append('status', filters.status);
+    if (filters?.classification && filters.classification !== 'all') queryParams.append('classification', filters.classification);
+    if (filters?.district && filters.district !== 'all') queryParams.append('district', filters.district);
+    if (filters?.town) queryParams.append('town', filters.town);
+    if (filters?.language && filters.language !== 'all') queryParams.append('language', filters.language);
+    if (filters?.dialect && filters.dialect !== 'all') queryParams.append('dialect', filters.dialect);
+    if (filters?.category && filters.category !== 'all') queryParams.append('category', filters.category);
+    if (filters?.platform && filters.platform !== 'all') queryParams.append('platform', filters.platform);
+    if (filters?.followerRange && filters.followerRange !== 'all') queryParams.append('followerRange', filters.followerRange);
+    if (filters?.search) queryParams.append('search', filters.search);
 
-      const url = `/api/admin/creators${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
-      const res = await fetch(url, {
-        headers: await creatorService.getAuthHeaders()
-      });
+    const url = resolveApiUrl(`/api/admin/creators${queryParams.toString() ? `?${queryParams.toString()}` : ''}`);
+    const res = await fetch(url, {
+      headers: await creatorService.getAuthHeaders()
+    });
 
-      if (!res.ok) {
-        const errJson = await res.json().catch(() => ({}));
-        throw new Error(errJson.error || `Request failed with status ${res.status}`);
-      }
+    if (!res.ok) {
+      const errJson = await res.json().catch(() => ({}));
+      throw new Error(errJson.error || `Request failed with status ${res.status}`);
+    }
 
-      const data = await res.json();
-      if (Array.isArray(data.applications)) {
-        // Map backend fields to frontend record
-        const mappedApps: CreatorApplicationRecord[] = data.applications.map((app: any) => ({
-          id: app.id,
-          referenceNumber: app.application_reference,
-          fullName: app.full_name,
-          whatsapp: app.whatsapp_number,
-          email: app.email,
-          state: app.state || 'Tamil Nadu',
-          district: app.district,
-          cityTown: app.town,
-          contactLanguage: app.contact_language,
-          primaryPlatform: app.social_platforms?.[0] || 'Instagram',
-          instagramUrl: app.instagram_url,
-          youtubeUrl: app.youtube_url,
-          otherPlatformUrl: app.other_profile_urls?.[0] || '',
-          followerCount: app.follower_count,
-          subscriberCount: app.subscriber_count,
-          averageViewsLast10: app.average_views,
-          publishingFrequency: app.publishing_frequency,
-          categories: Array.isArray(app.creator_categories) ? app.creator_categories : [],
-          otherCategoryText: '',
-          primaryLanguage: app.languages?.[0] || 'Tamil',
-          additionalLanguages: app.languages?.slice(1) || [],
-          regionalDialects: app.dialects || [],
-          classification: app.creator_classification,
-          audienceLocation: app.audience_location || '',
-          genderBreakdown: app.audience_insights?.gender || '',
-          topAgeGroup: app.audience_insights?.age || '',
-          hasPriorCollabs: app.previous_collaborations?.hasPrior ? 'yes' : 'no',
-          priorCollabDetails: app.previous_collaborations?.details || '',
-          sampleLinks: app.portfolio_urls || [],
-          uploadedVideos: (app.assets || []).filter((a: any) => a.file_type === 'video_sample').map((a: any) => ({
-            id: a.id,
-            name: a.original_filename,
-            size: Number(a.file_size),
-            type: a.mime_type,
-            category: 'video',
-            progress: 100,
-            status: 'ready',
-            storagePath: a.storage_path
-          })),
-          uploadedInsights: (app.assets || []).filter((a: any) => a.file_type === 'audience_insight').map((a: any) => ({
-            id: a.id,
-            name: a.original_filename,
-            size: Number(a.file_size),
-            type: a.mime_type,
-            category: 'insight',
-            progress: 100,
-            status: 'ready',
-            storagePath: a.storage_path
-          })),
-          uploadedMediaKit: (app.assets || []).find((a: any) => a.file_type === 'media_kit') ? {
-            id: 'mk',
-            name: (app.assets || []).find((a: any) => a.file_type === 'media_kit').original_filename,
-            size: Number((app.assets || []).find((a: any) => a.file_type === 'media_kit').file_size),
-            type: 'application/pdf',
-            category: 'mediakit',
-            progress: 100,
-            status: 'ready',
-            storagePath: (app.assets || []).find((a: any) => a.file_type === 'media_kit').storage_path
-          } : null,
-          collaborationTypes: app.collaboration_preferences || [],
-          rateUgcVideo: app.expected_rates?.ugc || '',
-          rateSponsoredReel: app.expected_rates?.sponsoredReel || '',
-          rateStory: app.expected_rates?.story || '',
-          rateAdditionalProduction: app.expected_rates?.additionalProduction || '',
-          rateOnLocationDaily: app.expected_rates?.onLocationDaily || '',
-          travelAvailability: app.travel_availability || '',
-          preferredCampaignLocations: '',
-          equipmentSummary: [],
-          equipmentOther: '',
-          additionalNotes: '',
-          consentAccuracy: true,
-          consentProcessing: true,
-          consentContact: true,
-          consentBrandSharing: true,
-          submittedAt: app.created_at,
-          status: app.application_status as ApplicationStatus,
-          adminNotes: typeof app.admin_notes === 'string' ? app.admin_notes : undefined,
-          campaignMatches: app.campaign_matches || [],
-          payments: Array.isArray(app.payments) ? app.payments : undefined,
-          activityLog: app.activity_log || [],
-          latestScore: app.latest_score || undefined
-        }));
-
-        return { applications: mappedApps, stats: data.stats || null };
-      }
-      return { applications: [], stats: null };
+    const data = await res.json();
+    if (Array.isArray(data.applications)) {
+      const mappedApps: CreatorApplicationRecord[] = data.applications.map(mapBackendCreatorRecord);
+      return { applications: mappedApps, stats: data.stats || null };
+    }
+    return { applications: [], stats: null };
   },
 
-  // Fetch Full Dossier with Signed Assets
-  getApplicationDossier: async (id: string): Promise<any> => {
-    const res = await fetch(`/api/admin/creators/${id}`, {
+  // Fetch Full Dossier with Assets and Evaluations (mapped to CreatorApplicationRecord)
+  getApplicationDossier: async (id: string): Promise<CreatorApplicationRecord> => {
+    const res = await fetch(resolveApiUrl(`/api/admin/creators/${id}`), {
       headers: await creatorService.getAuthHeaders()
     });
     if (!res.ok) {
@@ -502,12 +523,12 @@ export const creatorService = {
       throw new Error(err.error || `Failed to fetch dossier (${res.status})`);
     }
     const data = await res.json();
-    return data.application;
+    return mapBackendCreatorRecord(data.application);
   },
 
   // Generate Short-Lived Signed Download URL for Admin Preview
   getSignedDownloadUrl: async (storagePath: string): Promise<string | null> => {
-    const res = await fetch('/api/admin/creators/signed-download', {
+    const res = await fetch(resolveApiUrl('/api/admin/creators/signed-download'), {
       method: 'POST',
       headers: await creatorService.getAuthHeaders(),
       body: JSON.stringify({ storagePath })
@@ -526,7 +547,7 @@ export const creatorService = {
     status: ApplicationStatus, 
     notes?: string
   ): Promise<void> => {
-    const res = await fetch(`/api/admin/creators/${id}/status`, {
+    const res = await fetch(resolveApiUrl(`/api/admin/creators/${id}/status`), {
       method: 'PATCH',
       headers: await creatorService.getAuthHeaders(),
       body: JSON.stringify({ status, adminNotes: notes })
@@ -539,7 +560,7 @@ export const creatorService = {
 
   // Update Internal Campaign Matches
   updateCampaignMatches: async (id: string, campaignMatches: string[]): Promise<void> => {
-    const res = await fetch(`/api/admin/creators/${id}/campaigns`, {
+    const res = await fetch(resolveApiUrl(`/api/admin/creators/${id}/campaigns`), {
       method: 'PATCH',
       headers: await creatorService.getAuthHeaders(),
       body: JSON.stringify({ campaignMatches })
@@ -559,7 +580,7 @@ export const creatorService = {
     reference_utr?: string;
     notes?: string;
   }): Promise<void> => {
-    const res = await fetch(`/api/admin/creators/${id}/payments`, {
+    const res = await fetch(resolveApiUrl(`/api/admin/creators/${id}/payments`), {
       method: 'POST',
       headers: await creatorService.getAuthHeaders(),
       body: JSON.stringify(payment)
@@ -571,9 +592,9 @@ export const creatorService = {
     }
   },
 
-  // Save 100-Point Unicorn Creator Score Evaluation Matrix
+  // Save 100-Point UNIKORN360 Creator Score Evaluation Matrix
   submitEvaluation: async (id: string, evaluation: CreatorEvaluation): Promise<{ total_score: number }> => {
-    const res = await fetch(`/api/admin/creators/${id}/evaluate`, {
+    const res = await fetch(resolveApiUrl(`/api/admin/creators/${id}/evaluate`), {
       method: 'POST',
       headers: await creatorService.getAuthHeaders(),
       body: JSON.stringify(evaluation)
@@ -589,7 +610,7 @@ export const creatorService = {
   },
 
   deleteApplication: async (id: string): Promise<void> => {
-    const res = await fetch(`/api/admin/creators/${id}`, {
+    const res = await fetch(resolveApiUrl(`/api/admin/creators/${id}`), {
       method: 'DELETE',
       headers: await creatorService.getAuthHeaders()
     });
@@ -607,7 +628,7 @@ export const creatorService = {
       'Name',
       'Status',
       'Classification',
-      'Unicorn Score / 100',
+      'UNIKORN360 Creator Score / 100',
       'WhatsApp',
       'Email',
       'District',

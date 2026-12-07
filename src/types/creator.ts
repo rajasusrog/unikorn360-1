@@ -69,7 +69,7 @@ export interface CreatorUploadedFile {
   signedDownloadUrl?: string;
 }
 
-// 100-Point Unicorn Creator Score Rubric
+// 100-Point UNIKORN360 Creator Score Rubric
 export interface CreatorEvaluation {
   id?: string;
   application_id?: string;
@@ -181,5 +181,23 @@ export interface CreatorApplicationRecord extends CreatorApplicationFormData {
   activityLog?: CreatorActivityLog[];
   evaluations?: CreatorEvaluation[];
   latestScore?: number;
+}
+
+export interface CreatorStatusLookupStage {
+  stageKey: 'submitted' | 'under_review' | 'shortlisted' | 'approved' | 'closed' | 'paused';
+  stageLabel: string;
+  stepIndex: number;
+  summary: string;
+  nextStep: string;
+}
+
+export interface CreatorStatusLookupResult {
+  referenceNumber: string;
+  firstName: string;
+  district: string;
+  classification: string;
+  submittedAt: string;
+  updatedAt: string;
+  stage: CreatorStatusLookupStage;
 }
 

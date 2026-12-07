@@ -52,6 +52,9 @@ const LazyCreatorApplyPage = lazy(() =>
 const LazyCreatorSuccessPage = lazy(() =>
   import('./pages/creators/CreatorSuccessPage').then((m) => ({ default: m.CreatorSuccessPage }))
 );
+const LazyCreatorStatusPage = lazy(() =>
+  import('./pages/creators/CreatorStatusPage').then((m) => ({ default: m.CreatorStatusPage }))
+);
 const LazyAdminPage = lazy(() =>
   import('./pages/AdminPage').then((m) => ({ default: m.AdminPage }))
 );
@@ -487,16 +490,28 @@ export default function App({ initialPath, initialSearch }: AppProps = {}) {
     // 5b. Application Confirmation: /creators/success
     if (currentPath === '/creators/success') {
       if (typeof window === 'undefined') {
-        return <RouteLoadingShell label="UNIKORN360 Creator Application Status" />;
+        return <RouteLoadingShell label="UNIKORN360 Creator Application Confirmation" />;
       }
       return (
-        <Suspense fallback={<RouteLoadingShell label="UNIKORN360 Creator Application Status" />}>
+        <Suspense fallback={<RouteLoadingShell label="UNIKORN360 Creator Application Confirmation" />}>
           <LazyCreatorSuccessPage onNavigate={navigate} search={currentSearch} />
         </Suspense>
       );
     }
 
-    // 5c. Creator Recruitment Landing Page: /creators & /creator-network
+    // 5c. Privacy-Safe Application Status Tracker: /creators/status
+    if (currentPath === '/creators/status') {
+      if (typeof window === 'undefined') {
+        return <RouteLoadingShell label="UNIKORN360 Creator Application Tracker" dark />;
+      }
+      return (
+        <Suspense fallback={<RouteLoadingShell label="UNIKORN360 Creator Application Tracker" dark />}>
+          <LazyCreatorStatusPage onNavigate={navigate} search={currentSearch} />
+        </Suspense>
+      );
+    }
+
+    // 5d. Creator Recruitment Landing Page: /creators & /creator-network
     if (currentPath === '/creators' || currentPath === '/creator-network') {
       return (
         <CreatorLandingPage

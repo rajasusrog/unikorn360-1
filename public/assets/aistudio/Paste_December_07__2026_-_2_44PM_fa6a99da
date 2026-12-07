@@ -1,0 +1,1444 @@
+# UNIKORN360 CREATOR NETWORK — TITANIUM PRO MAX TRANSFORMATION
+## Platform Reliability + Enterprise SEO + Creator Acquisition + Conversion Optimisation
+### Gemini AI Studio — Existing Project Workspace | Direct Code Audit & Implementation
+
+---
+
+# 0. YOUR ROLE AND MISSION
+
+Act as a multidisciplinary senior engineering and growth team:
+
+- Principal Full-Stack Engineer
+- Cloudflare Pages and Workers Architect
+- Supabase Database and Storage Engineer
+- Application Security Engineer
+- Technical SEO Architect
+- Search Intent and Content Strategist
+- Conversion Rate Optimisation Specialist
+- Accessibility and Performance Engineer
+- Creator Economy Platform Product Architect
+
+You are working on the existing **UNIKORN360 Business Intelligence** codebase.
+
+The assignment is to transform the existing Creator Network into a reliable, professional, search-discoverable creator acquisition platform.
+
+This is not a generic website redesign.
+
+There are two equally important objectives:
+
+**Objective A — Fix the actual Creator Network application failures.**
+
+People have already contacted UNIKORN360 through WhatsApp asking to join the Creator Network. Some have reported that the application process throws errors.
+
+Identify the real causes in the current code, reproduce the failures, fix the implementation, and validate the complete application journey.
+
+**Objective B — Elevate Creator Network SEO.**
+
+Make the public Creator Network landing page a high-quality destination for creators searching for legitimate UGC, influencer, nano-creator, micro-creator and Tamil content creator opportunities.
+
+It should communicate credibility, transparency, privacy, eligibility, the application process and genuine collaboration opportunities.
+
+The outcome must be an integrated platform, not just a page containing more keywords.
+
+---
+
+# 1. PROJECT IDENTITY AND SCOPE
+
+Official brand:
+
+**UNIKORN360**
+
+Business descriptor:
+
+**Business Intelligence**
+
+Official website:
+
+`https://www.unikorn360.com`
+
+Primary Creator Network landing page:
+
+`https://www.unikorn360.com/creators`
+
+Application route:
+
+`https://www.unikorn360.com/creators/apply`
+
+Application confirmation route:
+
+`https://www.unikorn360.com/creators/success`
+
+Legacy alias:
+
+`/creator-network`
+
+Canonical destination:
+
+`/creators`
+
+The current project snapshot indicates a React, TypeScript, Vite, Supabase and Cloudflare-based architecture with server-rendering/prerendering capabilities.
+
+Verify the actual current workspace before making assumptions.
+
+### Strict project boundaries
+
+Modify only Creator Network functionality and the closely related SEO infrastructure.
+
+Do not modify unrelated UNIKORN360 divisions, software products, the homepage, or other applications except where a shared component requires a carefully tested compatibility correction.
+
+Do not make destructive database changes.
+
+Do not commit, push, merge or deploy to production.
+
+---
+
+# 2. STAGE 0 — COMPLETE CREATOR NETWORK CODEBASE AUDIT
+
+Inspect the complete current repository.
+
+Do not begin by rewriting the landing page.
+
+Build an actual dependency map.
+
+### Primary frontend files
+
+Inspect:
+
+- `src/pages/creators/CreatorLandingPage.tsx`
+- `src/pages/creators/CreatorApplyPage.tsx`
+- `src/pages/creators/CreatorSuccessPage.tsx`
+- `src/pages/CreatorNetworkPage.tsx`
+- `src/services/creatorService.ts`
+- `src/types/creator.ts`
+- `src/components/SEOHead.tsx`
+- `src/components/Breadcrumbs.tsx`
+- `src/App.tsx`
+- `src/lib/router.ts`
+- `src/lib/seo.ts`
+- `src/lib/sitemap.ts`
+- `src/lib/turnstile.ts`
+
+### Primary backend files
+
+Inspect:
+
+- `functions/api/creators/apply.ts`
+- `functions/api/creators/catalog.ts`
+- `functions/api/creators/upload-session.ts`
+- `functions/api/creators/upload-sign.ts`
+- `functions/_middleware.ts`
+- `functions/_lib/edgeSecurity.ts`
+- `server.ts`
+
+### Supabase migration files
+
+Inspect:
+
+- `supabase/migrations/20261028_creator_network_tables.sql`
+- `supabase/migrations/20261104_creator_upload_sessions.sql`
+- `supabase/migrations/20261105_submit_creator_application_rpc.sql`
+- `supabase/migrations/20261106_harden_creator_submission_transaction.sql`
+- `supabase/migrations/20261107_creator_upload_session_protection.sql`
+
+Also inspect relevant admin creator-management endpoints and components.
+
+### Produce an architecture map
+
+Document:
+
+1. Public creator landing page.
+2. Application wizard.
+3. Upload process.
+4. Upload session creation.
+5. Secure upload signing.
+6. Supabase Storage.
+7. Application submission endpoint.
+8. Database transaction/RPC.
+9. Application reference generation.
+10. Admin creator management.
+11. Creator application status management.
+12. Search-engine rendering and indexing.
+
+Identify every point at which the application can fail.
+
+Do not assume the error users reported is caused by one particular issue. Use the actual implementation and reproducible tests.
+
+---
+
+# 3. STAGE 1 — CRITICAL UPLOAD API CONTRACT AUDIT
+
+## 3.1 Known high-priority inconsistency
+
+The uploaded project contains a potentially serious frontend/backend upload-mode mismatch.
+
+In:
+
+`functions/api/creators/upload-sign.ts`
+
+the Pages Function returns:
+
+`mode: 'signed-url'`
+
+In:
+
+`src/services/creatorService.ts`
+
+the client currently checks:
+
+`signData.mode === 'direct_signed_url'`
+
+When that condition is not satisfied, it follows the fallback route:
+
+`/api/creators/upload-relay`
+
+The Express implementation of upload relay exists in `server.ts`.
+
+However, the uploaded Cloudflare Pages Functions tree does not contain:
+
+`functions/api/creators/upload-relay.ts`
+
+This suggests that an upload that works under one server runtime may fail under a Cloudflare Pages Functions deployment.
+
+**Do not blindly assume this is the production failure. Reproduce it against the actual deployment architecture.**
+
+## 3.2 Required resolution
+
+Establish which runtime actually handles the production creator upload requests.
+
+For Cloudflare Pages Functions, inspect the current signed-URL implementation and choose a coherent architecture.
+
+Preferred approach, subject to compatibility verification:
+
+**Direct secure signed upload from browser to Supabase Storage.**
+
+The expected sequence should be:
+
+1. Browser creates an upload session.
+2. Backend validates the upload session.
+3. Backend issues a short-lived signed upload URL.
+4. Browser receives only the required temporary upload credentials.
+5. Browser uploads the file directly to the private Supabase Storage bucket.
+6. Upload progress is displayed accurately.
+7. Upload completion is verified.
+8. Server-side session asset registration remains consistent.
+9. Application submission references only assets belonging to the valid session.
+
+Make the response contract explicit and consistent.
+
+Use a typed discriminated response format so the frontend and backend cannot silently disagree about upload modes.
+
+Handle all intended supported modes explicitly.
+
+Unknown modes must produce a meaningful error rather than an accidental request to an unimplemented endpoint.
+
+Do not expose the Supabase service-role key to the browser.
+
+Do not store signed upload URLs as permanent credentials.
+
+## 3.3 Direct upload compatibility
+
+Verify:
+
+- HTTP method.
+- Signed URL structure.
+- Token/query handling.
+- Content-Type handling.
+- Upload expiry.
+- Supabase Storage permissions.
+- Bucket privacy.
+- CORS.
+- Duplicate object behavior.
+- Upload progress.
+- File completion verification.
+- Error handling on interrupted connections.
+
+Test actual uploads for each permitted file category.
+
+Do not merely mock a successful upload.
+
+If direct signed uploads cannot safely work in the existing architecture, implement an appropriately secured Cloudflare Pages Function alternative with strict size, rate and content validation.
+
+Do not depend on an Express-only endpoint in a Cloudflare deployment.
+
+---
+
+# 4. STAGE 2 — CREATOR APPLICATION FORM HARDENING
+
+The current application is a multi-step onboarding process.
+
+Preserve the existing business fields and administrative data model.
+
+Improve its correctness, reliability and user experience.
+
+### Existing form stages
+
+1. Personal Information.
+2. Social Media Profiles.
+3. Creator Identity and Demographics.
+4. Portfolio and Uploads.
+5. Collaboration Preferences and Rates.
+6. Review and Submit.
+
+Do not casually remove important fields or break existing database compatibility.
+
+## 4.1 Validation correction
+
+Inspect `validateStep4()` in `CreatorApplyPage.tsx`.
+
+The current implementation calculates portfolio item count using the number of supplied links and uploaded video entries.
+
+It must not treat failed or incomplete uploads as valid portfolio examples.
+
+Correct the rules.
+
+Only count:
+
+- Valid portfolio URLs.
+- Successfully uploaded files with status `ready`.
+- Files whose storage paths have been correctly registered and verified.
+
+Reject invalid links safely.
+
+Handle uppercase file extensions correctly.
+
+Do not permit the user to submit when portfolio upload errors remain unresolved.
+
+Give users an obvious way to retry or remove failed uploads.
+
+## 4.2 Upload UX
+
+Improve the upload interface with:
+
+- Accepted file formats.
+- File size limits.
+- Individual file progress.
+- Upload success state.
+- Upload failure state.
+- Clear retry action.
+- Remove action.
+- Upload cancellation where technically safe.
+- Duplicate file prevention.
+- Session expiry notification.
+- Helpful network-error handling.
+
+Use accurate progress reporting.
+
+Do not display 100% completion before the file has actually uploaded successfully.
+
+### Current file requirements to verify
+
+Inspect the actual frontend and backend constraints.
+
+The supplied source indicates:
+
+- Video samples: MP4 and MOV, up to 30 MB.
+- Audience insights: JPG, PNG and PDF, with a frontend limit of 5 MB and backend validation currently allowing up to 10 MB.
+- Media kit: PDF, up to 10 MB.
+
+Resolve any inconsistent client/server limits.
+
+Use one authoritative set of constraints or explicitly document the reason for different limits.
+
+Verify MIME types and file signatures where practical. Do not trust client-supplied file metadata alone.
+
+## 4.3 Application resilience
+
+Implement:
+
+- Duplicate submission guards.
+- Idempotent submission behavior.
+- Clear request timeout handling.
+- Retry rules that cannot create duplicate applications.
+- Correct recovery from expired upload sessions.
+- Protection against double clicks.
+- Meaningful submission confirmation.
+- Reference number generation and display.
+- No loss of previously completed fields when a request fails.
+
+Do not automatically re-submit an application after an ambiguous network failure without checking whether the initial transaction succeeded.
+
+Preserve the application's privacy and consent requirements.
+
+---
+
+# 5. STAGE 3 — TURNSTILE, SUPABASE AND BACKEND ENVIRONMENT VERIFICATION
+
+The current source uses Cloudflare Turnstile and server-side verification.
+
+The application submission endpoint fails closed when Turnstile is required but not configured.
+
+This is important: users must not be left with an unclear error when the security service is unavailable.
+
+## 5.1 Cloudflare Turnstile
+
+Verify:
+
+1. The correct public site key is used.
+2. The registered production hostnames match the actual canonical domain.
+3. The Cloudflare secret is configured in the correct runtime environment.
+4. The frontend obtains a fresh challenge token.
+5. The token is sent with the submission request.
+6. The backend verifies the token through Cloudflare Siteverify.
+7. Expired or replayed tokens can be retried safely.
+8. Turnstile failures display actionable messages.
+
+The current frontend identifies `unikorn360.com` and `www.unikorn360.com` as registered hosts.
+
+Verify the actual production hostname and Cloudflare configuration.
+
+For preview testing, configure an appropriately registered preview/test environment. Never remove server-side verification or create a production bypass simply to make preview testing easier.
+
+## 5.2 Supabase configuration
+
+Inspect `resolveWorkerSupabaseConfig()` and the actual runtime environment requirements.
+
+Verify that the correct backend secrets exist:
+
+- Supabase project URL.
+- Privileged server-side credential.
+- Cloudflare Turnstile secret.
+- Any additional required bindings.
+
+Inspect the code to determine the exact expected variable names.
+
+Never print secret values.
+
+## 5.3 Database and migration verification
+
+Confirm the following are actually present in the target Supabase project:
+
+- `creator_applications`
+- `creator_assets`
+- `creator_upload_sessions`
+- The hardened `submit_creator_application` RPC.
+- Necessary indexes and constraints.
+- Required RLS policies.
+- Private `creator-submissions` storage bucket.
+- Required Storage permissions.
+- Upload-session state-protection trigger.
+
+Verify migration history and actual schema state.
+
+Pay special attention to:
+
+`20261106_harden_creator_submission_transaction.sql`
+
+because it replaces earlier RPC signatures and changes execution permissions.
+
+Do not assume that a migration committed to the repository has already been applied to production.
+
+If a required migration is missing:
+
+1. Identify it.
+2. Explain what it changes.
+3. Provide the exact migration name.
+4. Prepare a safe manual execution plan.
+5. Wait for explicit authorization before altering production data or schema.
+
+Never expose private uploaded creator materials through a public bucket.
+
+---
+
+# 6. STAGE 4 — APPLICATION ERROR DIAGNOSTICS
+
+The actual error messages from the people contacting UNIKORN360 have not yet been supplied.
+
+Therefore, implement a diagnostic framework that identifies the real failure point without exposing private data.
+
+For every relevant request, record:
+
+- Endpoint.
+- Request method.
+- Response status.
+- Safe error code.
+- Correlation ID.
+- Timestamp.
+- Runtime environment.
+- Upload stage or submission stage.
+
+Never log:
+
+- Phone numbers.
+- Email addresses.
+- Names.
+- Full form payloads.
+- Turnstile tokens.
+- Submission secrets.
+- Signed upload URLs.
+- File contents.
+- Supabase service-role credentials.
+
+### Human-readable error handling
+
+Replace generic messages such as:
+
+"Failed to process application."
+
+with contextual messages where possible.
+
+Examples:
+
+- "The secure upload session could not be created. Please retry."
+- "Your video is still uploading."
+- "This upload link has expired. Please upload the file again."
+- "Security verification could not be completed. Please retry."
+- "We could not save your application. Your information has not been confirmed as submitted."
+- "Your application was received. Your reference number is..."
+
+Do not display internal stack traces or database error text to the applicant.
+
+Provide a correlation/reference identifier for support enquiries.
+
+### Support experience
+
+Add a clear support option on the application and error states using the existing official UNIKORN360 contact details.
+
+Use the actual contact information already present in the project.
+
+Do not invent a new WhatsApp number.
+
+Allow the applicant to report a failed submission without needing to share sensitive form contents over WhatsApp.
+
+---
+
+# 7. STAGE 5 — TRANSFORM THE CREATOR NETWORK SEO
+
+The primary SEO destination is:
+
+`https://www.unikorn360.com/creators`
+
+This is a recruitment and creator-network page.
+
+It should target the people who want to join UNIKORN360 as creators.
+
+Do not confuse it with the business-facing service for companies that want creator campaigns managed.
+
+### 7.1 Search intent architecture
+
+Research and classify search terms by intent.
+
+Primary intent cluster:
+
+- Tamil content creator opportunities.
+- Tamil content creators wanted.
+- Join creator network Tamil Nadu.
+- Tamil UGC creator registration.
+- Creator registration Tamil Nadu.
+
+Secondary intent cluster:
+
+- UGC creators in Tamil Nadu.
+- Nano influencer opportunities.
+- Micro influencer network.
+- Regional content creators.
+- Brand collaboration opportunities for creators.
+- Instagram creators Tamil Nadu.
+- YouTube creators Tamil Nadu.
+- Regional-language video creators.
+- Product review creators.
+- Local business content creators.
+
+Use these as research starting points, not a keyword stuffing checklist.
+
+If Search Console or first-party search data is available, use real query evidence.
+
+If reliable search-volume data is unavailable, do not invent search volumes, traffic projections or keyword difficulty scores.
+
+Create a keyword-to-content map:
+
+| User intent | Landing-page section |
+|---|---|
+| Join creator network | Main hero and application CTA |
+| Tamil UGC creator registration | Eligibility and application overview |
+| Nano/micro creator opportunities | Creator categories |
+| Regional content creator opportunities | Language and regional coverage |
+| Creator payment information | Transparent compensation section |
+| How to join | Application process |
+| Application privacy | Trust and data section |
+| Creator FAQs | FAQ section |
+| Hire creators for a brand | Business-facing service link |
+
+The page must satisfy actual search intent.
+
+Do not use repetitive keyword variations merely to increase keyword density.
+
+---
+
+# 8. STAGE 6 — CREATOR LANDING PAGE CONTENT ARCHITECTURE
+
+Elevate the existing `CreatorLandingPage.tsx` into a professional recruitment destination.
+
+Maintain UNIKORN360's existing branding and visual identity.
+
+Do not discard useful existing content merely to create a different-looking design.
+
+### Section 1 — Premium creator-focused hero
+
+The first screen must answer immediately:
+
+- What is the UNIKORN360 Creator Network?
+- Who can join?
+- What kinds of opportunities may arise?
+- Is registration free?
+- How does a creator apply?
+
+The primary heading should contain the actual primary search intent naturally.
+
+The secondary text should communicate that the network connects suitable creators with relevant commercial campaign opportunities.
+
+Primary CTA:
+
+**Apply to Join the Creator Network**
+
+Secondary CTA:
+
+**Understand How It Works**
+
+Make both links crawlable and accessible.
+
+### Section 2 — Who can apply?
+
+Clearly explain the creator types the network can consider:
+
+- UGC creators.
+- Community creators.
+- Nano creators.
+- Micro creators.
+- Regional creators.
+- Mid-tier creators.
+- Established creators.
+
+Explain that follower count is not the only selection factor.
+
+Include presentation quality, audience relevance, content quality, consistency and campaign suitability where appropriate.
+
+Do not promise acceptance based on follower count.
+
+### Section 3 — Platforms supported
+
+Display the platforms supported by the actual application:
+
+- Instagram.
+- YouTube.
+- Facebook.
+- LinkedIn.
+- Other qualifying channels.
+
+Explain which types of content or profiles may be relevant to different campaign briefs.
+
+Do not claim that every platform is supported operationally unless the backend and evaluation process support it.
+
+### Section 4 — Creator categories
+
+Use the real `CONTENT_CATEGORIES` list.
+
+Show the actual categories the network can consider, including food, travel, automotive, beauty, technology, education, fitness, property, agriculture, business, lifestyle, entertainment, photography and product reviews.
+
+Create useful explanations, not just a grid of keywords.
+
+### Section 5 — Regional opportunity
+
+Emphasize Tamil Nadu's regional creator ecosystem.
+
+The current code contains a Tamil Nadu district list and regional dialect options.
+
+Explain how district, town, dialect and audience location can help match suitable campaigns.
+
+Do not create 38 thin district landing pages.
+
+A single comprehensive regional section is preferable unless individual future pages have genuinely unique, useful content.
+
+Do not imply that campaigns are currently available in every district.
+
+### Section 6 — What makes a strong creator profile?
+
+Explain real evaluation factors:
+
+- Content quality.
+- Audience relevance.
+- Engagement authenticity.
+- Communication and presentation.
+- Consistency.
+- Portfolio quality.
+- Regional relevance.
+- Commercial suitability.
+
+Avoid claiming that an evaluation process is complete or operational unless supported by the actual creator-management system.
+
+### Section 7 — What happens after you apply?
+
+Explain the exact application process:
+
+1. Submit profile.
+2. Provide public channels or portfolio examples.
+3. Complete any required information and consent.
+4. Application enters the review pipeline.
+5. Suitable profiles may be shortlisted.
+6. Relevant campaign opportunities may be communicated.
+7. Commercial terms and deliverables are agreed separately.
+
+Clearly distinguish application receipt, review, approval and campaign selection.
+
+### Section 8 — Compensation transparency
+
+Audit all current displayed remuneration figures.
+
+The existing landing page contains several indicative compensation ranges, including different figures in its hero, FAQ and creator-category cards.
+
+Reconcile them.
+
+Do not publish conflicting ranges.
+
+Use only figures confirmed as commercially approved.
+
+Clearly state:
+
+- Compensation is campaign-specific.
+- Rates depend on scope and deliverables.
+- Registration does not guarantee paid assignments.
+- A creator receives payment only under an agreed campaign arrangement.
+- Usage rights, revisions and additional production costs must be agreed before work begins.
+
+Do not promise guaranteed income, fixed monthly earnings or guaranteed brand deals.
+
+Do not use misleading earnings claims to attract applicants.
+
+### Section 9 — Application requirements
+
+Explain the actual current form requirements:
+
+- Personal details.
+- Contact information.
+- Location.
+- Creator profile links.
+- Follower/subscriber information.
+- Content categories.
+- Languages and dialects.
+- Portfolio examples.
+- Collaboration preferences.
+- Optional media kit and relevant insights.
+- Required declarations and consent.
+
+Clearly explain acceptable video, image and PDF upload formats and limits.
+
+Do not make a creator discover a mandatory requirement only after completing several form steps.
+
+### Section 10 — Privacy and creator protection
+
+Explain:
+
+- Why personal information is collected.
+- Which information is mandatory.
+- How creator details are used.
+- Whether private rates are collected.
+- Whether uploaded assets can be shared with prospective clients.
+- How consent works.
+- How to request correction or deletion.
+- How to contact UNIKORN360.
+
+Link directly to the real Privacy Policy, Terms and relevant legal notices.
+
+Never expose private application records or create public creator profiles without explicit consent.
+
+### Section 11 — Frequently asked questions
+
+Retain and improve the existing FAQ content.
+
+Address:
+
+- Is registration free?
+- Who is eligible?
+- Can creators with zero followers apply?
+- Are Tamil-language creators preferred?
+- Which platforms are supported?
+- Are paid assignments guaranteed?
+- How are creators selected?
+- How are payments agreed?
+- What are the portfolio requirements?
+- How long does application review take?
+- How is personal information protected?
+- How can an applicant report technical difficulties?
+
+Do not invent timelines or legal promises.
+
+All answers must be consistent with the actual form, terms and operational process.
+
+---
+
+# 9. STAGE 7 — SEO METADATA AND STRUCTURED DATA
+
+## 9.1 Canonical routing
+
+Preserve the existing canonical architecture:
+
+`/creators` — indexable landing page.
+
+`/creator-network` — redirect to `/creators`.
+
+`/creators/apply` — noindex.
+
+`/creators/success` — noindex.
+
+The application and success pages must not appear in the public sitemap.
+
+Do not expose application references or personal information in indexable URLs or metadata.
+
+## 9.2 Title and description
+
+Create a highly relevant, unique page title and meta description.
+
+Prioritise actual creator recruitment intent.
+
+Do not duplicate the homepage title or use excessive brand repetition.
+
+Keep the title readable and meaningful.
+
+The meta description must accurately communicate:
+
+- Tamil/Regional creator relevance.
+- Creator Network registration.
+- Commercial collaboration opportunities.
+- Free application, if that remains accurate.
+- No guarantee of campaign selection.
+
+Ensure server-rendered and client-side metadata match.
+
+## 9.3 Canonical and social metadata
+
+Verify:
+
+- Canonical URL.
+- OpenGraph title.
+- OpenGraph description.
+- OpenGraph image.
+- Twitter/X card metadata.
+- `og:site_name`.
+- Image dimensions and accessibility.
+- No duplicate or conflicting metadata.
+
+Create or select a dedicated Creator Network social image using approved UNIKORN360 brand assets.
+
+Do not reuse an unrelated product graphic.
+
+Optimise the asset for fast loading.
+
+## 9.4 Critical structured-data bug investigation
+
+Inspect:
+
+`src/components/SEOHead.tsx`
+
+The current implementation removes `script#page-jsonld-schema` when the `schema` and `structuredData` props are not passed.
+
+The actual CreatorLandingPage currently calls `SEOHead` without a schema prop.
+
+At the same time, `src/lib/seo.ts` defines server-rendered schema for the `/creators` route.
+
+This creates a potential SSR/hydration inconsistency: server-generated JSON-LD may be removed when the client-side SEOHead effect runs.
+
+Reproduce and correct this.
+
+Create one consistent source of truth for the Creator page structured data.
+
+The server-rendered output and hydrated browser DOM must contain the same valid JSON-LD.
+
+Do not create stale duplicate schema scripts.
+
+## 9.5 Structured data
+
+Use only appropriate, truthful Schema.org types.
+
+Consider:
+
+- `WebPage`
+- `BreadcrumbList`
+- `Organization` references to the official UNIKORN360 entity.
+- `FAQPage`, only for actual visible FAQs whose wording matches the page.
+- `Service`, only if the page genuinely describes an identifiable service and the type is appropriate.
+
+Do not add:
+
+- Fake `JobPosting` records.
+- Fake creator profiles.
+- Invented ratings.
+- `AggregateRating` without genuine supporting data.
+- Fake `Review` markup.
+- Unsupported claims of guaranteed work.
+- Invented campaign or employer relationships.
+
+Validate the JSON-LD syntax.
+
+Structured data must describe the visible page accurately.
+
+Do not promise that schema guarantees rich-result display.
+
+---
+
+# 10. STAGE 8 — TECHNICAL SEO AND INDEXABILITY
+
+Review all Creator Network routes.
+
+### Public landing page
+
+Verify:
+
+- HTTP 200.
+- One meaningful H1.
+- Logical H2/H3 hierarchy.
+- Crawlable internal links.
+- Server-rendered main content.
+- Unique title and description.
+- Correct canonical URL.
+- Valid structured data.
+- Indexable robots directives.
+- Optimised images.
+- Correct alt attributes.
+
+### Application page
+
+Verify:
+
+- Correct canonical route.
+- `noindex, nofollow`.
+- Not listed in sitemap.
+- No accidental indexing of form data.
+- Real application functionality remains available to users.
+- The page is usable even if JavaScript loads slowly.
+
+### Success page
+
+Verify:
+
+- `noindex, nofollow`.
+- No sitemap entry.
+- No accidental public disclosure.
+- Correct reference-number handling.
+- No false confirmation before database success.
+
+### Sitemap
+
+Preserve `/creators` as the canonical public landing page.
+
+Ensure legacy `/creator-network` is not separately indexed or listed.
+
+Keep utility routes out of the sitemap.
+
+Run the existing SEO tests and add creator-specific coverage.
+
+---
+
+# 11. STAGE 9 — INTERNAL LINKING AND CONTENT AUTHORITY
+
+Connect the Creator Network properly to the existing UNIKORN360 information architecture.
+
+### Supply-side links
+
+Creators should be able to navigate to:
+
+- Creator Network landing page.
+- Creator application.
+- Creator application support.
+- Creator privacy and terms information.
+
+### Business-side links
+
+Companies interested in hiring or coordinating creators must be directed to the actual business-facing service.
+
+Verify this canonical route from existing service data:
+
+`/services/marketing-creator-campaigns/influencer-campaign-management`
+
+Keep the two audiences distinct:
+
+**Creators:** Join the Creator Network.
+
+**Businesses:** Explore Creator Campaign Management.
+
+Do not mix recruitment keywords and service-purchase messaging into one confusing CTA architecture.
+
+Create meaningful internal links from:
+
+- Marketing & Creator Campaigns division.
+- Relevant service pages.
+- Homepage.
+- Resources where genuinely relevant.
+- FAQ pages, where useful.
+
+Use natural descriptive anchor text.
+
+Do not create excessive sitewide links or keyword-heavy footer links.
+
+---
+
+# 12. STAGE 10 — CREATOR CONTENT HUB ROADMAP
+
+Develop a future content strategy to build genuine topical authority.
+
+Do not generate every article immediately.
+
+Prepare a carefully prioritised content roadmap.
+
+Potential articles:
+
+1. How to Start as a UGC Creator in Tamil Nadu.
+2. UGC Creator vs Influencer: Key Differences.
+3. How Brands Evaluate Regional Content Creators.
+4. How to Build a Creator Portfolio Without a Large Following.
+5. How Tamil-Language Content Creators Can Present Their Work.
+6. How to Prepare a Professional Creator Media Kit.
+7. What to Check Before Accepting a Brand Collaboration.
+8. How Creator Compensation and Usage Rights Work.
+9. How to Create Better Product Review Videos.
+10. How Local Businesses Can Work With Regional Creators.
+
+For each proposed article, define:
+
+- Target search intent.
+- Reader persona.
+- Unique information.
+- Relationship to the `/creators` landing page.
+- Internal links.
+- Publication priority.
+- Whether the content can genuinely be supported by UNIKORN360's expertise.
+
+No mass AI-generated location pages.
+
+No near-duplicate content.
+
+No keyword stuffing.
+
+No thin doorway pages.
+
+No fabricated first-hand experience.
+
+Each published article must provide meaningful original value.
+
+---
+
+# 13. STAGE 11 — CREATOR CONVERSION OPTIMISATION
+
+SEO traffic is useful only when creators understand the opportunity and complete the application.
+
+Optimise the path:
+
+Search result → Creator landing page → Eligibility understanding → Application form → Successful submission.
+
+### Requirements
+
+1. Primary CTA visible above the fold.
+2. A clear explanation of free registration.
+3. Application time estimate only if measured and reasonable.
+4. Form progress indicator.
+5. Mobile-friendly form controls.
+6. Clear field descriptions.
+7. Helpful validation messages.
+8. No confusing mandatory uploads.
+9. Save-progress proposal only if privacy and security can be maintained.
+10. Clear successful submission confirmation.
+11. Reference number and next steps.
+12. Support contact for technical problems.
+
+Do not store sensitive creator information in localStorage.
+
+Do not persist personal details insecurely merely to support form recovery.
+
+If draft recovery is introduced, use an appropriate short-lived, secure approach and obtain any required user consent.
+
+Track conversion events without capturing personal data.
+
+Suggested events:
+
+- `creator_landing_view`
+- `creator_apply_click`
+- `creator_application_step_completed`
+- `creator_upload_started`
+- `creator_upload_success`
+- `creator_upload_failed`
+- `creator_application_submit_started`
+- `creator_application_submit_success`
+- `creator_application_submit_failed`
+
+Use the existing analytics architecture if available.
+
+Do not introduce a new tracking platform without justification and privacy review.
+
+---
+
+# 14. STAGE 12 — ACCESSIBILITY AND MOBILE EXPERIENCE
+
+Test on mobile and desktop.
+
+Pay special attention to creators applying from phones.
+
+Verify:
+
+- Touch-friendly controls.
+- Responsive six-step wizard.
+- Visible file upload controls.
+- Clear progress indicators.
+- Keyboard navigation.
+- Correct label associations.
+- Accessible validation errors.
+- Screen-reader announcements for upload states.
+- Correct focus management.
+- Reduced motion support.
+- Adequate colour contrast.
+- No horizontal overflow.
+- No broken fixed or sticky navigation.
+
+The form must remain practical on low-bandwidth mobile networks.
+
+Do not force creators to upload large media unnecessarily.
+
+Keep portfolio link submission as a viable option, subject to the actual application requirements.
+
+---
+
+# 15. STAGE 13 — PERFORMANCE AND CORE WEB VITALS
+
+Audit the Creator landing and application routes separately.
+
+Focus on:
+
+- Initial HTML response.
+- Server-rendered content.
+- JavaScript bundle size.
+- Lazy loading.
+- CSS delivery.
+- Font loading.
+- Image formats and dimensions.
+- Largest Contentful Paint.
+- Interaction to Next Paint.
+- Cumulative Layout Shift.
+- Third-party script impact.
+
+Avoid adding unnecessary animation libraries.
+
+Avoid loading admin code on the public Creator landing page.
+
+Preserve the current lazy-loading boundary between the public landing page and the application/admin workspace.
+
+Use semantic HTML and lightweight CSS.
+
+Do not trade SEO quality or application usability for decorative effects.
+
+---
+
+# 16. STAGE 14 — SECURITY AND CREATOR DATA GOVERNANCE
+
+Treat applicant records as private information.
+
+Verify:
+
+- Server-side input validation.
+- Rate limiting.
+- Turnstile verification.
+- Honeypot handling.
+- Upload session secrets.
+- Signed URL expiration.
+- Private storage.
+- Filename sanitisation.
+- Upload size limits.
+- MIME validation.
+- Session ownership.
+- Duplicate prevention.
+- RLS.
+- Service-role isolation.
+- Admin RBAC.
+- Signed download access.
+- Data retention.
+- Deletion requests.
+- Consent recording.
+
+No public endpoint may expose creator application details.
+
+No uploaded media may be publicly accessible merely because a creator submitted it.
+
+Do not add public creator profiles without an explicit opt-in and privacy design.
+
+Preserve the existing private-network model unless there is a documented, separately approved product decision to change it.
+
+---
+
+# 17. STAGE 15 — TESTING MATRIX
+
+Create a comprehensive, reproducible test plan.
+
+## 17.1 Landing page
+
+- Canonical URL returns HTTP 200.
+- Legacy URL redirects correctly.
+- Correct title and description.
+- One H1.
+- Complete SSR HTML.
+- JSON-LD remains after hydration.
+- Links work.
+- CTA opens application route.
+- Mobile design works.
+- Sitemap contains canonical landing page.
+
+## 17.2 Application form
+
+Test:
+
+- Valid personal details.
+- Missing mandatory fields.
+- Invalid email.
+- Invalid phone number.
+- Multiple creator platforms.
+- New UGC creator with zero followers.
+- Existing influencer with followers.
+- Valid portfolio URLs.
+- Invalid portfolio URLs.
+- Video upload.
+- Video retry.
+- Oversized video.
+- Unsupported media type.
+- Audience insight upload.
+- Media kit upload.
+- Upload interruption.
+- Upload session expiration.
+- Reinitialised session.
+- Turnstile failure.
+- Successful Turnstile verification.
+- Duplicate submission.
+- Database RPC failure.
+- Successful database transaction.
+- Correct reference number.
+
+## 17.3 Backend endpoints
+
+Verify:
+
+`POST /api/creators/upload-session`
+
+`POST /api/creators/upload-sign`
+
+`POST /api/creators/apply`
+
+`GET /api/creators/catalog`
+
+Test correct and incorrect requests.
+
+Test the exact deployed Cloudflare runtime rather than relying exclusively on Express-local behavior.
+
+## 17.4 Admin integration
+
+After successful submission:
+
+- Application appears in Admin Creator Manager.
+- Creator details map correctly.
+- Uploaded asset metadata is correct.
+- Status is correct.
+- Reference number is correct.
+- Admin-only information remains protected.
+
+Never use actual public applicant details as synthetic test data.
+
+Use staging or controlled synthetic fixtures.
+
+---
+
+# 18. STAGE 16 — SEO TESTS AND VALIDATION
+
+Add specific tests for `/creators`.
+
+Verify:
+
+- Unique title.
+- Unique meta description.
+- Canonical URL.
+- OpenGraph metadata.
+- Twitter metadata.
+- One H1.
+- Logical heading hierarchy.
+- Meaningful visible text in raw HTML.
+- Valid JSON-LD before JavaScript.
+- JSON-LD still present after hydration.
+- Correct breadcrumb structure.
+- FAQ markup matches visible answers.
+- No duplicate canonical URLs.
+- Noindex on application and success pages.
+- No application or success URLs in sitemap.
+- Legacy alias redirects to canonical path.
+
+Test both raw HTML and browser-rendered DOM.
+
+Use Google Search Console and URL Inspection where credentials are already available.
+
+Do not claim indexing or ranking improvements before external search-engine evidence exists.
+
+---
+
+# 19. STAGE 17 — OFFICIAL SEO GUIDANCE
+
+Use the current official Google Search Central documentation when making SEO decisions:
+
+- Search Essentials:  
+  https://developers.google.com/search/docs/essentials
+
+- JavaScript SEO Basics:  
+  https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics
+
+- Spam Policies:  
+  https://developers.google.com/search/docs/essentials/spam-policies
+
+- Meta Descriptions and Snippets:  
+  https://developers.google.com/search/docs/appearance/snippet
+
+- Structured Data Guidelines:  
+  https://developers.google.com/search/docs/appearance/structured-data/sd-policies
+
+Prioritise:
+
+- Helpful, reliable, people-first content.
+- Crawlable links.
+- Clear page purpose.
+- Unique, useful content.
+- Consistent canonicalisation.
+- Accessible page structure.
+- Accurate structured data.
+- Genuine user value.
+
+Do not create pages primarily to manipulate search rankings.
+
+Do not promise top rankings, indexing guarantees or rich-result appearance.
+
+---
+
+# 20. STAGE 18 — IMPLEMENTATION ORDER
+
+Execute the work in this order.
+
+**Phase A — Audit and reproduce**
+
+Identify the actual production runtime and reproduce the reported application errors.
+
+Record findings before changing code.
+
+**Phase B — Critical reliability repair**
+
+Fix the upload API contract, direct upload or relay implementation, portfolio validation, Turnstile and database configuration issues.
+
+**Phase C — End-to-end verification**
+
+Prove that a creator can complete the entire application process in a controlled environment.
+
+**Phase D — SEO architecture correction**
+
+Fix SSR/hydration metadata consistency, structured data, canonical handling and sitemap rules.
+
+**Phase E — Creator page optimisation**
+
+Improve page content, search intent coverage, trust architecture, internal linking and conversion design.
+
+**Phase F — Performance and accessibility**
+
+Optimise rendering, mobile experience and form accessibility.
+
+**Phase G — Regression testing**
+
+Confirm the rest of UNIKORN360 is unaffected.
+
+Do not reverse this order.
+
+Fix the application before increasing traffic to it.
+
+---
+
+# 21. STRICT EXECUTION BOUNDARIES
+
+- Work directly in the existing workspace.
+- Modify only Creator Network functionality and necessary shared SEO infrastructure.
+- Do not create a second unrelated creator application.
+- Do not replace the existing business architecture.
+- Do not break the Admin Creator Manager.
+- Do not delete existing creator applications.
+- Do not modify live Supabase records.
+- Do not apply production migrations without explicit approval.
+- Do not expose credentials.
+- Do not invent client partnerships, creator results or campaign statistics.
+- Do not make guaranteed earnings claims.
+- Do not create thin city/district pages.
+- Do not add fake reviews, ratings or JobPosting schema.
+- Do not commit, push or merge.
+- Do not deploy to production.
+- Preserve rollback capability.
+
+---
+
+# 22. FINAL DELIVERABLE — PRINCIPAL ENGINEERING REPORT
+
+Produce a detailed report containing:
+
+### A. Existing architecture
+Actual frontend, backend, database, storage and deployment flow.
+
+### B. Root-cause findings
+Every reproduced application error, exact affected file and technical cause.
+
+### C. Critical upload repair
+Frontend/backend contract, signed URL handling, CORS and real test evidence.
+
+### D. Application workflow
+Form validation, upload handling, Turnstile, session lifecycle and submission results.
+
+### E. Supabase verification
+Required tables, RPC, RLS, Storage bucket and migration status.
+
+### F. SEO architecture
+Canonical route, metadata, SSR content, JSON-LD and sitemap verification.
+
+### G. Creator SEO transformation
+Target search intent, page structure, revised content and internal linking.
+
+### H. Trust and transparency
+Compensation wording, eligibility, consent, privacy and application expectations.
+
+### I. UX and accessibility
+Desktop and mobile testing results.
+
+### J. Performance
+Build size, rendering and relevant performance findings.
+
+### K. Files changed
+Complete list with the purpose of each modification.
+
+### L. Test report
+Commands executed, suites passed, suites failed and actual test evidence.
+
+### M. Remaining issues
+Outstanding environment variables, manual database operations, Cloudflare dashboard requirements and unresolved problems.
+
+### N. Preview release checklist
+Exact steps to validate the changes before production release.
+
+### O. Final status classification
+
+For every major objective, use one of:
+
+- IMPLEMENTED AND TESTED
+- IMPLEMENTED BUT NOT EXTERNALLY VERIFIED
+- BLOCKED BY EXTERNAL CONFIGURATION
+- NOT IMPLEMENTED
+- REQUIRES OWNER APPROVAL
+
+Never report a successful application submission based solely on a successful HTTP request.
+
+The database transaction and resulting admin record must be verified.
+
+---
+
+# FINAL SUCCESS STANDARD
+
+The UNIKORN360 Creator Network must become:
+
+1. A dependable creator application platform.
+2. A secure private creator onboarding pipeline.
+3. A mobile-first application experience.
+4. A credible and transparent creator opportunity destination.
+5. A technically sound, crawlable and search-optimised public page.
+6. A well-connected part of the UNIKORN360 marketing ecosystem.
+7. An application that can handle real creator registrations without preventable technical errors.
+
+**The governing principle: Do not send more creators into a broken funnel. First prove that the complete application works. Then make the Creator Network discoverable, trustworthy and conversion-ready.**

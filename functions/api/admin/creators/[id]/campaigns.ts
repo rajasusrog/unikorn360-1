@@ -42,6 +42,25 @@ export async function onRequestPatch(context: {
   };
 
   try {
+    const existingRes = await fetch(
+      `${admin.cfg.url}/rest/v1/creator_applications?select=activity_log&id=eq.${encodeURIComponent(id)}&limit=1`,
+      { method: 'GET', headers }
+    );
+    const existingRows = existingRes.ok
+      ? ((await existingRes.json().catch(() => [])) as Array<{ activity_log?: unknown[] }>)
+      : [];
+    const currentLog = Array.isArray(existingRows?.[0]?.activity_log)
+      ? existingRows[0].activity_log
+      : [];
+    const newActivity = {
+      id: `act_${Date.now()}`,
+      event_type: 'campaigns_updated',
+      action: 'Campaign Tags Updated',
+      actor_email: admin.user.email,
+      timestamp: new Date().toISOString(),
+      details: `Active campaigns: ${sanitizedMatches.join(', ') || 'None'}`
+    };
+
     const patchRes = await fetch(
       `${admin.cfg.url}/rest/v1/creator_applications?id=eq.${encodeURIComponent(id)}`,
       {
@@ -49,6 +68,7 @@ export async function onRequestPatch(context: {
         headers: { ...headers, Prefer: 'return=representation' },
         body: JSON.stringify({
           campaign_matches: sanitizedMatches,
+          activity_log: [newActivity, ...currentLog],
           updated_at: new Date().toISOString()
         })
       }

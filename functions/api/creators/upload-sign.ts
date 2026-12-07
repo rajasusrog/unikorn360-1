@@ -158,16 +158,17 @@ export async function onRequestPost(context: {
       : `${cfg.url}/storage/v1${signJson.url.startsWith('/') ? '' : '/'}${signJson.url}`;
 
     const existingAssets = Array.isArray(sess.assets) ? sess.assets : [];
+    const assetEntry = {
+      storagePath,
+      category,
+      originalFilename: filename,
+      mimeType: fileType,
+      fileSize: Number(fileSize),
+      consumed: false
+    };
     const updatedAssets = [
       ...existingAssets,
-      {
-        storagePath,
-        category,
-        originalFilename: filename,
-        mimeType: fileType,
-        fileSize: Number(fileSize),
-        consumed: false
-      }
+      [storagePath, assetEntry]
     ];
 
     const patchRes = await fetch(
@@ -191,9 +192,11 @@ export async function onRequestPost(context: {
     }
 
     return jsonApiResponse({
-      mode: 'signed-url',
+      mode: 'direct_signed_url',
       uploadSessionId: sess.id,
+      submissionSecret: sess.submission_secret,
       storagePath,
+      sanitizedName,
       signedUrl,
       token: signJson.token || null
     });

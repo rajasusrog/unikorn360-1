@@ -403,6 +403,33 @@ export const DivisionPage: React.FC<DivisionPageProps> = ({
           </div>
         )}
 
+        {division.slug === 'marketing-creator-campaigns' && (
+          <div className="mt-10 p-6 bg-white border border-[#D8DEE5] rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="max-w-2xl">
+              <span className="text-[10px] font-bold text-[#A57C35] uppercase tracking-[0.2em] block">
+                For Individual Content Creators
+              </span>
+              <h3 className="text-base font-bold font-serif text-[#30363D] mt-1">
+                Looking to Register as a Tamil Content Creator or UGC Producer?
+              </h3>
+              <p className="text-xs text-[#505B66] mt-1 leading-relaxed">
+                This division page is for businesses commissioning marketing and creator campaigns. Independent creators seeking brand briefs can apply directly through our free Creator Network portal.
+              </p>
+            </div>
+            <a
+              href="/creators"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/creators');
+              }}
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#214E78] hover:bg-[#173858] text-white text-xs font-semibold uppercase tracking-wider rounded transition-colors whitespace-nowrap shrink-0"
+            >
+              <span>Join Creator Network</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </a>
+          </div>
+        )}
+
         {/* Back to All Services Navigation */}
         <div className="mt-16 pt-8 border-t border-[#D8DEE5] flex items-center justify-between">
           <a

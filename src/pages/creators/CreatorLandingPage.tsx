@@ -1,539 +1,808 @@
-import React, { useState } from 'react';
-import { 
-  Sparkles, 
-  CheckCircle2, 
-  ArrowRight, 
-  ShieldCheck, 
-  DollarSign, 
-  Film, 
-  Video, 
-  Camera, 
-  Users, 
-  ChevronDown, 
-  Info, 
-  MapPin, 
-  Layers, 
-  ExternalLink,
-  Clock,
-  Briefcase,
-  HelpCircle,
-  FileCheck2,
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  ArrowRight,
+  ChevronDown,
+  ShieldCheck,
   Lock,
-  X
+  CheckCircle2,
+  MapPin,
+  FileCheck2,
+  Briefcase
 } from 'lucide-react';
 import { SEOHead } from '../../components/SEOHead';
-import { Breadcrumbs } from '../../components/Breadcrumbs';
-import { CONTENT_CATEGORIES } from '../../services/creatorService';
-import { BUSINESS_INFO } from '../../data/servicesData';
+import {
+  CONTENT_CATEGORIES,
+  REGIONAL_DIALECTS,
+  TN_DISTRICTS
+} from '../../services/creatorService';
+import {
+  CREATOR_BUSINESS_CAMPAIGNS_PATH,
+  CREATOR_BUSINESS_UGC_PATH,
+  CREATOR_ELIGIBILITY_LEVELS,
+  CREATOR_EVALUATION_FACTORS,
+  CREATOR_LANDING_FAQS,
+  CREATOR_NETWORK_SEO,
+  CREATOR_SUPPORTED_PLATFORMS,
+  CREATOR_WIZARD_STEPS_PREVIEW,
+  buildCreatorNetworkSchema
+} from '../../data/creatorNetworkSeoData';
+import { trackCreatorFunnelEvent } from '../../lib/creatorAnalytics';
 
 interface CreatorLandingPageProps {
   onNavigate: (path: string) => void;
   onOpenReviewModal?: (prefill?: string) => void;
 }
 
+const SELECTION_STAGES = [
+  {
+    index: '01',
+    title: 'Application Received',
+    detail: 'Your profile, links, and any uploaded video samples are logged in our private review queue with a reference code.'
+  },
+  {
+    index: '02',
+    title: 'Human Evaluation',
+    detail: 'An authorized UNIKORN360 evaluator reviews authenticity, audio-video clarity, delivery, and category fit within 3–5 business days.'
+  },
+  {
+    index: '03',
+    title: 'Private Roster Inclusion',
+    detail: 'Approved profiles are catalogued privately by niche, L1–L6 tier, language, and district—never published on a public directory.'
+  },
+  {
+    index: '04',
+    title: 'Campaign Assignment',
+    detail: 'When a brand brief matches your strengths, deliverables, usage rights, timelines, and fees are agreed separately before filming.'
+  }
+];
+
+const COMPENSATION_PRINCIPLES = [
+  {
+    title: 'Campaign-Specific Commercial Terms',
+    detail: 'Rates vary by campaign brief, creative complexity, shoot location, turnaround time, and required deliverables.'
+  },
+  {
+    title: 'Deliverables Determine Scope',
+    detail: 'Pure UGC assets, published Instagram Reels or YouTube integrations, photography sets, and on-location shoots are priced according to actual production effort.'
+  },
+  {
+    title: 'Follower Count Does Not Guarantee Payment',
+    detail: 'Audience size is only one input. Production quality, niche relevance, engagement depth, and client budget govern final terms.'
+  },
+  {
+    title: 'No Guaranteed Assignments',
+    detail: 'Submitting an application or joining the private roster does not guarantee paid work; assignments depend on active client briefs.'
+  },
+  {
+    title: 'Written Terms Agreed Separately',
+    detail: 'Every confirmed assignment has its fee, deliverable checklist, and NEFT/UPI payout schedule documented before production starts.'
+  },
+  {
+    title: 'Clear Usage Rights & Revisions',
+    detail: 'Paid-ad whitelisting, commercial licensing windows, raw-file ownership, and included revision rounds are explicitly documented per campaign.'
+  }
+];
+
+const FEATURED_DISTRICTS_SAMPLE = TN_DISTRICTS.filter((d) => d !== 'Other State / UT').slice(0, 12);
+
 export const CreatorLandingPage: React.FC<CreatorLandingPageProps> = ({
-  onNavigate,
-  onOpenReviewModal
+  onNavigate
 }) => {
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
-  const [showTermsModal, setShowTermsModal] = useState(false);
-  const [showPrivacyModal, setShowPrivacyModal] = useState(false);
+  const creatorSchema = useMemo(() => buildCreatorNetworkSchema(), []);
 
-  const toggleFaq = (index: number) => {
-    setOpenFaqIndex(prev => prev === index ? null : index);
+  useEffect(() => {
+    trackCreatorFunnelEvent('creator_landing_view');
+  }, []);
+
+  const handleApplyClick = (ctaLocation: string) => (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    trackCreatorFunnelEvent('creator_apply_click', { ctaLocation });
+    onNavigate('/creators/apply');
   };
 
-  const FAQS = [
-    {
-      q: 'Is there any registration fee to join the UNIKORN360 Creator Network?',
-      a: 'No. UNIKORN360 never charges creators any registration fee, evaluation fee, or subscription cost. Joining our private creator network is 100% free of charge.'
-    },
-    {
-      q: 'What is the indicative payment for brand video assignments?',
-      a: 'Approved creators typically earn between ₹1,000 and ₹10,000+ per selected brand-video assignment. Exact remuneration is determined per campaign based on production scope, script length, location requirements, and your channel metrics.'
-    },
-    {
-      q: 'Do I need a large follower count to be accepted?',
-      a: 'Not necessarily! We actively recruit UGC (User Generated Content) creators who have strong on-camera confidence, clear Tamil presentation, and solid audio-video quality, even with zero or modest followers. Nano (1k-10k) and micro creators (10k-50k) are also high in demand for regional campaigns.'
-    },
-    {
-      q: 'Does submitting an application guarantee paid brand assignments?',
-      a: 'No. Registration enters your verified profile into our private commercial directory. Brand clients select creators that match their specific product category, audience geography, and creative brief. Selection depends entirely on client campaign requirements.'
-    },
-    {
-      q: 'Which districts and towns can creators apply from?',
-      a: 'Creators from all 38 districts of Tamil Nadu (including Chennai, Coimbatore, Madurai, Salem, Tirupathur, Vellore, Trichy, Tirunelveli, and rural towns) are welcome. Regional Tamil dialect creators are highly sought after.'
-    },
-    {
-      q: 'Is this a public influencer marketplace?',
-      a: 'No. UNIKORN360 operates a private, managed talent network for verified brand clients. Your personal phone number, private rates, and application data remain strictly confidential and are never published on an open directory.'
-    },
-    {
-      q: 'How and when are creators paid for assignments?',
-      a: 'Once selected and a campaign agreement is executed, payments are processed directly via NEFT/UPI upon milestone approvals or video publication as stipulated in the campaign scope.'
+  const handleExploreHowItWorks = () => {
+    const el = document.getElementById('how-it-works-creators');
+    if (el) {
+      const prefersReducedMotion =
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      el.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth' });
     }
-  ];
+  };
 
   return (
     <main className="bg-[#06162D] text-white min-h-screen">
       <SEOHead
-        title="Tamil Content Creators Wanted — UNIKORN360 Creator Network"
-        description="Get paid to create brand videos. Join the UNIKORN360 Creator Network. Free registration for Tamil UGC, nano, micro, and established digital creators across all districts."
-        canonicalUrl="https://www.unikorn360.com/creators"
+        title={CREATOR_NETWORK_SEO.title}
+        description={CREATOR_NETWORK_SEO.description}
+        canonicalUrl={CREATOR_NETWORK_SEO.canonicalUrl}
+        ogImage={CREATOR_NETWORK_SEO.ogImage}
+        schema={creatorSchema}
       />
 
-      {/* Top Banner / Breadcrumb */}
-      <div className="border-b border-[#06162D]/60 bg-[#06162D]/90 backdrop-blur-md sticky top-20 z-30">
+      {/* Quiet Sub-Header Breadcrumb & Status Access */}
+      <nav
+        aria-label="Breadcrumb"
+        className="border-b border-slate-800/90 bg-[#06162D]/95 backdrop-blur-md"
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-2 text-slate-300">
-            <a
-              href="/"
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigate('/');
-              }}
-              className="hover:text-[#F3C94F] transition-colors"
-            >
-              Home
-            </a>
-            <span>/</span>
-            <span className="text-[#43C8E8] font-medium">Creator Network</span>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#43C8E8]/10 text-[#43C8E8] border border-[#43C8E8]/30 font-semibold tracking-wide text-[11px]">
-              <Sparkles className="w-3 h-3 text-[#F3C94F]" />
-              Open Call for Tamil Creators
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* HERO SECTION */}
-      <section className="relative overflow-hidden pt-12 pb-20 lg:pt-16 lg:pb-28 border-b border-slate-800">
-        {/* Ambient subtle glow */}
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[350px] bg-gradient-to-tr from-[#43C8E8]/15 via-[#F3C94F]/10 to-transparent blur-3xl pointer-events-none" />
-
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <div className="max-w-3xl mx-auto text-center">
-            {/* Badge */}
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/80 border border-[#F3C94F]/40 text-[#F3C94F] text-xs font-bold tracking-widest uppercase mb-6 shadow-sm">
-              <Sparkles className="w-3.5 h-3.5 text-[#F3C94F]" />
-              <span>UNIKORN360 Creator Network</span>
-            </div>
-
-            {/* Headline */}
-            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight font-serif text-white leading-tight">
-              TAMIL CONTENT CREATORS <span className="text-[#F3C94F]">WANTED!</span>
-            </h1>
-
-            {/* Subheadline */}
-            <p className="mt-5 text-lg sm:text-2xl text-slate-200 font-medium leading-relaxed">
-              Get paid to create brand videos. Join the UNIKORN360 Creator Network.
-            </p>
-
-            {/* Indicative Compensation Callout */}
-            <div className="mt-8 p-4 sm:p-5 rounded-2xl bg-slate-900/90 border border-[#43C8E8]/40 shadow-xl max-w-xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-left">
-              <div className="flex items-center gap-3.5">
-                <div className="w-12 h-12 rounded-xl bg-[#F3C94F]/20 text-[#F3C94F] flex items-center justify-center shrink-0 border border-[#F3C94F]/30">
-                  <DollarSign className="w-6 h-6" />
-                </div>
-                <div>
-                  <span className="text-[11px] font-bold text-[#43C8E8] uppercase tracking-wider block">
-                    Indicative Compensation
-                  </span>
-                  <span className="text-xl sm:text-2xl font-bold text-white">
-                    ₹1,000 – ₹10,000+
-                  </span>
-                  <span className="text-xs text-slate-300 block">
-                    per selected brand-video assignment
-                  </span>
-                </div>
-              </div>
-              <div className="text-right sm:border-l sm:border-slate-800 sm:pl-4">
-                <span className="text-[10px] text-slate-400 block">Registration Fee</span>
-                <span className="text-sm font-bold text-emerald-400 uppercase tracking-wide">
-                  ₹0 — Always Free
-                </span>
-              </div>
-            </div>
-
-            {/* CTA Buttons */}
-            <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
+          <ol className="flex items-center gap-2 text-slate-300">
+            <li>
               <a
-                href="/creators/apply"
+                href="/"
                 onClick={(e) => {
                   e.preventDefault();
-                  onNavigate('/creators/apply');
+                  onNavigate('/');
                 }}
-                id="hero-apply-btn"
-                className="w-full sm:w-auto px-8 py-4 bg-[#F3C94F] hover:bg-[#e0b83f] text-[#06162D] font-bold text-sm tracking-wider uppercase rounded-xl shadow-lg shadow-[#F3C94F]/20 transition-all flex items-center justify-center gap-2.5 cursor-pointer active:scale-95 focus:outline-none focus:ring-2 focus:ring-[#F3C94F]"
+                className="hover:text-[#F3C94F] transition-colors focus-visible:outline-2 focus-visible:outline-[#F3C94F] rounded py-0.5"
               >
-                <span>Apply to Join Network</span>
-                <ArrowRight className="w-4 h-4" />
+                Home
               </a>
+            </li>
+            <li aria-hidden="true" className="text-slate-600">/</li>
+            <li aria-current="page" className="text-[#43C8E8] font-medium">
+              Creator Network
+            </li>
+          </ol>
 
-              <button
-                onClick={() => {
-                  const el = document.getElementById('how-it-works-creators');
-                  if (el) el.scrollIntoView({ behavior: 'smooth' });
-                }}
-                className="w-full sm:w-auto px-6 py-4 bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700 font-semibold text-sm rounded-xl transition-all cursor-pointer flex items-center justify-center gap-2"
+          <div className="flex items-center gap-4 text-xs text-slate-300">
+            <span>Registration: ₹0 Free</span>
+            <span aria-hidden="true" className="text-slate-600">·</span>
+            <a
+              href="/creators/status"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/creators/status');
+              }}
+              className="text-slate-200 hover:text-[#F3C94F] font-semibold underline underline-offset-4 transition-colors focus-visible:outline-2 focus-visible:outline-[#F3C94F] rounded py-0.5"
+            >
+              Track Application Status
+            </a>
+          </div>
+        </div>
+      </nav>
+
+      {/* SECTION 1 — SEARCH-OPTIMISED HERO */}
+      <section
+        aria-labelledby="creators-hero-heading"
+        className="relative overflow-hidden pt-14 pb-20 lg:pt-20 lg:pb-24 border-b border-slate-800"
+      >
+        <div
+          aria-hidden="true"
+          className="absolute top-0 right-0 w-[640px] h-[360px] bg-gradient-to-bl from-[#43C8E8]/10 via-[#F3C94F]/5 to-transparent blur-3xl pointer-events-none"
+        />
+
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+            <div className="lg:col-span-8">
+              <p className="text-xs font-semibold text-[#43C8E8] tracking-wide mb-3">
+                UNIKORN360 Business Intelligence · Private Tamil Nadu &amp; Regional Creator Roster
+              </p>
+
+              <h1
+                id="creators-hero-heading"
+                className="text-3xl sm:text-5xl font-bold font-serif text-white tracking-tight leading-[1.12] text-balance max-w-3xl"
               >
-                <span>See How It Works</span>
-                <ChevronDown className="w-4 h-4 text-slate-400" />
-              </button>
+                Join the UNIKORN360 Creator Network for Vetted Regional &amp; UGC Brand Collaborations
+              </h1>
+
+              <p className="mt-5 text-base sm:text-lg text-slate-200 leading-relaxed max-w-2xl">
+                Register your creator profile with UNIKORN360 to be considered for authentic UGC video production, regional social campaigns, and product review briefs across Tamil Nadu and beyond. Registration is 100% free and reviewed by real human evaluators—never an automated public marketplace.
+              </p>
+
+              {/* Primary & Secondary CTAs */}
+              <div className="mt-8 flex flex-col sm:flex-row sm:items-center gap-3.5">
+                <a
+                  href="/creators/apply"
+                  id="hero-apply-btn"
+                  onClick={handleApplyClick('hero')}
+                  className="min-h-[48px] px-7 py-3.5 bg-[#F3C94F] hover:bg-[#e0b83f] text-[#06162D] font-bold text-sm rounded-xl transition-colors motion-reduce:transition-none inline-flex items-center justify-center gap-2 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F3C94F]"
+                >
+                  <span>Apply to Join the Creator Network</span>
+                  <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                </a>
+
+                <button
+                  type="button"
+                  onClick={handleExploreHowItWorks}
+                  className="min-h-[48px] px-6 py-3.5 bg-[#081B37] hover:bg-slate-800 text-slate-100 border border-slate-700 font-semibold text-sm rounded-xl transition-colors motion-reduce:transition-none inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#43C8E8]"
+                >
+                  <span>Explore How It Works</span>
+                  <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-300">
+                <span>Zero registration fee</span>
+                <span aria-hidden="true" className="text-slate-600">·</span>
+                <span>Emerging UGC to L6 creators welcome</span>
+                <span aria-hidden="true" className="text-slate-600">·</span>
+                <span>3–5 business day human review</span>
+              </div>
+
+              <p className="mt-4 text-xs text-slate-400 max-w-2xl leading-relaxed">
+                Transparency notice: Submitting an application enters your profile into our private evaluation queue. Registration is free and does not guarantee brand assignments or fixed income; every collaboration is scoped and agreed separately based on active client briefs.
+              </p>
             </div>
 
-            {/* Key Transparency Highlights */}
-            <div className="mt-10 grid grid-cols-2 sm:grid-cols-3 gap-3 text-left">
-              <div className="p-3 rounded-xl bg-slate-900/60 border border-slate-800">
-                <CheckCircle2 className="w-4 h-4 text-[#43C8E8] mb-1.5" />
-                <p className="text-xs font-semibold text-white">All Districts Welcome</p>
-                <p className="text-[11px] text-slate-400">Chennai, Madurai, Coimbatore &amp; all 38 TN towns</p>
+            {/* Right Column: At-a-Glance Registration Summary */}
+            <aside
+              aria-label="Registration overview"
+              className="lg:col-span-4 p-6 rounded-2xl bg-[#081B37] border border-slate-800 space-y-5"
+            >
+              <div>
+                <p className="text-xs font-semibold text-[#F3C94F] mb-1">
+                  Before You Apply
+                </p>
+                <h2 className="text-lg font-bold font-serif text-white">
+                  What Happens After Registration
+                </h2>
               </div>
-              <div className="p-3 rounded-xl bg-slate-900/60 border border-slate-800">
-                <CheckCircle2 className="w-4 h-4 text-[#43C8E8] mb-1.5" />
-                <p className="text-xs font-semibold text-white">UGC Creators Wanted</p>
-                <p className="text-[11px] text-slate-400">No minimum follower count required for UGC</p>
-              </div>
-              <div className="p-3 rounded-xl bg-slate-900/60 border border-slate-800 col-span-2 sm:col-span-1">
-                <CheckCircle2 className="w-4 h-4 text-[#43C8E8] mb-1.5" />
-                <p className="text-xs font-semibold text-white">Direct Brand Payouts</p>
-                <p className="text-[11px] text-slate-400">Timely bank transfers for selected assignments</p>
-              </div>
-            </div>
 
-            <p className="mt-4 text-[11px] text-slate-400 max-w-xl mx-auto italic">
-              Note: Selection into the roster does not guarantee paid assignments. Remuneration depends on verified brand campaign requirements and client selection.
-            </p>
+              <dl className="space-y-4 text-xs border-t border-slate-800 pt-4">
+                <div>
+                  <dt className="font-semibold text-white">1. Cost to Join</dt>
+                  <dd className="text-slate-300 mt-0.5 leading-relaxed">
+                    ₹0 — UNIKORN360 never charges creators registration, evaluation, or listing fees.
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-semibold text-white">2. What You Need Ready</dt>
+                  <dd className="text-slate-300 mt-0.5 leading-relaxed">
+                    Your contact details, primary social link, and at least 2 portfolio examples (public video URLs and/or MP4/MOV clips up to 30 MB).
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-semibold text-white">3. Review &amp; Tracking</dt>
+                  <dd className="text-slate-300 mt-0.5 leading-relaxed">
+                    You receive a private reference code (<span className="font-mono text-[#43C8E8]">U360-CR-XXXXXX</span>) to check your review stage anytime.
+                  </dd>
+                </div>
+              </dl>
+
+              <div className="pt-4 border-t border-slate-800">
+                <a
+                  href="/creators/status"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('/creators/status');
+                  }}
+                  className="text-xs font-semibold text-[#43C8E8] hover:text-white inline-flex items-center gap-1.5 transition-colors"
+                >
+                  <span>Already applied? Check your application status</span>
+                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </a>
+              </div>
+            </aside>
           </div>
         </div>
       </section>
 
-      {/* WHO CAN APPLY & CREATOR TIERS */}
-      <section className="py-16 bg-[#081B37] border-b border-slate-800">
+      {/* SECTION 2 — CREATOR ELIGIBILITY (L1–L6 SCALE) */}
+      <section
+        aria-labelledby="creator-eligibility-heading"
+        className="py-16 lg:py-20 bg-[#081B37] border-b border-slate-800"
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl mb-12">
-            <span className="text-[11px] font-bold text-[#F3C94F] uppercase tracking-[0.2em] block mb-2">
-              Who Can Apply
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-bold font-serif text-white">
-              Every Stage of Digital Creator is Welcome
+            <p className="text-xs font-semibold text-[#F3C94F] mb-2">
+              Creator Eligibility · L1 to L6 Classification
+            </p>
+            <h2
+              id="creator-eligibility-heading"
+              className="text-2xl sm:text-3xl font-bold font-serif text-white tracking-tight"
+            >
+              Built for Emerging UGC Talent, Niche Reviewers, and Established Regional Voices
             </h2>
-            <p className="mt-3 text-sm sm:text-base text-slate-300">
-              Brands need diverse voices. Whether you create candid smartphone reviews in your town or produce high-budget cinematic reels, there are brand campaigns built for you.
+            <p className="mt-3 text-sm sm:text-base text-slate-300 leading-relaxed">
+              Follower count alone does not decide suitability. Product reviewers, subject-matter educators, and emerging creators with crisp smartphone portfolios are evaluated alongside nano, micro, and statewide influencers using the same six-level classification scale inside our application form.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {/* Card 1: UGC Creators */}
-            <div className="p-6 rounded-2xl bg-[#06162D] border border-slate-800 hover:border-[#43C8E8]/50 transition-all flex flex-col justify-between">
-              <div>
-                <div className="w-10 h-10 rounded-xl bg-[#43C8E8]/10 text-[#43C8E8] flex items-center justify-center mb-4">
-                  <Video className="w-5 h-5" />
-                </div>
-                <span className="text-[10px] font-bold text-[#F3C94F] uppercase tracking-wider block mb-1">
-                  No Follower Minimum
-                </span>
-                <h3 className="text-lg font-bold text-white mb-2">
-                  UGC Creators
-                </h3>
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  Confident on camera with natural Tamil communication. Create relatable video ads and testimonials for brands to run on their social channels.
-                </p>
-              </div>
-              <div className="mt-6 pt-4 border-t border-slate-800/80 text-[11px] text-[#43C8E8] font-semibold">
-                Typical Scope: ₹1,000 – ₹3,000 per video
-              </div>
-            </div>
-
-            {/* Card 2: Nano Creators */}
-            <div className="p-6 rounded-2xl bg-[#06162D] border border-slate-800 hover:border-[#43C8E8]/50 transition-all flex flex-col justify-between">
-              <div>
-                <div className="w-10 h-10 rounded-xl bg-[#F3C94F]/10 text-[#F3C94F] flex items-center justify-center mb-4">
-                  <Users className="w-5 h-5" />
-                </div>
-                <span className="text-[10px] font-bold text-[#43C8E8] uppercase tracking-wider block mb-1">
-                  1,000 – 10,000 Followers
-                </span>
-                <h3 className="text-lg font-bold text-white mb-2">
-                  Nano Creators
-                </h3>
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  Niche community leaders with tight-knit engagement. Exceptional conversion rates for local retail, specialized services, and district-level campaigns.
-                </p>
-              </div>
-              <div className="mt-6 pt-4 border-t border-slate-800/80 text-[11px] text-[#F3C94F] font-semibold">
-                Typical Scope: ₹1,500 – ₹4,000 per reel
-              </div>
-            </div>
-
-            {/* Card 3: Micro Creators */}
-            <div className="p-6 rounded-2xl bg-[#06162D] border border-slate-800 hover:border-[#43C8E8]/50 transition-all flex flex-col justify-between">
-              <div>
-                <div className="w-10 h-10 rounded-xl bg-[#43C8E8]/10 text-[#43C8E8] flex items-center justify-center mb-4">
-                  <Film className="w-5 h-5" />
-                </div>
-                <span className="text-[10px] font-bold text-[#F3C94F] uppercase tracking-wider block mb-1">
-                  10,000 – 50,000 Followers
-                </span>
-                <h3 className="text-lg font-bold text-white mb-2">
-                  Micro Creators
-                </h3>
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  Proven track record of consistent views and reach. Strong regional dialect authority in food, travel, fashion, technology, and farming.
-                </p>
-              </div>
-              <div className="mt-6 pt-4 border-t border-slate-800/80 text-[11px] text-[#43C8E8] font-semibold">
-                Typical Scope: ₹3,500 – ₹7,500 per reel
-              </div>
-            </div>
-
-            {/* Card 4: Mid & Established Creators */}
-            <div className="p-6 rounded-2xl bg-[#06162D] border border-slate-800 hover:border-[#43C8E8]/50 transition-all flex flex-col justify-between">
-              <div>
-                <div className="w-10 h-10 rounded-xl bg-[#F3C94F]/10 text-[#F3C94F] flex items-center justify-center mb-4">
-                  <Camera className="w-5 h-5" />
-                </div>
-                <span className="text-[10px] font-bold text-[#43C8E8] uppercase tracking-wider block mb-1">
-                  50,000+ Followers
-                </span>
-                <h3 className="text-lg font-bold text-white mb-2">
-                  Mid &amp; Macro Creators
-                </h3>
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  High virality potential and statewide recognition. Selected for major brand rollouts, store inaugurations, and comprehensive multi-asset campaigns.
-                </p>
-              </div>
-              <div className="mt-6 pt-4 border-t border-slate-800/80 text-[11px] text-[#F3C94F] font-semibold">
-                Typical Scope: ₹8,000 – ₹15,000+ per deal
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 17+ CONTENT CATEGORIES */}
-      <section className="py-16 bg-[#06162D] border-b border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-12">
-            <span className="text-[11px] font-bold text-[#43C8E8] uppercase tracking-[0.2em] block mb-2">
-              Industry Demands
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-bold font-serif text-white">
-              Categories Brands Actively Seek
-            </h2>
-            <p className="mt-2 text-sm text-slate-300">
-              We match creators with brand campaigns across all major consumer and business verticals.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-            {CONTENT_CATEGORIES.map((category) => (
-              <div
-                key={category}
-                className="p-3.5 rounded-xl bg-[#081B37] border border-slate-800 hover:border-[#F3C94F]/50 transition-colors flex items-center gap-2.5 text-left group"
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {CREATOR_ELIGIBILITY_LEVELS.map((tier) => (
+              <article
+                key={tier.code}
+                className="p-6 rounded-2xl bg-[#06162D] border border-slate-800 flex flex-col justify-between"
               >
-                <div className="w-2 h-2 rounded-full bg-[#F3C94F] shrink-0 group-hover:scale-125 transition-transform" />
-                <span className="text-xs font-medium text-slate-200 group-hover:text-white transition-colors">
-                  {category}
-                </span>
-              </div>
+                <div>
+                  <div className="flex items-center justify-between gap-2 text-xs mb-3">
+                    <span className="font-mono font-bold text-[#F3C94F] tabular-nums">
+                      {tier.badge}
+                    </span>
+                    <span className="text-[#43C8E8] font-medium">
+                      {tier.audienceBand}
+                    </span>
+                  </div>
+                  <h3 className="text-base font-bold text-white mb-2">
+                    {tier.title}
+                  </h3>
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    {tier.description}
+                  </p>
+                </div>
+                <p className="mt-5 pt-4 border-t border-slate-800/80 text-xs text-slate-400 leading-relaxed">
+                  {tier.focus}
+                </p>
+              </article>
             ))}
           </div>
         </div>
       </section>
 
-      {/* WHY JOIN US */}
-      <section className="py-16 bg-[#081B37] border-b border-slate-800">
+      {/* SECTION 3 — SUPPORTED PLATFORMS */}
+      <section
+        aria-labelledby="supported-platforms-heading"
+        className="py-16 lg:py-20 bg-[#06162D] border-b border-slate-800"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-3xl mb-10">
+            <p className="text-xs font-semibold text-[#43C8E8] mb-2">
+              Supported Platforms
+            </p>
+            <h2
+              id="supported-platforms-heading"
+              className="text-2xl sm:text-3xl font-bold font-serif text-white tracking-tight"
+            >
+              Platforms Our Application System Captures &amp; Evaluates
+            </h2>
+            <p className="mt-3 text-sm sm:text-base text-slate-300 leading-relaxed">
+              Apply using your primary publishing channel and optionally link secondary accounts. Every platform listed below maps directly to verified fields in our registration workflow.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+            {CREATOR_SUPPORTED_PLATFORMS.map((platform) => (
+              <article
+                key={platform.id}
+                className="p-5 rounded-xl bg-[#081B37] border border-slate-800 flex flex-col justify-between"
+              >
+                <div>
+                  <h3 className="text-base font-bold text-white mb-2">
+                    {platform.name}
+                  </h3>
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    {platform.formats}
+                  </p>
+                </div>
+                <p className="mt-4 pt-3 border-t border-slate-800/80 text-[11px] text-slate-400 leading-relaxed">
+                  Captured: {platform.capturedFields}
+                </p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 4 — CREATOR NICHES (18 VERIFIED CATEGORIES) */}
+      <section
+        aria-labelledby="creator-niches-heading"
+        className="py-16 lg:py-20 bg-[#081B37] border-b border-slate-800"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-3xl mb-10">
+            <p className="text-xs font-semibold text-[#F3C94F] mb-2">
+              Content Niches · {CONTENT_CATEGORIES.length} Verified Categories
+            </p>
+            <h2
+              id="creator-niches-heading"
+              className="text-2xl sm:text-3xl font-bold font-serif text-white tracking-tight"
+            >
+              Categories Available in Creator Registration
+            </h2>
+            <p className="mt-3 text-sm sm:text-base text-slate-300 leading-relaxed">
+              Select up to three primary niches during registration (or specify a custom specialty under Other) so our team can accurately match your content style with relevant product and service briefs.
+            </p>
+          </div>
+
+          <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            {CONTENT_CATEGORIES.map((category, idx) => (
+              <li
+                key={category}
+                className="p-4 rounded-xl bg-[#06162D] border border-slate-800 text-left"
+              >
+                <span className="text-[11px] font-mono text-slate-500 tabular-nums block mb-1">
+                  {String(idx + 1).padStart(2, '0')}
+                </span>
+                <span className="text-xs font-semibold text-slate-100 leading-snug block">
+                  {category}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {/* SECTION 5 — TAMIL NADU & REGIONAL OPPORTUNITIES */}
+      <section
+        aria-labelledby="regional-opportunities-heading"
+        className="py-16 lg:py-20 bg-[#06162D] border-b border-slate-800"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+            <div className="lg:col-span-6">
+              <p className="text-xs font-semibold text-[#43C8E8] mb-2">
+                Tamil Nadu &amp; Regional Reach
+              </p>
+              <h2
+                id="regional-opportunities-heading"
+                className="text-2xl sm:text-3xl font-bold font-serif text-white tracking-tight"
+              >
+                Why Regional Language, Local Context, and Dialect Fluency Matter
+              </h2>
+              <p className="mt-3 text-sm sm:text-base text-slate-300 leading-relaxed">
+                Regional businesses and consumer brands often struggle to connect with tier-2 and tier-3 audiences using generic metro scripts. Creators who speak naturally in local Tamil dialects, understand their town&apos;s shopping habits, and earn genuine comments in their niche bring practical value to localized campaigns.
+              </p>
+              <ul className="mt-6 space-y-3 text-xs sm:text-sm text-slate-200">
+                <li className="flex items-start gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-[#43C8E8] shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>All 38 Tamil Nadu districts plus Other State / UT options are supported in registration.</span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-[#43C8E8] shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>Creators can record bilingual capability (Tamil, English, and regional languages) plus travel availability.</span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-[#43C8E8] shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>Campaign demand depends on live brand briefs—we do not falsely promise active campaigns in every district at all times.</span>
+                </li>
+              </ul>
+            </div>
+
+            <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="p-5 rounded-2xl bg-[#081B37] border border-slate-800">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[#F3C94F] mb-3">
+                  <MapPin className="w-4 h-4" aria-hidden="true" />
+                  <span>District Coverage (38 TN Districts + UT/States)</span>
+                </div>
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  Includes {FEATURED_DISTRICTS_SAMPLE.join(', ')}, Madurai, Salem, Thanjavur, Tiruchirappalli, Tirunelveli, Tirupathur, Vellore, and all remaining Tamil Nadu districts.
+                </p>
+              </div>
+
+              <div className="p-5 rounded-2xl bg-[#081B37] border border-slate-800">
+                <p className="text-xs font-semibold text-[#43C8E8] mb-3">
+                  Recognized Tamil Dialects in Form
+                </p>
+                <ul className="space-y-1.5 text-xs text-slate-300">
+                  {REGIONAL_DIALECTS.map((dialect) => (
+                    <li key={dialect}>{dialect}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 6 — HOW SELECTION WORKS */}
+      <section
+        id="how-it-works-creators"
+        aria-labelledby="selection-works-heading"
+        className="py-16 lg:py-20 bg-[#081B37] border-b border-slate-800 scroll-mt-20"
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl mb-12">
-            <span className="text-[11px] font-bold text-[#F3C94F] uppercase tracking-[0.2em] block mb-2">
-              Why Join Unikorn360
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-bold font-serif text-white">
-              Professional Brand Relationships. No Middleman Exploitation.
+            <p className="text-xs font-semibold text-[#F3C94F] mb-2">
+              Human Review &amp; Evaluation Rubric
+            </p>
+            <h2
+              id="selection-works-heading"
+              className="text-2xl sm:text-3xl font-bold font-serif text-white tracking-tight"
+            >
+              How UNIKORN360 Evaluates Applications &amp; Matches Campaigns
             </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="p-6 rounded-2xl bg-[#06162D] border border-slate-800">
-              <div className="w-11 h-11 rounded-xl bg-[#43C8E8]/15 text-[#43C8E8] flex items-center justify-center mb-4">
-                <ShieldCheck className="w-6 h-6" />
-              </div>
-              <h3 className="text-base font-bold text-white mb-2">
-                100% Free &amp; Transparent
-              </h3>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Zero sign-up costs, zero hidden cutbacks. We never deduct unexpected platform fees from creator payments.
-              </p>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-[#06162D] border border-slate-800">
-              <div className="w-11 h-11 rounded-xl bg-[#F3C94F]/15 text-[#F3C94F] flex items-center justify-center mb-4">
-                <FileCheck2 className="w-6 h-6" />
-              </div>
-              <h3 className="text-base font-bold text-white mb-2">
-                Clear Creative Briefs
-              </h3>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                No guessing games. Every brand assignment comes with clear messaging points, deliverable deadlines, and expectations.
-              </p>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-[#06162D] border border-slate-800">
-              <div className="w-11 h-11 rounded-xl bg-[#43C8E8]/15 text-[#43C8E8] flex items-center justify-center mb-4">
-                <Clock className="w-6 h-6" />
-              </div>
-              <h3 className="text-base font-bold text-white mb-2">
-                Timely, Reliable Payouts
-              </h3>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Bank transfers directly upon deliverable completion. No chasing invoices for months.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* HOW IT WORKS */}
-      <section id="how-it-works-creators" className="py-16 bg-[#06162D] border-b border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-12">
-            <span className="text-[11px] font-bold text-[#F3C94F] uppercase tracking-[0.2em] block mb-2">
-              Process
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-bold font-serif text-white">
-              How the Network Operates
-            </h2>
-            <p className="mt-2 text-sm text-slate-300">
-              Simple 4-stage journey from application to paid brand assignments.
+            <p className="mt-3 text-sm sm:text-base text-slate-300 leading-relaxed">
+              Every profile is reviewed by our creator relations desk using a structured evaluation framework rather than follower-count sorting alone. Application receipt, human evaluation, private roster approval, and campaign assignment are four distinct steps.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 relative">
-            {/* Step 1 */}
-            <div className="p-6 rounded-2xl bg-[#081B37] border border-slate-800 relative">
-              <span className="text-3xl font-extrabold text-[#43C8E8]/30 font-serif block mb-2">01</span>
-              <h3 className="text-base font-bold text-white mb-2">Submit Profile</h3>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Complete our multi-step registration with your links, video sample proofs, and category preferences.
-              </p>
-            </div>
+          {/* 4 Distinct Operational Stages */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mb-12">
+            {SELECTION_STAGES.map((stage) => (
+              <div
+                key={stage.index}
+                className="p-6 rounded-2xl bg-[#06162D] border border-slate-800"
+              >
+                <span className="text-2xl font-bold font-mono text-[#43C8E8] tabular-nums block mb-2">
+                  {stage.index}
+                </span>
+                <h3 className="text-base font-bold text-white mb-2">
+                  {stage.title}
+                </h3>
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  {stage.detail}
+                </p>
+              </div>
+            ))}
+          </div>
 
-            {/* Step 2 */}
-            <div className="p-6 rounded-2xl bg-[#081B37] border border-slate-800 relative">
-              <span className="text-3xl font-extrabold text-[#F3C94F]/30 font-serif block mb-2">02</span>
-              <h3 className="text-base font-bold text-white mb-2">Quality Review</h3>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Our creator desk audits your audio-video quality, presentation clarity, and engagement within 3–5 working days.
-              </p>
-            </div>
-
-            {/* Step 3 */}
-            <div className="p-6 rounded-2xl bg-[#081B37] border border-slate-800 relative">
-              <span className="text-3xl font-extrabold text-[#43C8E8]/30 font-serif block mb-2">03</span>
-              <h3 className="text-base font-bold text-white mb-2">Brand Matching</h3>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                When a brand client needs your specific niche, audience district, or UGC style, we present your portfolio.
-              </p>
-            </div>
-
-            {/* Step 4 */}
-            <div className="p-6 rounded-2xl bg-[#081B37] border border-slate-800 relative">
-              <span className="text-3xl font-extrabold text-[#F3C94F]/30 font-serif block mb-2">04</span>
-              <h3 className="text-base font-bold text-white mb-2">Deliver &amp; Get Paid</h3>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Shoot according to the agreed brief, submit deliverables, and receive your agreed remuneration directly to your bank account.
-              </p>
+          {/* Genuine Review Factors */}
+          <div className="p-6 sm:p-8 rounded-2xl bg-[#06162D] border border-slate-800">
+            <h3 className="text-lg font-bold font-serif text-white mb-5">
+              What Evaluators Review in Your Portfolio
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {CREATOR_EVALUATION_FACTORS.map((factor) => (
+                <div key={factor.title} className="space-y-1">
+                  <h4 className="text-sm font-semibold text-[#F3C94F]">
+                    {factor.title}
+                  </h4>
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    {factor.detail}
+                  </p>
+                </div>
+              ))}
             </div>
           </div>
         </div>
       </section>
 
-      {/* CREATOR PAYMENT STRUCTURE EXPLANATION */}
-      <section className="py-16 bg-[#081B37] border-b border-slate-800">
+      {/* SECTION 7 — SCOPE-BASED COMPENSATION TRANSPARENCY */}
+      <section
+        aria-labelledby="compensation-transparency-heading"
+        className="py-16 lg:py-20 bg-[#06162D] border-b border-slate-800"
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-3xl mx-auto text-center mb-10">
-            <span className="text-[11px] font-bold text-[#43C8E8] uppercase tracking-[0.2em] block mb-2">
-              Fair Compensation
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-bold font-serif text-white">
-              Creator Payment Structure
+          <div className="max-w-3xl mb-12">
+            <p className="text-xs font-semibold text-[#43C8E8] mb-2">
+              Compensation Transparency
+            </p>
+            <h2
+              id="compensation-transparency-heading"
+              className="text-2xl sm:text-3xl font-bold font-serif text-white tracking-tight"
+            >
+              How Commercial Terms &amp; Creator Compensation Work
             </h2>
-            <p className="mt-2 text-sm text-slate-300">
-              Clear guidelines on how compensation is structured for campaign assignments.
+            <p className="mt-3 text-sm sm:text-base text-slate-300 leading-relaxed">
+              Rather than publishing misleading fixed rupee brackets that do not fit every brief, UNIKORN360 negotiates and documents clear scope-based commercial terms for each confirmed brand collaboration. During registration, you may optionally share your indicative rate expectations so we only approach you with aligned briefs.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
-            <div className="p-6 rounded-2xl bg-[#06162D] border border-slate-800 text-left">
-              <div className="text-[#F3C94F] font-bold text-sm uppercase tracking-wider mb-2">
-                1. Pure UGC Videos
-              </div>
-              <p className="text-xl font-bold text-white mb-2">₹1,000 – ₹3,000+</p>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                You record a vertical video (30-60s) following the brand's script or creative hooks. You do not need to post it on your personal page.
-              </p>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-[#06162D] border border-slate-800 text-left">
-              <div className="text-[#43C8E8] font-bold text-sm uppercase tracking-wider mb-2">
-                2. Sponsored Reels / Shorts
-              </div>
-              <p className="text-xl font-bold text-white mb-2">₹2,500 – ₹7,500+</p>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Video created and published on your Instagram or YouTube account, tapping into your follower audience and reach.
-              </p>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-[#06162D] border border-slate-800 text-left">
-              <div className="text-[#F3C94F] font-bold text-sm uppercase tracking-wider mb-2">
-                3. On-Location &amp; Event Shoots
-              </div>
-              <p className="text-xl font-bold text-white mb-2">₹5,000 – ₹10,000+</p>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Store launches, restaurant tasting walkthroughs, property tours, or factory inspections with on-site filming.
-              </p>
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {COMPENSATION_PRINCIPLES.map((item) => (
+              <article
+                key={item.title}
+                className="p-6 rounded-2xl bg-[#081B37] border border-slate-800"
+              >
+                <div className="flex items-center gap-2 mb-2.5">
+                  <FileCheck2 className="w-4 h-4 text-[#F3C94F] shrink-0" aria-hidden="true" />
+                  <h3 className="text-sm font-bold text-white">{item.title}</h3>
+                </div>
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  {item.detail}
+                </p>
+              </article>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* FREQUENTLY ASKED QUESTIONS */}
-      <section className="py-16 bg-[#06162D] border-b border-slate-800">
+      {/* SECTION 8 — 6-STEP APPLICATION PROCESS PREVIEW */}
+      <section
+        aria-labelledby="application-process-heading"
+        className="py-16 lg:py-20 bg-[#081B37] border-b border-slate-800"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12">
+            <div className="max-w-3xl">
+              <p className="text-xs font-semibold text-[#F3C94F] mb-2">
+                6-Step Application Preview
+              </p>
+              <h2
+                id="application-process-heading"
+                className="text-2xl sm:text-3xl font-bold font-serif text-white tracking-tight"
+              >
+                Exactly What the Registration Form Asks—No Surprise Upload Walls
+              </h2>
+              <p className="mt-3 text-sm sm:text-base text-slate-300 leading-relaxed">
+                Every mandatory and optional step is disclosed upfront before you start. You can complete registration using public portfolio links alone if you prefer not to upload large video files.
+              </p>
+            </div>
+
+            <a
+              href="/creators/apply"
+              onClick={handleApplyClick('process_section')}
+              className="min-h-[44px] px-6 py-3 bg-[#F3C94F] hover:bg-[#e0b83f] text-[#06162D] font-bold text-xs rounded-xl transition-colors inline-flex items-center justify-center gap-2 shrink-0 whitespace-nowrap"
+            >
+              <span>Apply to Join the Creator Network</span>
+              <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+            </a>
+          </div>
+
+          <ol className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {CREATOR_WIZARD_STEPS_PREVIEW.map((step) => (
+              <li
+                key={step.step}
+                className="p-6 rounded-2xl bg-[#06162D] border border-slate-800"
+              >
+                <div className="flex items-center justify-between gap-2 text-xs mb-3">
+                  <span className="font-mono font-bold text-[#43C8E8] tabular-nums">
+                    Step 0{step.step}
+                  </span>
+                  <span className="text-slate-400">
+                    {step.requirement}
+                  </span>
+                </div>
+                <h3 className="text-base font-bold text-white mb-2">
+                  {step.title}
+                </h3>
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  {step.summary}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* SECTION 9 — PRIVACY, DATA GOVERNANCE & SEPARATE BUSINESS HANDOFF */}
+      <section
+        aria-labelledby="privacy-trust-heading"
+        className="py-16 lg:py-20 bg-[#06162D] border-b border-slate-800"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            {/* Creator Data Privacy & Governance */}
+            <div className="lg:col-span-7 p-6 sm:p-8 rounded-2xl bg-[#081B37] border border-slate-800">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#43C8E8] mb-2">
+                <Lock className="w-4 h-4" aria-hidden="true" />
+                <span>Privacy &amp; Data Protection</span>
+              </div>
+              <h2
+                id="privacy-trust-heading"
+                className="text-2xl font-bold font-serif text-white mb-4"
+              >
+                Private Dossiers. Zero Public Exposure.
+              </h2>
+              <div className="space-y-3 text-xs sm:text-sm text-slate-300 leading-relaxed">
+                <p>
+                  Your WhatsApp number, email address, rate preferences, and uploaded media files are stored strictly inside access-controlled private infrastructure and are never indexed by search engines or displayed on an open influencer marketplace.
+                </p>
+                <p>
+                  Only your approved portfolio overview, channel metrics, and sample links are shared with prospective brand clients for relevant campaign shortlists with your explicit consent. Under India&apos;s DPDP Act 2023 framework, you can request updates or deletion of your application data anytime via <a href="mailto:contact.unikorn360@gmail.com" className="text-[#43C8E8] hover:underline">contact.unikorn360@gmail.com</a>.
+                </p>
+              </div>
+              <div className="mt-6 pt-5 border-t border-slate-800 flex flex-wrap items-center gap-4 text-xs">
+                <a
+                  href="/privacy-policy"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('/privacy-policy');
+                  }}
+                  className="text-slate-200 hover:text-[#F3C94F] font-semibold underline underline-offset-4 transition-colors"
+                >
+                  Official Privacy Policy (DPDP Act 2023)
+                </a>
+                <span aria-hidden="true" className="text-slate-600">·</span>
+                <a
+                  href="/terms"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('/terms');
+                  }}
+                  className="text-slate-200 hover:text-[#F3C94F] font-semibold underline underline-offset-4 transition-colors"
+                >
+                  Terms of Service
+                </a>
+                <span aria-hidden="true" className="text-slate-600">·</span>
+                <a
+                  href="/security"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('/security');
+                  }}
+                  className="text-slate-200 hover:text-[#F3C94F] font-semibold underline underline-offset-4 transition-colors"
+                >
+                  Security Architecture
+                </a>
+              </div>
+            </div>
+
+            {/* Distinct Business Client Handoff (Separates B2B Intent from Creator Registration) */}
+            <aside
+              aria-label="For Brands and Businesses"
+              className="lg:col-span-5 p-6 sm:p-8 rounded-2xl bg-[#081B37] border border-slate-800 flex flex-col justify-between"
+            >
+              <div>
+                <div className="flex items-center gap-2 text-xs font-semibold text-[#F3C94F] mb-2">
+                  <Briefcase className="w-4 h-4" aria-hidden="true" />
+                  <span>For Brands &amp; Businesses</span>
+                </div>
+                <h2 className="text-xl font-bold font-serif text-white mb-3">
+                  Looking to Hire Regional Creators for Your Brand?
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                  This page is dedicated to individual creators applying to join the roster. If you represent a business seeking managed influencer campaigns, 10-point creator vetting, or UGC ad production, visit our dedicated B2B service pages instead.
+                </p>
+              </div>
+
+              <div className="mt-6 pt-5 border-t border-slate-800 space-y-2.5 text-xs">
+                <a
+                  href={CREATOR_BUSINESS_CAMPAIGNS_PATH}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate(CREATOR_BUSINESS_CAMPAIGNS_PATH);
+                  }}
+                  className="flex items-center justify-between gap-2 p-3 rounded-xl bg-[#06162D] hover:bg-slate-900 border border-slate-800 text-slate-100 font-semibold transition-colors"
+                >
+                  <span>Influencer Campaign Management (For Brands)</span>
+                  <ArrowRight className="w-4 h-4 text-[#F3C94F] shrink-0" aria-hidden="true" />
+                </a>
+                <a
+                  href={CREATOR_BUSINESS_UGC_PATH}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate(CREATOR_BUSINESS_UGC_PATH);
+                  }}
+                  className="flex items-center justify-between gap-2 p-3 rounded-xl bg-[#06162D] hover:bg-slate-900 border border-slate-800 text-slate-100 font-semibold transition-colors"
+                >
+                  <span>UGC Content Production Services (For Brands)</span>
+                  <ArrowRight className="w-4 h-4 text-[#43C8E8] shrink-0" aria-hidden="true" />
+                </a>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 10 — OPERATIONAL FAQS */}
+      <section
+        aria-labelledby="creator-faq-heading"
+        className="py-16 lg:py-20 bg-[#081B37] border-b border-slate-800"
+      >
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-10">
-            <span className="text-[11px] font-bold text-[#F3C94F] uppercase tracking-[0.2em] block mb-2">
-              Got Questions?
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-bold font-serif text-white">
+          <div className="mb-10">
+            <p className="text-xs font-semibold text-[#F3C94F] mb-2">
               Frequently Asked Questions
+            </p>
+            <h2
+              id="creator-faq-heading"
+              className="text-2xl sm:text-3xl font-bold font-serif text-white tracking-tight"
+            >
+              Answers About Eligibility, Portfolio Uploads, Selection, and Privacy
             </h2>
           </div>
 
           <div className="space-y-3">
-            {FAQS.map((faq, idx) => {
+            {CREATOR_LANDING_FAQS.map((faq, idx) => {
               const isOpen = openFaqIndex === idx;
+              const panelId = `creator-faq-panel-${idx}`;
+              const buttonId = `creator-faq-button-${idx}`;
               return (
-                <div 
-                  key={idx}
-                  className="rounded-xl bg-[#081B37] border border-slate-800 overflow-hidden transition-all"
+                <div
+                  key={faq.question}
+                  className="rounded-xl bg-[#06162D] border border-slate-800 overflow-hidden"
                 >
-                  <button
-                    onClick={() => toggleFaq(idx)}
-                    className="w-full p-4 sm:p-5 text-left flex items-center justify-between gap-4 cursor-pointer focus:outline-none"
-                    aria-expanded={isOpen}
-                  >
-                    <span className="text-sm sm:text-base font-semibold text-white">
-                      {faq.q}
-                    </span>
-                    <ChevronDown className={`w-4 h-4 text-[#F3C94F] shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
-                  </button>
+                  <h3>
+                    <button
+                      id={buttonId}
+                      type="button"
+                      onClick={() => setOpenFaqIndex((prev) => (prev === idx ? null : idx))}
+                      aria-expanded={isOpen}
+                      aria-controls={panelId}
+                      className="w-full min-h-[52px] px-5 py-4 text-left flex items-center justify-between gap-4 cursor-pointer focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#43C8E8]"
+                    >
+                      <span className="text-sm sm:text-base font-semibold text-white">
+                        {faq.question}
+                      </span>
+                      <ChevronDown
+                        className={`w-4 h-4 text-[#F3C94F] shrink-0 transition-transform motion-reduce:transition-none ${
+                          isOpen ? 'rotate-180' : ''
+                        }`}
+                        aria-hidden="true"
+                      />
+                    </button>
+                  </h3>
                   {isOpen && (
-                    <div className="px-4 sm:px-5 pb-5 text-xs sm:text-sm text-slate-300 leading-relaxed border-t border-slate-800/80 pt-3">
-                      {faq.a}
+                    <div
+                      id={panelId}
+                      role="region"
+                      aria-labelledby={buttonId}
+                      className="px-5 pb-5 pt-3 text-xs sm:text-sm text-slate-300 leading-relaxed border-t border-slate-800/80"
+                    >
+                      {faq.answer}
                     </div>
                   )}
                 </div>
@@ -543,144 +812,45 @@ export const CreatorLandingPage: React.FC<CreatorLandingPageProps> = ({
         </div>
       </section>
 
-      {/* FINAL CTA SECTION */}
-      <section className="py-16 bg-gradient-to-b from-[#081B37] to-[#06162D] text-center border-b border-slate-800">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900 border border-[#F3C94F]/40 text-[#F3C94F] text-xs font-bold uppercase tracking-wider mb-6">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Registration is 100% Free</span>
+      {/* FINAL CONVERSION FOOTER BAND */}
+      <section className="py-16 lg:py-20 bg-[#06162D]">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#43C8E8] mb-3">
+            <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+            <span>100% Free Registration · Human Evaluation · Private Roster</span>
           </div>
 
-          <h2 className="text-3xl sm:text-4xl font-extrabold font-serif text-white mb-4">
-            Ready to Monetize Your Content Creation?
+          <h2 className="text-2xl sm:text-4xl font-bold font-serif text-white text-balance">
+            Ready to Submit Your Creator Profile?
           </h2>
 
-          <p className="text-sm sm:text-base text-slate-300 max-w-xl mx-auto mb-8">
-            Complete the 6-step registration. It takes less than 5 minutes to submit your details and portfolio links.
+          <p className="mt-3 text-sm sm:text-base text-slate-300 max-w-xl mx-auto leading-relaxed">
+            Have your primary channel URL and two video samples ready. Registration takes roughly 5 minutes and generates a private reference code to track your review status.
           </p>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+          <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3.5">
             <a
               href="/creators/apply"
+              onClick={handleApplyClick('footer_cta')}
+              className="w-full sm:w-auto min-h-[48px] px-8 py-3.5 bg-[#F3C94F] hover:bg-[#e0b83f] text-[#06162D] font-bold text-sm rounded-xl transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F3C94F]"
+            >
+              <span>Apply to Join the Creator Network</span>
+              <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+            </a>
+
+            <a
+              href="/creators/status"
               onClick={(e) => {
                 e.preventDefault();
-                onNavigate('/creators/apply');
+                onNavigate('/creators/status');
               }}
-              className="w-full sm:w-auto px-8 py-4 bg-[#F3C94F] hover:bg-[#e0b83f] text-[#06162D] font-bold text-sm tracking-wider uppercase rounded-xl shadow-xl transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+              className="w-full sm:w-auto min-h-[48px] px-6 py-3.5 bg-[#081B37] hover:bg-slate-800 text-slate-100 border border-slate-700 font-semibold text-sm rounded-xl transition-colors inline-flex items-center justify-center whitespace-nowrap"
             >
-              <span>Start Creator Application</span>
-              <ArrowRight className="w-4 h-4" />
+              Track Application Status
             </a>
-          </div>
-
-          <div className="mt-8 flex items-center justify-center gap-6 text-xs text-slate-400">
-            <button
-              onClick={() => setShowTermsModal(true)}
-              className="hover:text-slate-200 underline cursor-pointer"
-            >
-              Creator Terms &amp; Conditions
-            </button>
-            <span>•</span>
-            <button
-              onClick={() => setShowPrivacyModal(true)}
-              className="hover:text-slate-200 underline cursor-pointer"
-            >
-              Privacy &amp; Data Policy
-            </button>
           </div>
         </div>
       </section>
-
-      {/* Terms Modal */}
-      {showTermsModal && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#081B37] border border-slate-700 rounded-2xl max-w-2xl w-full p-6 max-h-[85vh] overflow-y-auto relative text-left">
-            <button
-              onClick={() => setShowTermsModal(false)}
-              className="absolute top-4 right-4 p-2 text-slate-400 hover:text-white rounded-lg bg-slate-900 cursor-pointer"
-              aria-label="Close"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-[#F3C94F]" />
-              UNIKORN360 Creator Network Terms
-            </h3>
-
-            <div className="space-y-3 text-xs text-slate-300 leading-relaxed">
-              <p>
-                <strong>1. Nature of the Network:</strong> The UNIKORN360 Creator Network is a private creator roster managed by UNIKORN360 Business Intelligence for connecting content creators with commercial brand clients. It is not an open marketplace or employment relationship.
-              </p>
-              <p>
-                <strong>2. Zero Registration Fees:</strong> UNIKORN360 guarantees that creator application and membership within the network are strictly free of charge. No creator shall ever be charged for registration or profile inclusion.
-              </p>
-              <p>
-                <strong>3. No Guarantee of Assignments:</strong> Acceptance of an application confirms your inclusion in our internal evaluated database. It does not constitute a promise or guarantee of paid assignments, which are awarded solely upon individual client campaign requirements.
-              </p>
-              <p>
-                <strong>4. Accuracy of Metrics:</strong> Creators warrant that all follower metrics, sample links, and portfolio materials submitted are authentic and genuinely represent their own work.
-              </p>
-              <p>
-                <strong>5. Independent Contractor Status:</strong> For any brand engagement executed through UNIKORN360, the creator operates as an independent contractor under a separate, campaign-specific statement of work.
-              </p>
-            </div>
-
-            <div className="mt-6 pt-4 border-t border-slate-700 text-right">
-              <button
-                onClick={() => setShowTermsModal(false)}
-                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold cursor-pointer"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Privacy Modal */}
-      {showPrivacyModal && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#081B37] border border-slate-700 rounded-2xl max-w-2xl w-full p-6 max-h-[85vh] overflow-y-auto relative text-left">
-            <button
-              onClick={() => setShowPrivacyModal(false)}
-              className="absolute top-4 right-4 p-2 text-slate-400 hover:text-white rounded-lg bg-slate-900 cursor-pointer"
-              aria-label="Close"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-              <Lock className="w-5 h-5 text-[#43C8E8]" />
-              Creator Data Privacy Policy
-            </h3>
-
-            <div className="space-y-3 text-xs text-slate-300 leading-relaxed">
-              <p>
-                <strong>Data Collected:</strong> We collect your name, phone number, email, social profile links, viewer statistics, sample videos, and commercial preferences strictly for the purpose of matching you with relevant brand campaigns.
-              </p>
-              <p>
-                <strong>Confidentiality:</strong> Your private contact details (phone, email) are kept strictly confidential by UNIKORN360 administrators and are never sold or published on any public website.
-              </p>
-              <p>
-                <strong>Client Sharing:</strong> Only your public channel metrics, sample video links, and category profile will be presented to prospective brand clients for campaign selection with your express consent.
-              </p>
-              <p>
-                <strong>Data Rights:</strong> You may at any time request the update or deletion of your creator application by contacting contact.unikorn360@gmail.com.
-              </p>
-            </div>
-
-            <div className="mt-6 pt-4 border-t border-slate-700 text-right">
-              <button
-                onClick={() => setShowPrivacyModal(false)}
-                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold cursor-pointer"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </main>
   );
 };

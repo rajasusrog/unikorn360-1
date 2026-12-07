@@ -25,6 +25,7 @@ const ssrEntryPath = path.join(rootDir, 'dist-server', 'entry-server.js');
 const UTILITY_PRERENDER_PATHS = [
   '/creators/apply',
   '/creators/success',
+  '/creators/status',
   '/admin',
   '/admin/login',
   '/admin/search-intelligence'
@@ -110,6 +111,9 @@ function buildCloudflareHeaders(): string {
   X-Robots-Tag: noindex, nofollow
 
 /creators/success
+  X-Robots-Tag: noindex, nofollow
+
+/creators/status
   X-Robots-Tag: noindex, nofollow
 `;
 }

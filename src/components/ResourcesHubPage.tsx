@@ -190,6 +190,58 @@ export const ResourcesHubPage: React.FC<ResourcesHubPageProps> = ({
             <span>Discuss your project</span>
           </button>
         </section>
+        {/* Creator Network & Business Campaign Contextual Pathways */}
+        <section className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="p-6 bg-white border border-[#E4DFD5] rounded-xl flex flex-col justify-between gap-4">
+            <div>
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#C49A36] block">
+                For Regional Creators
+              </span>
+              <h2 className="text-base font-bold text-[#0B1426] mt-1">
+                UNIKORN360 Creator Network (Tamil Nadu)
+              </h2>
+              <p className="text-xs text-[#526176] mt-1.5 leading-relaxed">
+                Free registration for Tamil content creators, UGC video producers, and regional influencers across L1–L6 creator tiers.
+              </p>
+            </div>
+            <a
+              href="/creators"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/creators');
+              }}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B1426] hover:text-[#C49A36] transition-colors"
+            >
+              <span>Explore Creator Network</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </a>
+          </div>
+
+          <div className="p-6 bg-white border border-[#E4DFD5] rounded-xl flex flex-col justify-between gap-4">
+            <div>
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#C49A36] block">
+                For Brands &amp; Businesses
+              </span>
+              <h2 className="text-base font-bold text-[#0B1426] mt-1">
+                Managed Influencer &amp; UGC Campaigns
+              </h2>
+              <p className="text-xs text-[#526176] mt-1.5 leading-relaxed">
+                Looking to commission regional Tamil creator videos or structured UGC ad creatives for your business? View our managed campaign services.
+              </p>
+            </div>
+            <a
+              href="/services/marketing-creator-campaigns/influencer-campaign-management"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/services/marketing-creator-campaigns/influencer-campaign-management');
+              }}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B1426] hover:text-[#C49A36] transition-colors"
+            >
+              <span>View Influencer Campaign Services</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </a>
+          </div>
+        </section>
       </main>
     </div>
   );

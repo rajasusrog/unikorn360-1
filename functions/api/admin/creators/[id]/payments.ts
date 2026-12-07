@@ -79,16 +79,17 @@ export async function onRequestPost(context: {
       recorded_at: new Date().toISOString()
     };
 
-    const nextPayments = [...(Array.isArray(current.payments) ? current.payments : []), newPayment];
+    const nextPayments = [newPayment, ...(Array.isArray(current.payments) ? current.payments : [])];
     const nextLog = [
-      ...(Array.isArray(current.activity_log) ? current.activity_log : []),
       {
-        id: `act-${Date.now()}`,
-        action: `Payment Recorded (INR ${amount})`,
+        id: `act_${Date.now()}`,
+        event_type: 'payment_recorded',
+        action: `Payment Recorded: ₹${amount.toLocaleString('en-IN')}`,
         actor_email: admin.user.email,
         timestamp: new Date().toISOString(),
-        details: `${campaignName} (${status})`
-      }
+        details: `Campaign: ${campaignName} | Status: ${status} | UTR: ${newPayment.reference_utr || 'N/A'}${newPayment.notes ? ` | Notes: ${newPayment.notes}` : ''}`
+      },
+      ...(Array.isArray(current.activity_log) ? current.activity_log : [])
     ];
 
     const patchRes = await fetch(

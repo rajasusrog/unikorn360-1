@@ -20,6 +20,10 @@ import {
 import { ServiceCatalogItem, ServiceDivision } from '../types/database';
 import { parseRouteLocation } from './router';
 import { getSitemapEntries } from './sitemap';
+import {
+  CREATOR_NETWORK_SEO,
+  buildCreatorNetworkSchema
+} from '../data/creatorNetworkSeoData';
 
 export const CANONICAL_ORIGIN = OFFICIAL_BRAND_IDENTITY.canonicalOrigin;
 export const DEFAULT_OG_IMAGE = OFFICIAL_BRAND_IDENTITY.officialLogo.bannerUrl;
@@ -132,6 +136,7 @@ function isKnownCaseSensitiveRoute(cleanLower: string): boolean {
     cleanLower === '/creators' ||
     cleanLower === '/creators/apply' ||
     cleanLower === '/creators/success' ||
+    cleanLower === '/creators/status' ||
     cleanLower === '/solutions' ||
     cleanLower === '/resources' ||
     cleanLower === '/about' ||
@@ -463,34 +468,17 @@ export function resolvePublicRouteMeta(
 
   // 5. Creator Network Routes
   if (pathname === '/creators') {
-    const canonicalUrl = `${CANONICAL_ORIGIN}/creators`;
     return {
       statusCode: 200,
       pathname: '/creators',
-      title: 'Tamil Content Creators Wanted — UNIKORN360 Creator Network',
-      description:
-        'Get paid to create brand videos. Join the UNIKORN360 Creator Network. Free registration for Tamil UGC, nano, micro, and established digital creators across all districts.',
-      canonicalUrl,
+      title: CREATOR_NETWORK_SEO.title,
+      description: CREATOR_NETWORK_SEO.description,
+      canonicalUrl: CREATOR_NETWORK_SEO.canonicalUrl,
       robots: DEFAULT_INDEX_ROBOTS,
       ogType: 'website',
-      ogImage: DEFAULT_OG_IMAGE,
+      ogImage: CREATOR_NETWORK_SEO.ogImage,
       isIndexable: true,
-      schema: {
-        '@context': 'https://schema.org',
-        '@graph': [
-          {
-            '@type': 'WebPage',
-            '@id': `${canonicalUrl}#webpage`,
-            url: canonicalUrl,
-            name: 'UNIKORN360 Creator Network',
-            isPartOf: { '@id': `${CANONICAL_ORIGIN}/#website` }
-          },
-          makeBreadcrumb([
-            { name: 'Home', url: `${CANONICAL_ORIGIN}/` },
-            { name: 'Creator Network', url: canonicalUrl }
-          ])
-        ]
-      }
+      schema: buildCreatorNetworkSchema()
     };
   }
 
@@ -499,7 +487,7 @@ export function resolvePublicRouteMeta(
       statusCode: 200,
       pathname: '/creators/apply',
       title: 'Creator Registration Form | UNIKORN360 Creator Network',
-      description: 'Apply to join the UNIKORN360 Creator Network for paid brand video assignments.',
+      description: 'Apply to join the UNIKORN360 Creator Network for vetted regional and UGC brand collaborations.',
       canonicalUrl: `${CANONICAL_ORIGIN}/creators/apply`,
       robots: NOINDEX_ROBOTS,
       ogType: 'website',
@@ -516,6 +504,21 @@ export function resolvePublicRouteMeta(
       title: 'Application Received — UNIKORN360 Creator Network',
       description: 'Your creator network application has been recorded.',
       canonicalUrl: `${CANONICAL_ORIGIN}/creators/success`,
+      robots: NOINDEX_ROBOTS,
+      ogType: 'website',
+      ogImage: DEFAULT_OG_IMAGE,
+      isIndexable: false,
+      schema: null
+    };
+  }
+
+  if (pathname === '/creators/status') {
+    return {
+      statusCode: 200,
+      pathname: '/creators/status',
+      title: 'Track Creator Application Status — UNIKORN360 Creator Network',
+      description: 'Check your UNIKORN360 Creator Network application review stage using your reference number and registered contact details.',
+      canonicalUrl: `${CANONICAL_ORIGIN}/creators/status`,
       robots: NOINDEX_ROBOTS,
       ogType: 'website',
       ogImage: DEFAULT_OG_IMAGE,

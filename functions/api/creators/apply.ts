@@ -96,6 +96,9 @@ export async function onRequestPost(context: {
   if (!district || !cityTown) {
     return jsonApiResponse({ error: 'District and city/town are required.' }, 400);
   }
+  if (payload.is18Plus === false) {
+    return jsonApiResponse({ error: 'Applicants must confirm they are at least 18 years old.' }, 400);
+  }
   if (
     payload.consentAccuracy !== true ||
     payload.consentProcessing !== true ||
@@ -157,9 +160,61 @@ export async function onRequestPost(context: {
 
   const referenceNumber = `U360-CR-${randomHex(3).toUpperCase()}`;
   const ipHash = await sha256Hex(`${clientIp}:unikorn360-creator`);
-  const validLinks = (Array.isArray(payload.sampleLinks) ? payload.sampleLinks : [])
-    .map((l: unknown) => (typeof l === 'string' ? l.trim() : ''))
-    .filter((l: string) => /^https?:\/\//i.test(l));
+  const parseSafeHttpUrl = (raw: unknown): string | null => {
+    if (typeof raw !== 'string') return null;
+    const trimmed = raw.trim();
+    if (!trimmed) return null;
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
+      if (!parsed.hostname || !parsed.hostname.includes('.')) return null;
+      return parsed.toString();
+    } catch {
+      return null;
+    }
+  };
+
+  for (const [label, val] of [
+    ['Instagram URL', payload.instagramUrl],
+    ['YouTube URL', payload.youtubeUrl],
+    ['Other platform URL', payload.otherPlatformUrl]
+  ] as const) {
+    if (typeof val === 'string' && val.trim().length > 0 && !parseSafeHttpUrl(val)) {
+      return jsonApiResponse(
+        { error: `${label} must be a valid https:// or http:// link.` },
+        400
+      );
+    }
+  }
+
+  const rawLinks = Array.isArray(payload.sampleLinks) ? payload.sampleLinks : [];
+  const validLinks: string[] = [];
+  for (const item of rawLinks) {
+    if (typeof item !== 'string' || !item.trim()) continue;
+    const parsed = parseSafeHttpUrl(item);
+    if (!parsed) {
+      return jsonApiResponse(
+        { error: 'Every portfolio link must be a valid https:// or http:// URL.' },
+        400
+      );
+    }
+    validLinks.push(parsed);
+  }
+
+  const readyVideoCount = collectedAssets.filter((a) => a.file_type === 'video_sample').length;
+  if (validLinks.length + readyVideoCount < 2) {
+    return jsonApiResponse(
+      { error: 'At least two portfolio examples (video links or uploaded videos) are required.' },
+      400
+    );
+  }
+
+  const sanitizedEquipment = Array.isArray(payload.equipmentSummary)
+    ? payload.equipmentSummary
+        .map((item: unknown) => (typeof item === 'string' ? item.trim().slice(0, 120) : ''))
+        .filter(Boolean)
+        .slice(0, 15)
+    : [];
 
   const newRecordData = {
     application_reference: referenceNumber,
@@ -184,11 +239,17 @@ export async function onRequestPost(context: {
       ...(Array.isArray(payload.additionalLanguages) ? payload.additionalLanguages : [])
     ],
     dialects: Array.isArray(payload.regionalDialects) ? payload.regionalDialects : [],
-    creator_classification: String(payload.classification || 'ugc').trim(),
+    creator_classification: String(payload.classification || 'l1_community').trim(),
     audience_location: String(payload.audienceLocation || '').trim(),
     audience_insights: {
       genderBreakdown: String(payload.genderBreakdown || '').trim(),
-      topAgeGroup: String(payload.topAgeGroup || '').trim()
+      topAgeGroup: String(payload.topAgeGroup || '').trim(),
+      is18Plus: payload.is18Plus !== false,
+      otherCategoryText: String(payload.otherCategoryText || '').trim().slice(0, 200),
+      preferredCampaignLocations: String(payload.preferredCampaignLocations || '').trim().slice(0, 300),
+      equipmentSummary: sanitizedEquipment,
+      equipmentOther: String(payload.equipmentOther || '').trim().slice(0, 200),
+      additionalNotes: String(payload.additionalNotes || '').trim().slice(0, 1500)
     },
     collaboration_preferences: Array.isArray(payload.collaborationTypes) ? payload.collaborationTypes : [],
     expected_rates: {
@@ -212,8 +273,9 @@ export async function onRequestPost(context: {
     activity_log: [
       {
         id: `act-${Date.now()}`,
+        event_type: 'application_submitted',
         action: 'Application Submitted',
-        actor_email: 'public_applicant',
+        actor_email: 'portal@unikorn360.com',
         timestamp: new Date().toISOString(),
         details: 'Creator registration recorded via UNIKORN360 Creator Network portal.'
       }
