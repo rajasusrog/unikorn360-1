@@ -1,4 +1,5 @@
 import express, { type Request, type Response, type NextFunction } from 'express';
+import http from 'http';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import path from 'path';
 import fs from 'fs';
@@ -77,14 +78,49 @@ app.disable('x-powered-by');
 app.set('trust proxy', 1);
 
 const isProd = process.env.NODE_ENV === 'production';
+const isDevPreview = !isProd && process.env.NODE_ENV !== 'test';
 const PORT = isProd
   ? parseInt(process.env.PORT || '3000', 10)
   : parseInt(process.env.DEFAULT_APP_PORT || '3000', 10);
 
+function buildDevHtmlSecurityHeaders(): Record<string, string> {
+  const headers: Record<string, string> = { ...HTML_SECURITY_HEADERS };
+  const rawFrameAncestors = (process.env.CSP_HEADER_VALUE || '').trim().replace(/;+\s*$/, '');
+  const hasPreviewFramePolicy = /^frame-ancestors\s+/i.test(rawFrameAncestors);
+
+  // Allow AI Studio preview iframe when CSP_HEADER_VALUE is provided by the preview host
+  if (hasPreviewFramePolicy) {
+    delete headers['X-Frame-Options'];
+  }
+
+  // Allow Vite dev inline styles/scripts and websocket client in local development only
+  let devCsp = headers['Content-Security-Policy'] || '';
+  devCsp = devCsp
+    .replace(
+      "script-src 'self' https://challenges.cloudflare.com",
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com"
+    )
+    .replace("style-src 'self'", "style-src 'self' 'unsafe-inline'")
+    .replace("connect-src 'self'", "connect-src 'self' ws: wss:")
+    .replace(/;\s*upgrade-insecure-requests/gi, '');
+
+  if (hasPreviewFramePolicy) {
+    devCsp = devCsp.replace(/frame-ancestors\s+[^;]+/i, rawFrameAncestors);
+  }
+
+  headers['Content-Security-Policy'] = devCsp;
+  delete headers['Content-Security-Policy-Report-Only'];
+  return headers;
+}
+
 // Global security headers + fast-fail scanner/bulk-scraper defense
 app.use((req: Request, res: Response, next: NextFunction) => {
   const isApi = req.path.startsWith('/api/');
-  const headersToApply = isApi ? BASE_SECURITY_HEADERS : HTML_SECURITY_HEADERS;
+  const headersToApply = isApi
+    ? BASE_SECURITY_HEADERS
+    : isDevPreview
+      ? buildDevHtmlSecurityHeaders()
+      : HTML_SECURITY_HEADERS;
   for (const [key, value] of Object.entries(headersToApply)) {
     res.setHeader(key, value);
   }
@@ -4493,12 +4529,19 @@ export { app };
 // SSR, PRERENDERED STATIC ASSETS & HTTP 404 SETUP
 // ====================================================================
 async function startServer() {
+  const httpServer = http.createServer(app);
+  let viteServer: { close: () => Promise<void> } | null = null;
+
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        hmr: process.env.DISABLE_HMR === 'true' ? false : { server: httpServer }
+      },
       appType: 'custom'
     });
+    viteServer = vite;
     app.use(vite.middlewares);
 
     app.get('*', async (req: Request, res: Response, next: NextFunction) => {
@@ -4584,11 +4627,24 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`[Unikorn360] Server listening on http://0.0.0.0:${PORT}`);
     console.log(`[Unikorn360] Public Auth Configured: ${supabaseConfig.isPublicClientConfigured ? 'YES' : 'NO'}`);
     console.log(`[Unikorn360] Privileged DB Configured: ${supabaseConfig.isPrivilegedServerConfigured ? `YES (${supabaseConfig.privilegedKeySource})` : 'NO'}`);
   });
+
+  const shutdown = async () => {
+    try {
+      await viteServer?.close();
+    } catch {
+      // Ignore Vite close errors during shutdown
+    }
+    httpServer.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 2000).unref();
+  };
+
+  process.once('SIGTERM', shutdown);
+  process.once('SIGINT', shutdown);
 }
 
 if (process.env.NODE_ENV !== 'test') {
