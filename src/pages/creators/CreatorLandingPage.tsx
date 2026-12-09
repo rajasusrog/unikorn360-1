@@ -27,6 +27,7 @@ import {
   buildCreatorNetworkSchema
 } from '../../data/creatorNetworkSeoData';
 import { trackCreatorFunnelEvent } from '../../lib/creatorAnalytics';
+import { BUSINESS_INFO } from '../../data/servicesData';
 
 interface CreatorLandingPageProps {
   onNavigate: (path: string) => void;
@@ -661,7 +662,7 @@ export const CreatorLandingPage: React.FC<CreatorLandingPageProps> = ({
                   Your WhatsApp number, email address, rate preferences, and uploaded media files are stored strictly inside access-controlled private infrastructure and are never indexed by search engines or displayed on an open influencer marketplace.
                 </p>
                 <p>
-                  Only your approved portfolio overview, channel metrics, and sample links are shared with prospective brand clients for relevant campaign shortlists with your explicit consent. Under India&apos;s DPDP Act 2023 framework, you can request updates or deletion of your application data anytime via <a href="mailto:contact.unikorn360@gmail.com" className="text-[#43C8E8] hover:underline">contact.unikorn360@gmail.com</a>.
+                  Only your approved portfolio overview, channel metrics, and sample links are shared with prospective brand clients for relevant campaign shortlists with your explicit consent. Under India&apos;s DPDP Act 2023 framework, you can request updates or deletion of your application data anytime via <a href={`mailto:${BUSINESS_INFO.email}`} className="text-[#43C8E8] hover:underline">{BUSINESS_INFO.email}</a>.
                 </p>
               </div>
               <div className="mt-6 pt-5 border-t border-slate-800 flex flex-wrap items-center gap-4 text-xs">

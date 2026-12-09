@@ -309,7 +309,7 @@ export function mapWorkflowStatusToPublicStage(rawStatus?: string | null): Publi
         stageLabel: 'Profile Paused',
         stepIndex: 2,
         summary: 'Your creator profile is currently paused in the active campaign roster.',
-        nextStep: 'Contact contact.unikorn360@gmail.com with your reference code if you would like to reactivate your profile.'
+        nextStep: 'Contact contact@unikorn360.com with your reference code if you would like to reactivate your profile.'
       };
     case 'rejected':
     default:

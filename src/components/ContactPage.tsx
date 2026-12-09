@@ -96,7 +96,7 @@ Please let me know how we can connect.`;
     <div className="min-h-screen bg-[#F6F5F1] text-[#263449]">
       <SEOHead
         title="Contact UNIKORN360 | Business Intelligence & Technology Advisory"
-        description="Connect with UNIKORN360 Business Intelligence. Phone/WhatsApp: +91 98848 24360. Email: contact.unikorn360@gmail.com. Online consultations and registered office visits available."
+        description={`Connect with UNIKORN360 Business Intelligence. Phone/WhatsApp: ${BUSINESS_INFO.phone}. Email: ${BUSINESS_INFO.email}. Online consultations and registered office visits available.`}
         canonicalPath="/contact"
         schema={schema}
       />

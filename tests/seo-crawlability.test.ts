@@ -240,7 +240,8 @@ async function runSuite() {
         assert.ok(homeHtml.includes('href="/resources"'));
         assert.ok(homeHtml.includes('href="/creators"'));
         assert.ok(homeHtml.includes('+91 98848 24360'));
-        assert.ok(homeHtml.includes('contact.unikorn360@gmail.com'));
+        assert.ok(homeHtml.includes('contact@unikorn360.com'));
+        assert.ok(!homeHtml.includes('contact.unikorn360@gmail.com'));
 
         for (const prod of UNIKORN_FOUR_PRODUCTS) {
           assert.ok(homeHtml.includes(`href="${prod.path}"`), `Missing internal product link ${prod.path}`);

@@ -172,7 +172,8 @@ async function run() {
         const secTxtRes = await runEdge('https://www.unikorn360.com/.well-known/security.txt');
         assert.strictEqual(secTxtRes.status, 200);
         const secBody = await secTxtRes.text();
-        assert.ok(secBody.includes('contact.unikorn360@gmail.com'));
+        assert.ok(secBody.includes('contact@unikorn360.com'));
+        assert.ok(!secBody.includes('contact.unikorn360@gmail.com'));
         assert.ok(secBody.includes('https://www.unikorn360.com/security'));
       }),
 

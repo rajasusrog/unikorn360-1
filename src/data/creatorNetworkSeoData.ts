@@ -1,4 +1,5 @@
 import { OFFICIAL_BRAND_IDENTITY } from './brandIdentityData';
+import { BUSINESS_INFO } from './servicesData';
 
 export interface CreatorFaqItem {
   question: string;
@@ -256,7 +257,7 @@ export const CREATOR_LANDING_FAQS: readonly CreatorFaqItem[] = [
   {
     question: 'How can I check my application status or get technical help with uploads?',
     answer:
-      'After submitting, save your U360-CR reference code and check progress anytime on the private Track Application Status page using your reference code and registered email or WhatsApp number. For technical upload issues or data requests, email contact.unikorn360@gmail.com.'
+      `After submitting, save your U360-CR reference code and check progress anytime on the private Track Application Status page using your reference code and registered email or WhatsApp number. For technical upload issues or data requests, email ${BUSINESS_INFO.email}.`
   }
 ];
 

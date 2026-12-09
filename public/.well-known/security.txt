@@ -1,5 +1,5 @@
 # UNIKORN360 Business Intelligence — Responsible Vulnerability Disclosure (RFC 9116)
-Contact: mailto:contact.unikorn360@gmail.com
+Contact: mailto:contact@unikorn360.com
 Expires: 2027-12-31T23:59:59.000Z
 Preferred-Languages: en, ta
 Canonical: https://www.unikorn360.com/.well-known/security.txt

@@ -7,7 +7,7 @@ export const BUSINESS_INFO = {
   phone: '+91 98848 24360',
   phoneRaw: '+919884824360',
   whatsappRaw: '919884824360',
-  email: 'contact.unikorn360@gmail.com',
+  email: 'contact@unikorn360.com',
   website: 'https://www.unikorn360.com',
   gstin: '33ANBPR6486P2Z7',
   address: {
