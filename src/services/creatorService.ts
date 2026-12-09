@@ -48,6 +48,66 @@ export const REGIONAL_DIALECTS = [
 
 let currentUploadSessionId: string | null = null;
 let currentSubmissionSecret: string | null = null;
+let inFlightUploadSessionPromise: Promise<{ uploadSessionId: string; submissionSecret: string }> | null = null;
+
+export class CreatorApiError extends Error {
+  public readonly status: number;
+  public readonly code: string;
+  public readonly correlationId?: string;
+  public readonly retryable: boolean;
+
+  constructor(
+    message: string,
+    options?: {
+      status?: number;
+      code?: string;
+      correlationId?: string;
+      retryable?: boolean;
+    }
+  ) {
+    super(message);
+    this.name = 'CreatorApiError';
+    this.status = options?.status ?? 500;
+    this.code = options?.code || 'CREATOR_API_ERROR';
+    this.correlationId = options?.correlationId;
+    this.retryable =
+      options?.retryable ?? (this.status >= 500 || this.status === 429 || this.status === 408);
+  }
+}
+
+const SESSION_RESET_ERROR_CODES = new Set([
+  'EXPIRED_SESSION',
+  'MISSING_UPLOAD_SESSION',
+  'INVALID_SESSION_ID',
+  'COMPLETED_SESSION',
+  'INVALID_SUBMISSION_SECRET',
+  'DUPLICATE_SESSION_CONFLICT'
+]);
+
+function shouldResetSessionForError(code?: string, message?: string): boolean {
+  if (code && SESSION_RESET_ERROR_CODES.has(code)) {
+    return true;
+  }
+  if (!code && typeof message === 'string') {
+    return /session has expired|upload session invalid|already been completed/i.test(message);
+  }
+  return false;
+}
+
+function buildSafeClientErrorMessage(rawError: unknown, fallback: string): string {
+  if (typeof rawError !== 'string') return fallback;
+  const trimmed = rawError.trim();
+  if (!trimmed) return fallback;
+  // Never surface raw SQL, PostgREST schema traces, or stack traces to browser users
+  if (
+    /\b(PGRST\d+|SQLSTATE|postgres|postgrest|relation\s+"|column\s+"|syntax error at or near|stack trace)\b/i.test(
+      trimmed
+    )
+  ) {
+    return fallback;
+  }
+  return trimmed.slice(0, 320);
+}
 
 if (typeof window !== 'undefined') {
   localStorage.removeItem('unikorn360_admin_token');
@@ -195,6 +255,7 @@ export const creatorService = {
   resetUploadSession: (): void => {
     currentUploadSessionId = null;
     currentSubmissionSecret = null;
+    inFlightUploadSessionPromise = null;
   },
 
   ensureUploadSession: async (): Promise<{ uploadSessionId: string; submissionSecret: string }> => {
@@ -205,28 +266,83 @@ export const creatorService = {
       };
     }
 
-    const res = await fetch(resolveApiUrl('/api/creators/upload-session'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' }
+    if (inFlightUploadSessionPromise) {
+      return inFlightUploadSessionPromise;
+    }
+
+    inFlightUploadSessionPromise = (async () => {
+      let res: Response;
+      try {
+        res = await fetch(resolveApiUrl('/api/creators/upload-session'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        });
+      } catch {
+        throw new CreatorApiError(
+          'Unable to reach the creator registration server. Please check your internet connection and retry.',
+          {
+            status: 0,
+            code: 'NETWORK_ERROR',
+            retryable: true
+          }
+        );
+      }
+
+      const contentType = res.headers.get('content-type') || '';
+      const payload = contentType.includes('application/json')
+        ? ((await res.json().catch(() => ({}))) as Record<string, any>)
+        : {};
+
+      if (!res.ok) {
+        if (res.status === 405 || contentType.includes('text/html')) {
+          throw new CreatorApiError(
+            'Creator upload session service is temporarily unavailable. Please retry in a moment.',
+            {
+              status: res.status,
+              code: 'API_UNAVAILABLE',
+              retryable: true
+            }
+          );
+        }
+
+        throw new CreatorApiError(
+          buildSafeClientErrorMessage(
+            payload.error,
+            'Unable to initialize your secure upload session right now. Please try again.'
+          ),
+          {
+            status: res.status,
+            code: typeof payload.code === 'string' ? payload.code : 'UPLOAD_SESSION_FAILED',
+            correlationId:
+              typeof payload.correlationId === 'string' ? payload.correlationId : undefined,
+            retryable: typeof payload.retryable === 'boolean' ? payload.retryable : res.status >= 500 || res.status === 429
+          }
+        );
+      }
+
+      if (!payload.uploadSessionId || !payload.submissionSecret) {
+        throw new CreatorApiError(
+          'Unable to obtain valid upload session credentials. Please retry.',
+          {
+            status: 502,
+            code: 'INVALID_SESSION_RESPONSE',
+            retryable: true
+          }
+        );
+      }
+
+      currentUploadSessionId = String(payload.uploadSessionId);
+      currentSubmissionSecret = String(payload.submissionSecret);
+
+      return {
+        uploadSessionId: currentUploadSessionId,
+        submissionSecret: currentSubmissionSecret
+      };
+    })().finally(() => {
+      inFlightUploadSessionPromise = null;
     });
 
-    if (!res.ok) {
-      const errJson = await res.json().catch(() => ({}));
-      throw new Error(errJson.error || `Failed to initialize upload session (HTTP ${res.status}).`);
-    }
-
-    const data = await res.json();
-    if (!data.uploadSessionId || !data.submissionSecret) {
-      throw new Error('Failed to obtain valid upload session credentials.');
-    }
-
-    currentUploadSessionId = data.uploadSessionId;
-    currentSubmissionSecret = data.submissionSecret;
-
-    return {
-      uploadSessionId: currentUploadSessionId,
-      submissionSecret: currentSubmissionSecret
-    };
+    return inFlightUploadSessionPromise;
   },
 
   // Obtain active SDK-managed admin access token Bearer header
@@ -268,17 +384,38 @@ export const creatorService = {
     if (!signRes.ok) {
       const contentType = signRes.headers.get('content-type') || '';
       const errJson = contentType.includes('application/json')
-        ? await signRes.json().catch(() => ({}))
+        ? ((await signRes.json().catch(() => ({}))) as Record<string, any>)
         : {};
       if (signRes.status === 405 || contentType.includes('text/html')) {
-        throw new Error(
-          `Upload API unavailable (HTTP ${signRes.status}). Please refresh and try again.`
+        throw new CreatorApiError(
+          'Upload authorization service is temporarily unavailable. Please retry in a moment.',
+          {
+            status: signRes.status,
+            code: 'UPLOAD_API_UNAVAILABLE',
+            retryable: true
+          }
         );
       }
-      if (errJson.error && (errJson.error.includes('expired') || errJson.error.includes('session'))) {
+      const errCode = typeof errJson.code === 'string' ? errJson.code : undefined;
+      if (shouldResetSessionForError(errCode, errJson.error)) {
         creatorService.resetUploadSession();
       }
-      throw new Error(errJson.error || `Failed to authorize secure upload (HTTP ${signRes.status}).`);
+      throw new CreatorApiError(
+        buildSafeClientErrorMessage(
+          errJson.error,
+          'Unable to authorize secure file upload right now. Please try again.'
+        ),
+        {
+          status: signRes.status,
+          code: errCode || 'UPLOAD_SIGN_FAILED',
+          correlationId:
+            typeof errJson.correlationId === 'string' ? errJson.correlationId : undefined,
+          retryable:
+            typeof errJson.retryable === 'boolean'
+              ? errJson.retryable
+              : signRes.status >= 500 || signRes.status === 429
+        }
+      );
     }
 
     const signData = await signRes.json();
@@ -353,11 +490,21 @@ export const creatorService = {
           });
 
           if (!relayRes.ok) {
-            const err = await relayRes.json().catch(() => ({}));
-            if (err.error && (err.error.includes('expired') || err.error.includes('session'))) {
+            const err = (await relayRes.json().catch(() => ({}))) as Record<string, any>;
+            const errCode = typeof err.code === 'string' ? err.code : undefined;
+            if (shouldResetSessionForError(errCode, err.error)) {
               creatorService.resetUploadSession();
             }
-            throw new Error(err.error || 'Relay upload failed.');
+            throw new CreatorApiError(
+              buildSafeClientErrorMessage(err.error, 'File upload could not be completed. Please retry.'),
+              {
+                status: relayRes.status,
+                code: errCode || 'UPLOAD_RELAY_FAILED',
+                correlationId:
+                  typeof err.correlationId === 'string' ? err.correlationId : undefined,
+                retryable: relayRes.status >= 500 || relayRes.status === 429
+              }
+            );
           }
 
           onProgress(100);
@@ -402,27 +549,59 @@ export const creatorService = {
       ...(security?.website_hp !== undefined ? { website_hp: security.website_hp } : {})
     };
 
-    const res = await fetch(resolveApiUrl('/api/creators/apply'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
+    let res: Response;
+    try {
+      res = await fetch(resolveApiUrl('/api/creators/apply'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+    } catch {
+      throw new CreatorApiError(
+        'Network error while submitting your creator application. Your form details are preserved—please retry.',
+        {
+          status: 0,
+          code: 'NETWORK_ERROR',
+          retryable: true
+        }
+      );
+    }
 
     const contentType = res.headers.get('content-type') || '';
     const data = contentType.includes('application/json')
-      ? await res.json().catch(() => ({}))
+      ? ((await res.json().catch(() => ({}))) as Record<string, any>)
       : {};
 
     if (!res.ok) {
       if (res.status === 405 || contentType.includes('text/html')) {
-        throw new Error(
-          `Application API unavailable (HTTP ${res.status}). Please refresh and try again.`
+        throw new CreatorApiError(
+          'Application submission service is temporarily unavailable. Your form details are preserved—please retry shortly.',
+          {
+            status: res.status,
+            code: 'APPLICATION_API_UNAVAILABLE',
+            retryable: true
+          }
         );
       }
-      if (data.error && (data.error.includes('expired') || data.error.includes('session'))) {
+      const errCode = typeof data.code === 'string' ? data.code : undefined;
+      if (shouldResetSessionForError(errCode, data.error)) {
         creatorService.resetUploadSession();
       }
-      throw new Error(data.error || `Failed to submit creator application (HTTP ${res.status}). Please check your inputs.`);
+      throw new CreatorApiError(
+        buildSafeClientErrorMessage(
+          data.error,
+          'Unable to submit your creator application right now. Please check your details and try again.'
+        ),
+        {
+          status: res.status,
+          code: errCode || 'APPLICATION_SUBMIT_FAILED',
+          correlationId: typeof data.correlationId === 'string' ? data.correlationId : undefined,
+          retryable:
+            typeof data.retryable === 'boolean'
+              ? data.retryable
+              : res.status >= 500 || res.status === 429 || shouldResetSessionForError(errCode, data.error)
+        }
+      );
     }
 
     creatorService.resetUploadSession();
@@ -458,13 +637,28 @@ export const creatorService = {
       })
     });
 
-    const data = await res.json().catch(() => ({}));
+    const data = (await res.json().catch(() => ({}))) as Record<string, any>;
     if (!res.ok) {
-      throw new Error(data.error || `Unable to look up application status (HTTP ${res.status}).`);
+      throw new CreatorApiError(
+        buildSafeClientErrorMessage(
+          data.error,
+          'Unable to look up application status right now. Please try again.'
+        ),
+        {
+          status: res.status,
+          code: typeof data.code === 'string' ? data.code : 'STATUS_LOOKUP_FAILED',
+          correlationId: typeof data.correlationId === 'string' ? data.correlationId : undefined,
+          retryable: res.status >= 500 || res.status === 429
+        }
+      );
     }
 
     if (!data?.application || typeof data.application !== 'object') {
-      throw new Error('Status service returned an unexpected response. Please try again.');
+      throw new CreatorApiError('Status service returned an unexpected response. Please try again.', {
+        status: 502,
+        code: 'STATUS_RESPONSE_INVALID',
+        retryable: true
+      });
     }
 
     return data.application as CreatorStatusLookupResult;

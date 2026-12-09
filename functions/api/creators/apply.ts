@@ -4,6 +4,12 @@ import {
   resolveWorkerSupabaseConfig
 } from '../../../src/lib/receptionistServerCore';
 import {
+  buildSupabasePrivilegedHeaders,
+  createSupportCorrelationId,
+  inspectSupabaseRestFailure,
+  logSafeSupabaseDiagnostic
+} from '../../../src/lib/supabaseRestAuth';
+import {
   checkEdgeRateLimit,
   getEdgeClientIp,
   jsonApiResponse,
@@ -283,14 +289,15 @@ export async function onRequestPost(context: {
     ip_hash: ipHash
   };
 
+  const correlationId = createSupportCorrelationId('u360');
+  const rpcHeaders = buildSupabasePrivilegedHeaders(cfg.privilegedKey, {
+    'Content-Type': 'application/json'
+  });
+
   try {
     const rpcRes = await fetch(`${cfg.url}/rest/v1/rpc/submit_creator_application`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        apikey: cfg.privilegedKey,
-        Authorization: `Bearer ${cfg.privilegedKey}`
-      },
+      headers: rpcHeaders,
       body: JSON.stringify({
         p_session_id: uploadSessionId,
         p_submission_secret: submissionSecret,
@@ -301,6 +308,7 @@ export async function onRequestPost(context: {
     });
 
     if (!rpcRes.ok) {
+      const clonedForDiag = rpcRes.clone();
       const errBody = (await rpcRes.json().catch(() => ({}))) as { message?: string };
       const msg = errBody?.message || '';
       if (msg.includes('DUPLICATE_APPLICATION')) {
@@ -308,32 +316,72 @@ export async function onRequestPost(context: {
           {
             success: false,
             error: 'An application already exists for this email address or phone number.',
-            code: 'DUPLICATE_APPLICATION'
+            code: 'DUPLICATE_APPLICATION',
+            correlationId,
+            retryable: false
           },
           409
         );
       }
       if (msg.includes('EXPIRED_SESSION') || msg.includes('MISSING_UPLOAD_SESSION') || msg.includes('INVALID_SESSION_STATE')) {
         return jsonApiResponse(
-          { error: 'Upload session is invalid or has expired. Please refresh and re-upload files.', code: 'EXPIRED_SESSION' },
+          {
+            success: false,
+            error: 'Upload session is invalid or has expired. Please retry to initialize a fresh session.',
+            code: 'EXPIRED_SESSION',
+            correlationId,
+            retryable: true
+          },
           400
         );
       }
       if (msg.includes('INVALID_SUBMISSION_SECRET')) {
-        return jsonApiResponse({ error: 'Invalid submission secret.', code: 'INVALID_SUBMISSION_SECRET' }, 403);
-      }
-      if (msg.includes('FOREIGN_ASSET_PATH')) {
         return jsonApiResponse(
-          { error: 'Every uploaded asset must be issued by the server in an active upload session.', code: 'FOREIGN_ASSET_PATH' },
+          {
+            success: false,
+            error: 'Invalid submission secret.',
+            code: 'INVALID_SUBMISSION_SECRET',
+            correlationId,
+            retryable: false
+          },
           403
         );
       }
-      console.error('submit_creator_application RPC error:', rpcRes.status, msg);
+      if (msg.includes('FOREIGN_ASSET_PATH')) {
+        return jsonApiResponse(
+          {
+            success: false,
+            error: 'Every uploaded asset must be issued by the server in an active upload session.',
+            code: 'FOREIGN_ASSET_PATH',
+            correlationId,
+            retryable: false
+          },
+          403
+        );
+      }
+
+      const failure = await inspectSupabaseRestFailure(clonedForDiag, {
+        correlationId,
+        endpoint: 'POST /api/creators/apply (rpc)',
+        url: cfg.url,
+        privilegedKey: cfg.privilegedKey,
+        runtime: 'cloudflare_pages',
+        defaultCode: 'DATABASE_TRANSACTION_UNAVAILABLE',
+        defaultMessage: 'Unable to finalize your application right now. Please try again shortly.'
+      });
+      logSafeSupabaseDiagnostic(failure.diagnostic);
       return jsonApiResponse(
         {
           success: false,
-          error: 'Unable to finalize application transaction right now. Please try again shortly.',
-          code: 'DATABASE_TRANSACTION_UNAVAILABLE'
+          error: failure.userMessage,
+          code:
+            failure.apiCode === 'SESSION_STORAGE_SCHEMA_MISSING' ||
+            failure.apiCode === 'SUPABASE_AUTH_FAILED' ||
+            failure.apiCode === 'SESSION_PERMISSION_DENIED'
+              ? failure.apiCode
+              : 'DATABASE_TRANSACTION_UNAVAILABLE',
+          correlationId: failure.diagnostic.correlationId,
+          retryable: true
         },
         503
       );
@@ -354,8 +402,16 @@ export async function onRequestPost(context: {
       },
       201
     );
-  } catch (err) {
-    console.error('Cloudflare Worker /api/creators/apply error:', err);
-    return jsonApiResponse({ error: 'Failed to process creator application.' }, 500);
+  } catch {
+    return jsonApiResponse(
+      {
+        success: false,
+        error: 'Failed to process creator application right now. Please retry.',
+        code: 'APPLICATION_SUBMIT_ERROR',
+        correlationId,
+        retryable: true
+      },
+      503
+    );
   }
 }

@@ -8,6 +8,7 @@ import {
   getEdgeClientIp,
   jsonApiResponse
 } from '../../_lib/edgeSecurity';
+import { buildSupabasePublicReadHeaders } from '../../../src/lib/supabaseRestAuth';
 
 export function onRequestOptions(context: { request: Request }): Response {
   return new Response(null, {
@@ -54,10 +55,7 @@ export async function onRequestGet(context: {
   }
 
   try {
-    const headers = {
-      apikey: readKey,
-      Authorization: `Bearer ${readKey}`
-    };
+    const headers = buildSupabasePublicReadHeaders(cfg);
 
     const [divRes, svcRes, relRes] = await Promise.all([
       fetch(

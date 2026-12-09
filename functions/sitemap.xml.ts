@@ -5,6 +5,7 @@ import {
 } from '../src/lib/receptionistServerCore';
 import { generateSitemapXml } from '../src/lib/sitemap';
 import { BASE_SECURITY_HEADERS } from '../src/lib/securityPolicy';
+import { buildSupabasePublicReadHeaders } from '../src/lib/supabaseRestAuth';
 import type { ServiceCatalogItem, ServiceDivision } from '../src/types/database';
 
 export async function onRequestGet(context: {
@@ -20,10 +21,7 @@ export async function onRequestGet(context: {
 
   if (cfg.isAuthConfigured && readKey) {
     try {
-      const headers = {
-        apikey: readKey,
-        Authorization: `Bearer ${readKey}`
-      };
+      const headers = buildSupabasePublicReadHeaders(cfg);
 
       const [divRes, svcRes] = await Promise.all([
         fetch(

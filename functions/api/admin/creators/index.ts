@@ -9,6 +9,7 @@ import {
   normalizeCreatorStatusFilter,
   projectCreatorRecordForRole
 } from '../../../../src/lib/creatorShared';
+import { buildSupabasePrivilegedHeaders } from '../../../../src/lib/supabaseRestAuth';
 
 const BASE_CREATOR_COLUMNS = [
   'id',
@@ -91,10 +92,7 @@ export async function onRequestGet(context: {
       queryParts.push(`district=eq.${encodeURIComponent(district)}`);
     }
 
-    const authHeaders = {
-      apikey: admin.cfg.privilegedKey,
-      Authorization: `Bearer ${admin.cfg.privilegedKey}`
-    };
+    const authHeaders = buildSupabasePrivilegedHeaders(admin.cfg.privilegedKey);
 
     const [res, allStatsRes] = await Promise.all([
       fetch(`${admin.cfg.url}/rest/v1/creator_applications?${queryParts.join('&')}`, {

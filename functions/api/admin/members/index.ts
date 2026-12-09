@@ -4,6 +4,7 @@ import {
   requireEdgeAdmin,
   UUID_REGEX
 } from '../../../_lib/edgeSecurity';
+import { buildSupabasePrivilegedHeaders } from '../../../../src/lib/supabaseRestAuth';
 
 export async function onRequestGet(context: {
   request: Request;
@@ -18,10 +19,7 @@ export async function onRequestGet(context: {
       `${admin.cfg.url}/rest/v1/creator_admin_users?select=id,authenticated_user_id,email,role,created_at&order=created_at.desc`,
       {
         method: 'GET',
-        headers: {
-          apikey: admin.cfg.privilegedKey,
-          Authorization: `Bearer ${admin.cfg.privilegedKey}`
-        }
+        headers: buildSupabasePrivilegedHeaders(admin.cfg.privilegedKey)
       }
     );
 
@@ -66,12 +64,10 @@ export async function onRequestPost(context: {
   try {
     const res = await fetch(`${admin.cfg.url}/rest/v1/creator_admin_users`, {
       method: 'POST',
-      headers: {
+      headers: buildSupabasePrivilegedHeaders(admin.cfg.privilegedKey, {
         'Content-Type': 'application/json',
-        apikey: admin.cfg.privilegedKey,
-        Authorization: `Bearer ${admin.cfg.privilegedKey}`,
         Prefer: 'return=representation'
-      },
+      }),
       body: JSON.stringify({
         authenticated_user_id: userId,
         email,

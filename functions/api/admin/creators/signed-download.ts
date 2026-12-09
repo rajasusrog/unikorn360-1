@@ -3,6 +3,7 @@ import {
   jsonApiResponse,
   requireEdgeAdmin
 } from '../../../_lib/edgeSecurity';
+import { buildSupabasePrivilegedHeaders } from '../../../../src/lib/supabaseRestAuth';
 
 export async function onRequestPost(context: {
   request: Request;
@@ -34,11 +35,9 @@ export async function onRequestPost(context: {
       `${admin.cfg.url}/storage/v1/object/sign/creator-submissions/${encodedPath}`,
       {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: admin.cfg.privilegedKey,
-          Authorization: `Bearer ${admin.cfg.privilegedKey}`
-        },
+        headers: buildSupabasePrivilegedHeaders(admin.cfg.privilegedKey, {
+          'Content-Type': 'application/json'
+        }),
         body: JSON.stringify({ expiresIn: 60 })
       }
     );

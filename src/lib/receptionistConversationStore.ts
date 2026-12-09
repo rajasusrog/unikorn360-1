@@ -24,6 +24,7 @@ import {
   ReceptionistRuntimeEnv,
   resolveWorkerSupabaseConfig
 } from './receptionistServerCore';
+import { buildSupabasePrivilegedHeaders } from './supabaseRestAuth';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -159,11 +160,9 @@ export async function persistConversationMessages(
     return persistInMemory(payload, tokenHash, nowIso);
   }
 
-  const headers = {
-    'Content-Type': 'application/json',
-    apikey: cfg.privilegedKey,
-    Authorization: `Bearer ${cfg.privilegedKey}`
-  };
+  const headers = buildSupabasePrivilegedHeaders(cfg.privilegedKey, {
+    'Content-Type': 'application/json'
+  });
 
   // 1. Lookup existing thread by unique (session_id, source_channel, source_mode)
   const lookupUrl =
@@ -450,10 +449,7 @@ export async function hydrateVisitorSessionMessages(
     return hydrateInMemory(params, tokenHash);
   }
 
-  const headers = {
-    apikey: cfg.privilegedKey,
-    Authorization: `Bearer ${cfg.privilegedKey}`
-  };
+  const headers = buildSupabasePrivilegedHeaders(cfg.privilegedKey);
 
   const convRes = await fetchImpl(
     `${cfg.url}/rest/v1/receptionist_conversations` +
@@ -626,11 +622,9 @@ export async function linkEnquiryToConversation(
   }
 
   try {
-    const headers = {
-      'Content-Type': 'application/json',
-      apikey: cfg.privilegedKey,
-      Authorization: `Bearer ${cfg.privilegedKey}`
-    };
+    const headers = buildSupabasePrivilegedHeaders(cfg.privilegedKey, {
+      'Content-Type': 'application/json'
+    });
 
     const lookupRes = await fetchImpl(
       `${cfg.url}/rest/v1/receptionist_conversations` +
@@ -727,10 +721,7 @@ export async function listAdminConversations(
     return listInMemoryConversations(filters);
   }
 
-  const headers = {
-    apikey: cfg.privilegedKey,
-    Authorization: `Bearer ${cfg.privilegedKey}`
-  };
+  const headers = buildSupabasePrivilegedHeaders(cfg.privilegedKey);
 
   const convRes = await fetchImpl(
     `${cfg.url}/rest/v1/receptionist_conversations?select=${CONVERSATION_PUBLIC_COLUMNS}&order=last_message_at.desc&limit=250`,
@@ -967,10 +958,7 @@ export async function getAdminConversationDetail(
     };
   }
 
-  const headers = {
-    apikey: cfg.privilegedKey,
-    Authorization: `Bearer ${cfg.privilegedKey}`
-  };
+  const headers = buildSupabasePrivilegedHeaders(cfg.privilegedKey);
 
   const [convRes, msgRes] = await Promise.all([
     fetchImpl(
@@ -1053,12 +1041,10 @@ export async function updateAdminConversation(
     `${cfg.url}/rest/v1/receptionist_conversations?id=eq.${encodeURIComponent(conversationId)}&select=${CONVERSATION_PUBLIC_COLUMNS}`,
     {
       method: 'PATCH',
-      headers: {
+      headers: buildSupabasePrivilegedHeaders(cfg.privilegedKey, {
         'Content-Type': 'application/json',
-        apikey: cfg.privilegedKey,
-        Authorization: `Bearer ${cfg.privilegedKey}`,
         Prefer: 'return=representation'
-      },
+      }),
       body: JSON.stringify({
         ...updates,
         updated_at: new Date().toISOString()

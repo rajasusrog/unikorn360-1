@@ -3,6 +3,13 @@ import {
   resolveWorkerSupabaseConfig
 } from '../../../src/lib/receptionistServerCore';
 import {
+  buildSupabasePrivilegedHeaders,
+  checkSupabaseProjectAlignment,
+  createSupportCorrelationId,
+  inspectSupabaseRestFailure,
+  logSafeSupabaseDiagnostic
+} from '../../../src/lib/supabaseRestAuth';
+import {
   checkEdgeRateLimit,
   getEdgeClientIp,
   jsonApiResponse,
@@ -22,12 +29,19 @@ export async function onRequestPost(context: {
   env: ReceptionistRuntimeEnv;
 }): Promise<Response> {
   const { request, env } = context;
+  const correlationId = createSupportCorrelationId('u360');
 
   const clientIp = getEdgeClientIp(request);
   const rate = await checkEdgeRateLimit(env, `creator_session:${clientIp}`, 30, 60_000);
   if (!rate.allowed) {
     return jsonApiResponse(
-      { error: 'Too many session requests. Please wait a moment.', code: 'RATE_LIMITED' },
+      {
+        success: false,
+        error: 'Too many session requests. Please wait a moment and try again.',
+        code: 'RATE_LIMITED',
+        correlationId,
+        retryable: true
+      },
       429,
       { 'Retry-After': String(rate.retryAfterSeconds) }
     );
@@ -36,7 +50,37 @@ export async function onRequestPost(context: {
   const cfg = resolveWorkerSupabaseConfig(env);
   if (!cfg.isPrivilegedConfigured) {
     return jsonApiResponse(
-      { error: 'Creator upload service is not configured.', code: 'STORAGE_UNAVAILABLE' },
+      {
+        success: false,
+        error: 'Creator upload service is temporarily unavailable. Please try again shortly.',
+        code: 'STORAGE_UNAVAILABLE',
+        correlationId,
+        retryable: true
+      },
+      503
+    );
+  }
+
+  const alignment = checkSupabaseProjectAlignment(cfg.url, cfg.privilegedKey);
+  if (!alignment.aligned) {
+    logSafeSupabaseDiagnostic({
+      correlationId,
+      endpoint: 'POST /api/creators/upload-session',
+      runtime: 'cloudflare_pages',
+      projectRef: alignment.urlProjectRef,
+      keyType: alignment.keyType,
+      httpStatus: 0,
+      supabaseRequestId: null,
+      postgrestCode: alignment.reason || 'SUPABASE_PROJECT_MISMATCH'
+    });
+    return jsonApiResponse(
+      {
+        success: false,
+        error: 'Creator registration storage configuration is temporarily unavailable. Please retry shortly.',
+        code: 'SUPABASE_PROJECT_MISMATCH',
+        correlationId,
+        retryable: true
+      },
       503
     );
   }
@@ -51,11 +95,9 @@ export async function onRequestPost(context: {
     body = {};
   }
 
-  const headers = {
-    'Content-Type': 'application/json',
-    apikey: cfg.privilegedKey,
-    Authorization: `Bearer ${cfg.privilegedKey}`
-  };
+  const headers = buildSupabasePrivilegedHeaders(cfg.privilegedKey, {
+    'Content-Type': 'application/json'
+  });
 
   try {
     if (!body.uploadSessionId) {
@@ -77,10 +119,25 @@ export async function onRequestPost(context: {
       });
 
       if (!insertRes.ok) {
-        console.error('creator_upload_sessions insert failed:', insertRes.status);
+        const failure = await inspectSupabaseRestFailure(insertRes, {
+          correlationId,
+          endpoint: 'POST /api/creators/upload-session',
+          url: cfg.url,
+          privilegedKey: cfg.privilegedKey,
+          runtime: 'cloudflare_pages',
+          defaultCode: 'SESSION_PERSISTENCE_FAILED',
+          defaultMessage: 'Unable to initialize your secure upload session right now. Please try again.'
+        });
+        logSafeSupabaseDiagnostic(failure.diagnostic);
         return jsonApiResponse(
-          { error: 'Failed to create upload session.', code: 'SESSION_PERSISTENCE_FAILED' },
-          500
+          {
+            success: false,
+            error: failure.userMessage,
+            code: failure.apiCode,
+            correlationId: failure.diagnostic.correlationId,
+            retryable: failure.retryable
+          },
+          failure.apiStatus
         );
       }
 
@@ -94,14 +151,26 @@ export async function onRequestPost(context: {
 
     if (!SESSION_ID_REGEX.test(body.uploadSessionId)) {
       return jsonApiResponse(
-        { error: 'Invalid upload session ID format.', code: 'INVALID_SESSION_ID' },
+        {
+          success: false,
+          error: 'Invalid upload session ID format.',
+          code: 'INVALID_SESSION_ID',
+          correlationId,
+          retryable: false
+        },
         400
       );
     }
 
     if (!body.submissionSecret) {
       return jsonApiResponse(
-        { error: 'submissionSecret is required for existing session access.', code: 'MISSING_SUBMISSION_SECRET' },
+        {
+          success: false,
+          error: 'submissionSecret is required for existing session access.',
+          code: 'MISSING_SUBMISSION_SECRET',
+          correlationId,
+          retryable: false
+        },
         400
       );
     }
@@ -112,9 +181,25 @@ export async function onRequestPost(context: {
     );
 
     if (!lookupRes.ok) {
+      const failure = await inspectSupabaseRestFailure(lookupRes, {
+        correlationId,
+        endpoint: 'POST /api/creators/upload-session (lookup)',
+        url: cfg.url,
+        privilegedKey: cfg.privilegedKey,
+        runtime: 'cloudflare_pages',
+        defaultCode: 'SESSION_LOOKUP_FAILED',
+        defaultMessage: 'Unable to verify your upload session right now. Please retry.'
+      });
+      logSafeSupabaseDiagnostic(failure.diagnostic);
       return jsonApiResponse(
-        { error: 'Failed to look up upload session.', code: 'SESSION_LOOKUP_FAILED' },
-        502
+        {
+          success: false,
+          error: failure.userMessage,
+          code: failure.apiCode,
+          correlationId: failure.diagnostic.correlationId,
+          retryable: failure.retryable
+        },
+        failure.apiStatus
       );
     }
 
@@ -122,14 +207,26 @@ export async function onRequestPost(context: {
     const sess = rows?.[0];
     if (!sess || new Date(sess.expires_at).getTime() < Date.now() || sess.status === 'expired') {
       return jsonApiResponse(
-        { error: 'Upload session is invalid or has expired.', code: 'EXPIRED_SESSION' },
+        {
+          success: false,
+          error: 'Upload session is invalid or has expired.',
+          code: 'EXPIRED_SESSION',
+          correlationId,
+          retryable: true
+        },
         400
       );
     }
 
     if (sess.submission_secret !== body.submissionSecret) {
       return jsonApiResponse(
-        { error: 'Invalid submission secret.', code: 'INVALID_SUBMISSION_SECRET' },
+        {
+          success: false,
+          error: 'Invalid submission secret.',
+          code: 'INVALID_SUBMISSION_SECRET',
+          correlationId,
+          retryable: false
+        },
         403
       );
     }
@@ -139,8 +236,26 @@ export async function onRequestPost(context: {
       uploadSessionId: sess.id,
       expiresAt: sess.expires_at
     });
-  } catch (err) {
-    console.error('Cloudflare Worker /api/creators/upload-session error:', err);
-    return jsonApiResponse({ error: 'Failed to access upload session.' }, 500);
+  } catch {
+    logSafeSupabaseDiagnostic({
+      correlationId,
+      endpoint: 'POST /api/creators/upload-session',
+      runtime: 'cloudflare_pages',
+      projectRef: alignment.urlProjectRef,
+      keyType: alignment.keyType,
+      httpStatus: 0,
+      supabaseRequestId: null,
+      postgrestCode: 'NETWORK_OR_RUNTIME_ERROR'
+    });
+    return jsonApiResponse(
+      {
+        success: false,
+        error: 'Unable to reach upload session storage right now. Please retry.',
+        code: 'SESSION_NETWORK_ERROR',
+        correlationId,
+        retryable: true
+      },
+      503
+    );
   }
 }

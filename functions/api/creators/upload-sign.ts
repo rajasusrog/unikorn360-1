@@ -3,6 +3,12 @@ import {
   resolveWorkerSupabaseConfig
 } from '../../../src/lib/receptionistServerCore';
 import {
+  buildSupabasePrivilegedHeaders,
+  createSupportCorrelationId,
+  inspectSupabaseRestFailure,
+  logSafeSupabaseDiagnostic
+} from '../../../src/lib/supabaseRestAuth';
+import {
   checkEdgeRateLimit,
   getEdgeClientIp,
   jsonApiResponse,
@@ -80,11 +86,10 @@ export async function onRequestPost(context: {
     return jsonApiResponse({ error: fileCheck.error, code: 'FILE_TOO_LARGE' }, 400);
   }
 
-  const headers = {
-    'Content-Type': 'application/json',
-    apikey: cfg.privilegedKey,
-    Authorization: `Bearer ${cfg.privilegedKey}`
-  };
+  const correlationId = createSupportCorrelationId('u360');
+  const headers = buildSupabasePrivilegedHeaders(cfg.privilegedKey, {
+    'Content-Type': 'application/json'
+  });
 
   try {
     const sessRes = await fetch(
@@ -92,7 +97,26 @@ export async function onRequestPost(context: {
       { method: 'GET', headers }
     );
     if (!sessRes.ok) {
-      return jsonApiResponse({ error: 'Unable to validate upload session.' }, 502);
+      const failure = await inspectSupabaseRestFailure(sessRes, {
+        correlationId,
+        endpoint: 'POST /api/creators/upload-sign (session-lookup)',
+        url: cfg.url,
+        privilegedKey: cfg.privilegedKey,
+        runtime: 'cloudflare_pages',
+        defaultCode: 'SESSION_LOOKUP_FAILED',
+        defaultMessage: 'Unable to validate upload session right now. Please try again.'
+      });
+      logSafeSupabaseDiagnostic(failure.diagnostic);
+      return jsonApiResponse(
+        {
+          success: false,
+          error: failure.userMessage,
+          code: failure.apiCode,
+          correlationId: failure.diagnostic.correlationId,
+          retryable: failure.retryable
+        },
+        failure.apiStatus
+      );
     }
 
     const rows = (await sessRes.json().catch(() => [])) as UploadSessionRow[];
@@ -138,17 +162,38 @@ export async function onRequestPost(context: {
     );
 
     if (!signRes.ok) {
-      console.error('Supabase Storage signed upload URL generation failed:', signRes.status);
+      const failure = await inspectSupabaseRestFailure(signRes, {
+        correlationId,
+        endpoint: 'POST /api/creators/upload-sign (storage-sign)',
+        url: cfg.url,
+        privilegedKey: cfg.privilegedKey,
+        runtime: 'cloudflare_pages',
+        defaultCode: 'UPLOAD_SIGN_FAILED',
+        defaultMessage: 'Unable to issue a secure upload URL right now. Please try again.'
+      });
+      logSafeSupabaseDiagnostic(failure.diagnostic);
       return jsonApiResponse(
-        { error: 'Unable to issue secure storage upload URL right now.', code: 'UPLOAD_SIGN_FAILED' },
-        502
+        {
+          success: false,
+          error: failure.userMessage,
+          code: failure.apiCode,
+          correlationId: failure.diagnostic.correlationId,
+          retryable: failure.retryable
+        },
+        failure.apiStatus
       );
     }
 
     const signJson = (await signRes.json().catch(() => null)) as { url?: string; token?: string } | null;
     if (!signJson?.url) {
       return jsonApiResponse(
-        { error: 'Storage signer returned an invalid response.', code: 'UPLOAD_SIGN_FAILED' },
+        {
+          success: false,
+          error: 'Storage signer returned an invalid response. Please try again.',
+          code: 'UPLOAD_SIGN_FAILED',
+          correlationId,
+          retryable: true
+        },
         502
       );
     }
@@ -184,10 +229,25 @@ export async function onRequestPost(context: {
     );
 
     if (!patchRes.ok) {
-      console.error('Failed to register signed asset in creator_upload_sessions:', patchRes.status);
+      const failure = await inspectSupabaseRestFailure(patchRes, {
+        correlationId,
+        endpoint: 'POST /api/creators/upload-sign (session-patch)',
+        url: cfg.url,
+        privilegedKey: cfg.privilegedKey,
+        runtime: 'cloudflare_pages',
+        defaultCode: 'SESSION_PERSISTENCE_FAILED',
+        defaultMessage: 'Unable to register uploaded file right now. Please retry.'
+      });
+      logSafeSupabaseDiagnostic(failure.diagnostic);
       return jsonApiResponse(
-        { error: 'Failed to register upload session asset.', code: 'SESSION_PERSISTENCE_FAILED' },
-        500
+        {
+          success: false,
+          error: failure.userMessage,
+          code: failure.apiCode,
+          correlationId: failure.diagnostic.correlationId,
+          retryable: failure.retryable
+        },
+        failure.apiStatus
       );
     }
 

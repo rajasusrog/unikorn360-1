@@ -11,7 +11,7 @@ import {
   Award
 } from 'lucide-react';
 import { SEOHead } from '../../components/SEOHead';
-import { creatorService } from '../../services/creatorService';
+import { CreatorApiError, creatorService } from '../../services/creatorService';
 import {
   CLASSIFICATION_LABELS,
   CreatorStatusLookupResult
@@ -45,6 +45,7 @@ export const CreatorStatusPage: React.FC<CreatorStatusPageProps> = ({
   const [isChecking, setIsChecking] = useState<boolean>(false);
   const [isVerifyingSecurity, setIsVerifyingSecurity] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string>('');
+  const [errorCorrelationId, setErrorCorrelationId] = useState<string>('');
   const [result, setResult] = useState<CreatorStatusLookupResult | null>(null);
 
   const turnstileContainerRef = useRef<HTMLDivElement | null>(null);
@@ -85,6 +86,7 @@ export const CreatorStatusPage: React.FC<CreatorStatusPageProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage('');
+    setErrorCorrelationId('');
     setResult(null);
 
     const cleanedRef = referenceNumber.trim().toUpperCase();
@@ -138,9 +140,15 @@ export const CreatorStatusPage: React.FC<CreatorStatusPageProps> = ({
     } catch (err: any) {
       const msg = err?.message || 'Unable to verify your application status right now.';
       setErrorMessage(msg);
+      setErrorCorrelationId(err instanceof CreatorApiError && err.correlationId ? err.correlationId : '');
       trackCreatorFunnelEvent('creator_status_view', {
         lookupOutcome: msg.toLowerCase().includes('no matching') ? 'not_found' : 'error',
-        errorCode: err instanceof TurnstileVerificationError ? err.code : 'LOOKUP_FAILED'
+        errorCode:
+          err instanceof TurnstileVerificationError
+            ? err.code
+            : err instanceof CreatorApiError
+              ? err.code
+              : 'LOOKUP_FAILED'
       });
     } finally {
       if (usedTurnstile) {
@@ -282,7 +290,14 @@ export const CreatorStatusPage: React.FC<CreatorStatusPageProps> = ({
               className="p-3.5 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-200 text-xs flex items-start gap-2.5"
             >
               <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" aria-hidden="true" />
-              <span>{errorMessage}</span>
+              <div className="space-y-1">
+                <span>{errorMessage}</span>
+                {errorCorrelationId && (
+                  <p className="text-[11px] text-rose-300/90 font-mono">
+                    Support Reference: <span className="text-white select-all">{errorCorrelationId}</span>
+                  </p>
+                )}
+              </div>
             </div>
           )}
 

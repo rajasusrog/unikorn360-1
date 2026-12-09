@@ -4,6 +4,7 @@ import {
   requireEdgeAdmin,
   UUID_REGEX
 } from '../../../../_lib/edgeSecurity';
+import { buildSupabasePrivilegedHeaders } from '../../../../../src/lib/supabaseRestAuth';
 
 function clampScore(value: unknown, max: number, fallback: number): number {
   if (value === undefined || value === null || value === '') return fallback;
@@ -72,11 +73,9 @@ export async function onRequestPost(context: {
     .trim()
     .slice(0, 150);
 
-  const headers = {
-    'Content-Type': 'application/json',
-    apikey: admin.cfg.privilegedKey,
-    Authorization: `Bearer ${admin.cfg.privilegedKey}`
-  };
+  const headers = buildSupabasePrivilegedHeaders(admin.cfg.privilegedKey, {
+    'Content-Type': 'application/json'
+  });
 
   try {
     const evalRecord = {

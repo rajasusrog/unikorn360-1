@@ -4,6 +4,12 @@ import {
   resolveWorkerSupabaseConfig
 } from '../../../src/lib/receptionistServerCore';
 import {
+  buildSupabasePrivilegedHeaders,
+  createSupportCorrelationId,
+  inspectSupabaseRestFailure,
+  logSafeSupabaseDiagnostic
+} from '../../../src/lib/supabaseRestAuth';
+import {
   checkEdgeRateLimit,
   getEdgeClientIp,
   jsonApiResponse,
@@ -97,6 +103,8 @@ export async function onRequestPost(context: {
     );
   }
 
+  const correlationId = createSupportCorrelationId('u360');
+
   try {
     const queryUrl =
       `${cfg.url}/rest/v1/creator_applications` +
@@ -105,14 +113,30 @@ export async function onRequestPost(context: {
 
     const res = await fetch(queryUrl, {
       method: 'GET',
-      headers: {
-        apikey: cfg.privilegedKey,
-        Authorization: `Bearer ${cfg.privilegedKey}`
-      }
+      headers: buildSupabasePrivilegedHeaders(cfg.privilegedKey)
     });
 
     if (!res.ok) {
-      return jsonApiResponse({ error: 'Unable to check application status right now.' }, 502);
+      const failure = await inspectSupabaseRestFailure(res, {
+        correlationId,
+        endpoint: 'POST /api/creators/status',
+        url: cfg.url,
+        privilegedKey: cfg.privilegedKey,
+        runtime: 'cloudflare_pages',
+        defaultCode: 'STATUS_LOOKUP_FAILED',
+        defaultMessage: 'Unable to check application status right now. Please retry shortly.'
+      });
+      logSafeSupabaseDiagnostic(failure.diagnostic);
+      return jsonApiResponse(
+        {
+          success: false,
+          error: failure.userMessage,
+          code: failure.apiCode,
+          correlationId: failure.diagnostic.correlationId,
+          retryable: true
+        },
+        failure.apiStatus
+      );
     }
 
     const rows = (await res.json().catch(() => [])) as Array<Record<string, any>>;

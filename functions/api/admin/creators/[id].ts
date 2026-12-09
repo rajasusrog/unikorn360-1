@@ -5,6 +5,7 @@ import {
   UUID_REGEX
 } from '../../../_lib/edgeSecurity';
 import { projectCreatorRecordForRole } from '../../../../src/lib/creatorShared';
+import { buildSupabasePrivilegedHeaders } from '../../../../src/lib/supabaseRestAuth';
 
 const BASE_CREATOR_COLUMNS = [
   'id',
@@ -70,10 +71,7 @@ export async function onRequestGet(context: {
       `${admin.cfg.url}/rest/v1/creator_applications?select=${encodeURIComponent(selectColumns)}&id=eq.${encodeURIComponent(id)}&limit=1`,
       {
         method: 'GET',
-        headers: {
-          apikey: admin.cfg.privilegedKey,
-          Authorization: `Bearer ${admin.cfg.privilegedKey}`
-        }
+        headers: buildSupabasePrivilegedHeaders(admin.cfg.privilegedKey)
       }
     );
 
@@ -114,11 +112,9 @@ export async function onRequestDelete(context: {
     return jsonApiResponse({ error: 'Invalid creator application ID.' }, 400);
   }
 
-  const headers = {
-    'Content-Type': 'application/json',
-    apikey: admin.cfg.privilegedKey,
-    Authorization: `Bearer ${admin.cfg.privilegedKey}`
-  };
+  const headers = buildSupabasePrivilegedHeaders(admin.cfg.privilegedKey, {
+    'Content-Type': 'application/json'
+  });
 
   try {
     const assetsRes = await fetch(

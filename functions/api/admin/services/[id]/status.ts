@@ -4,6 +4,7 @@ import {
   requireEdgeAdmin,
   UUID_REGEX
 } from '../../../../_lib/edgeSecurity';
+import { buildSupabasePrivilegedHeaders } from '../../../../../src/lib/supabaseRestAuth';
 
 export async function onRequestPatch(context: {
   request: Request;
@@ -47,12 +48,10 @@ export async function onRequestPatch(context: {
       `${admin.cfg.url}/rest/v1/service_catalog?id=eq.${encodeURIComponent(id)}`,
       {
         method: 'PATCH',
-        headers: {
+        headers: buildSupabasePrivilegedHeaders(admin.cfg.privilegedKey, {
           'Content-Type': 'application/json',
-          apikey: admin.cfg.privilegedKey,
-          Authorization: `Bearer ${admin.cfg.privilegedKey}`,
           Prefer: 'return=representation'
-        },
+        }),
         body: JSON.stringify(updatePayload)
       }
     );

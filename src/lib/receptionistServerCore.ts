@@ -13,6 +13,11 @@ import {
   inferReceptionistMetadataFromConversation,
   sanitizePlainText
 } from './receptionistKnowledge';
+import {
+  buildSupabasePrivilegedHeaders,
+  buildSupabasePublicReadHeaders,
+  buildSupabaseUserAuthHeaders
+} from './supabaseRestAuth';
 
 export const CLOUDFLARE_RECEPTIONIST_CHAT_URL =
   'https://inbox360-whatsapp-webhook.raj-asusrog.workers.dev/api/chat';
@@ -274,10 +279,7 @@ export async function fetchCentralBusinessKnowledge(
   }
 
   try {
-    const headers = {
-      apikey: readKey,
-      Authorization: `Bearer ${readKey}`
-    };
+    const headers = buildSupabasePublicReadHeaders(cfg);
 
     const [divRes, svcRes] = await Promise.all([
       fetchImpl(
@@ -366,12 +368,10 @@ export async function insertEnquiryIntoSupabaseRest(
 
   const res = await fetch(`${cfg.url}/rest/v1/receptionist_enquiries`, {
     method: 'POST',
-    headers: {
+    headers: buildSupabasePrivilegedHeaders(cfg.privilegedKey, {
       'Content-Type': 'application/json',
-      apikey: cfg.privilegedKey,
-      Authorization: `Bearer ${cfg.privilegedKey}`,
       Prefer: 'return=representation'
-    },
+    }),
     body: JSON.stringify(payload)
   });
 
@@ -409,10 +409,7 @@ export async function listEnquiriesFromSupabaseRest(
     `${cfg.url}/rest/v1/receptionist_enquiries?select=*&order=created_at.desc&limit=250`,
     {
       method: 'GET',
-      headers: {
-        apikey: cfg.privilegedKey,
-        Authorization: `Bearer ${cfg.privilegedKey}`
-      }
+      headers: buildSupabasePrivilegedHeaders(cfg.privilegedKey)
     }
   );
 
@@ -460,12 +457,10 @@ export async function updateEnquiryInSupabaseRest(
     `${cfg.url}/rest/v1/receptionist_enquiries?id=eq.${encodeURIComponent(enquiryId)}`,
     {
       method: 'PATCH',
-      headers: {
+      headers: buildSupabasePrivilegedHeaders(cfg.privilegedKey, {
         'Content-Type': 'application/json',
-        apikey: cfg.privilegedKey,
-        Authorization: `Bearer ${cfg.privilegedKey}`,
         Prefer: 'return=representation'
-      },
+      }),
       body: JSON.stringify({
         ...updates,
         updated_at: new Date().toISOString()
@@ -514,12 +509,16 @@ export async function verifySupabaseAdminBearerToken(
     return { ok: false, status: 503, error: 'Supabase authentication is not configured.' };
   }
 
+  let userAuthHeaders: Record<string, string>;
+  try {
+    userAuthHeaders = buildSupabaseUserAuthHeaders(cfg, token);
+  } catch {
+    return { ok: false, status: 401, error: 'Invalid or expired administrator session.' };
+  }
+
   const userRes = await fetch(`${cfg.url}/auth/v1/user`, {
     method: 'GET',
-    headers: {
-      apikey: cfg.publishableKey || cfg.privilegedKey,
-      Authorization: `Bearer ${token}`
-    }
+    headers: userAuthHeaders
   });
 
   if (!userRes.ok) {
@@ -535,10 +534,7 @@ export async function verifySupabaseAdminBearerToken(
     `${cfg.url}/rest/v1/creator_admin_users?select=role&authenticated_user_id=eq.${encodeURIComponent(userData.id)}&limit=1`,
     {
       method: 'GET',
-      headers: {
-        apikey: cfg.privilegedKey,
-        Authorization: `Bearer ${cfg.privilegedKey}`
-      }
+      headers: buildSupabasePrivilegedHeaders(cfg.privilegedKey)
     }
   );
 

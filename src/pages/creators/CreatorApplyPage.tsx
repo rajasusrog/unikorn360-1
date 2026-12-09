@@ -19,7 +19,8 @@ import {
   User,
   Share2,
   Tag,
-  Briefcase
+  Briefcase,
+  RefreshCw
 } from 'lucide-react';
 import { SEOHead } from '../../components/SEOHead';
 import { Breadcrumbs } from '../../components/Breadcrumbs';
@@ -29,6 +30,7 @@ import {
   COLLABORATION_TYPES, 
   EQUIPMENT_OPTIONS, 
   REGIONAL_DIALECTS,
+  CreatorApiError,
   creatorService 
 } from '../../services/creatorService';
 import { 
@@ -135,11 +137,17 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isVerifyingSecurity, setIsVerifyingSecurity] = useState(false);
-  const [serverError, setServerError] = useState<string>('');
+  const [serverError, setServerError] = useState<{
+    message: string;
+    code?: string;
+    correlationId?: string;
+    retryable?: boolean;
+  } | null>(null);
   const [uploadNotice, setUploadNotice] = useState<string>('');
   const [websiteHp, setWebsiteHp] = useState<string>('');
   const turnstileContainerRef = useRef<HTMLDivElement | null>(null);
   const turnstileControllerRef = useRef<TurnstileChallengeController | null>(null);
+  const isSubmitLockedRef = useRef<boolean>(false);
 
   useEffect(() => {
     trackCreatorFunnelEvent('creator_application_started', { step: 1 });
@@ -399,10 +407,16 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
         });
         trackCreatorFunnelEvent('creator_upload_success', { assetCategory: 'video_sample' });
       } catch (err: any) {
+        const refSuffix =
+          err instanceof CreatorApiError && err.correlationId
+            ? ` (Support Ref: ${err.correlationId})`
+            : '';
+        const friendlyMsg = `${err?.message || 'Unable to upload file right now. Please retry.'}${refSuffix}`;
         updateVideoProgress(fileId, {
           status: 'error',
-          errorMessage: err.message || 'Upload failed'
+          errorMessage: friendlyMsg
         });
+        setUploadNotice(friendlyMsg);
         trackCreatorFunnelEvent('creator_upload_failed', {
           assetCategory: 'video_sample',
           errorCode: typeof err?.code === 'string' ? err.code : 'UPLOAD_FAILED'
@@ -473,10 +487,16 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
         });
         trackCreatorFunnelEvent('creator_upload_success', { assetCategory: 'audience_insight' });
       } catch (err: any) {
+        const refSuffix =
+          err instanceof CreatorApiError && err.correlationId
+            ? ` (Support Ref: ${err.correlationId})`
+            : '';
+        const friendlyMsg = `${err?.message || 'Unable to upload file right now. Please retry.'}${refSuffix}`;
         updateInsightProgress(fileId, {
           status: 'error',
-          errorMessage: err.message || 'Upload failed'
+          errorMessage: friendlyMsg
         });
+        setUploadNotice(friendlyMsg);
         trackCreatorFunnelEvent('creator_upload_failed', {
           assetCategory: 'audience_insight',
           errorCode: typeof err?.code === 'string' ? err.code : 'UPLOAD_FAILED'
@@ -540,14 +560,20 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
       }) : prev);
       trackCreatorFunnelEvent('creator_upload_success', { assetCategory: 'media_kit' });
     } catch (err: any) {
+      const refSuffix =
+        err instanceof CreatorApiError && err.correlationId
+          ? ` (Support Ref: ${err.correlationId})`
+          : '';
+      const friendlyMsg = `${err?.message || 'Unable to upload media kit right now. Please retry.'}${refSuffix}`;
       setFormData(prev => prev.uploadedMediaKit ? ({
         ...prev,
         uploadedMediaKit: {
           ...prev.uploadedMediaKit,
           status: 'error',
-          errorMessage: err.message || 'Upload failed'
+          errorMessage: friendlyMsg
         }
       }) : prev);
+      setUploadNotice(friendlyMsg);
       trackCreatorFunnelEvent('creator_upload_failed', {
         assetCategory: 'media_kit',
         errorCode: typeof err?.code === 'string' ? err.code : 'UPLOAD_FAILED'
@@ -559,10 +585,10 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
     updateField('uploadedMediaKit', null);
   };
 
-  // Real Server Submission Handler
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setServerError('');
+  // Concurrency-safe server submission flow (shared by Submit & inline Retry)
+  const executeSubmission = async () => {
+    if (isSubmitLockedRef.current) return;
+    setServerError(null);
 
     if (!validateStep6()) return;
 
@@ -572,10 +598,15 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
     const hasUploadingMediaKit = formData.uploadedMediaKit?.status === 'uploading';
 
     if (hasUploadingVideo || hasUploadingInsight || hasUploadingMediaKit) {
-      setServerError('Please wait for your file uploads to complete before submitting.');
+      setServerError({
+        message: 'Please wait for your file uploads to complete before submitting.',
+        code: 'UPLOADS_IN_PROGRESS',
+        retryable: true
+      });
       return;
     }
 
+    isSubmitLockedRef.current = true;
     setIsSubmitting(true);
     let usedTurnstile = false;
     try {
@@ -614,10 +645,27 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
       onNavigate('/creators/success');
     } catch (err: any) {
       console.error('Failed to submit application', err);
+      const apiErr = err instanceof CreatorApiError ? err : null;
+      const errorCode =
+        apiErr?.code || (typeof err?.code === 'string' ? err.code : 'SUBMIT_FAILED');
+      const retryable =
+        apiErr !== null
+          ? apiErr.retryable
+          : err instanceof TurnstileVerificationError
+            ? true
+            : true;
+
       trackCreatorFunnelEvent('creator_submission_failed', {
-        errorCode: typeof err?.code === 'string' ? err.code : 'SUBMIT_FAILED'
+        errorCode
       });
-      setServerError(err.message || 'An error occurred while saving your application. Please try again.');
+      setServerError({
+        message:
+          err?.message ||
+          'An unexpected error occurred while saving your application. Your details are preserved—please try again.',
+        code: errorCode,
+        correlationId: apiErr?.correlationId,
+        retryable
+      });
       window.scrollTo({ top: 120, behavior: 'smooth' });
     } finally {
       if (usedTurnstile) {
@@ -625,7 +673,14 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
       }
       setIsVerifyingSecurity(false);
       setIsSubmitting(false);
+      isSubmitLockedRef.current = false;
     }
+  };
+
+  // Real Server Submission Handler
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await executeSubmission();
   };
 
   return (
@@ -703,12 +758,30 @@ export const CreatorApplyPage: React.FC<CreatorApplyPageProps> = ({ onNavigate }
         {/* Form Container */}
         <div className="bg-[#081B37] border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl">
           {serverError && (
-            <div role="alert" aria-live="assertive" className="mb-6 p-4 rounded-xl bg-rose-950/80 border border-rose-800 text-rose-200 text-xs flex items-start gap-3">
-              <AlertCircle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
-              <div>
-                <p className="font-bold text-sm text-white mb-0.5">Submission Notice</p>
-                <p className="leading-relaxed">{serverError}</p>
+            <div role="alert" aria-live="assertive" className="mb-6 p-4 rounded-xl bg-rose-950/80 border border-rose-800 text-rose-200 text-xs flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <AlertCircle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" aria-hidden="true" />
+                <div className="space-y-1">
+                  <p className="font-bold text-sm text-white">Submission Notice</p>
+                  <p className="leading-relaxed">{serverError.message}</p>
+                  {serverError.correlationId && (
+                    <p className="text-[11px] text-rose-300/90 font-mono">
+                      Support Reference: <span className="text-white select-all">{serverError.correlationId}</span>
+                    </p>
+                  )}
+                </div>
               </div>
+              {serverError.retryable && currentStep === 6 && (
+                <button
+                  type="button"
+                  onClick={() => void executeSubmission()}
+                  disabled={isSubmitting}
+                  className="shrink-0 self-start min-h-[38px] px-3.5 py-2 rounded-lg bg-rose-900/90 hover:bg-rose-800 border border-rose-600/70 text-white font-semibold text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${isSubmitting ? 'animate-spin' : ''}`} aria-hidden="true" />
+                  <span>{isSubmitting ? 'Retrying...' : 'Try Again'}</span>
+                </button>
+              )}
             </div>
           )}
 

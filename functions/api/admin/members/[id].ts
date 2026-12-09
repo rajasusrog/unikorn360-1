@@ -4,6 +4,7 @@ import {
   requireEdgeAdmin,
   UUID_REGEX
 } from '../../../_lib/edgeSecurity';
+import { buildSupabasePrivilegedHeaders } from '../../../../src/lib/supabaseRestAuth';
 
 export async function onRequestDelete(context: {
   request: Request;
@@ -25,10 +26,7 @@ export async function onRequestDelete(context: {
       `${admin.cfg.url}/rest/v1/creator_admin_users?select=id,authenticated_user_id&id=eq.${encodeURIComponent(id)}&limit=1`,
       {
         method: 'GET',
-        headers: {
-          apikey: admin.cfg.privilegedKey,
-          Authorization: `Bearer ${admin.cfg.privilegedKey}`
-        }
+        headers: buildSupabasePrivilegedHeaders(admin.cfg.privilegedKey)
       }
     );
     if (lookupRes.ok) {
@@ -42,10 +40,7 @@ export async function onRequestDelete(context: {
       `${admin.cfg.url}/rest/v1/creator_admin_users?id=eq.${encodeURIComponent(id)}`,
       {
         method: 'DELETE',
-        headers: {
-          apikey: admin.cfg.privilegedKey,
-          Authorization: `Bearer ${admin.cfg.privilegedKey}`
-        }
+        headers: buildSupabasePrivilegedHeaders(admin.cfg.privilegedKey)
       }
     );
 

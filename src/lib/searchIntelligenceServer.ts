@@ -28,6 +28,7 @@ import {
   ReceptionistRuntimeEnv,
   resolveWorkerSupabaseConfig
 } from './receptionistServerCore';
+import { buildSupabasePrivilegedHeaders } from './supabaseRestAuth';
 import { BASE_SECURITY_HEADERS, CANONICAL_SITE_ORIGIN } from './securityPolicy';
 import {
   AlertThresholdsConfig,
@@ -273,15 +274,16 @@ async function supabaseRest(
   if (!cfg.isPrivilegedConfigured) {
     return { ok: false, status: 503, data: null };
   }
+  const extraHeaders: Record<string, string> = {
+    'Content-Type': 'application/json',
+    Prefer: 'return=representation',
+    ...(init.headers && !(init.headers instanceof Headers) && !Array.isArray(init.headers)
+      ? (init.headers as Record<string, string>)
+      : {})
+  };
   const res = await fetchImpl(`${cfg.url}/rest/v1/${path}`, {
     ...init,
-    headers: {
-      apikey: cfg.privilegedKey,
-      Authorization: `Bearer ${cfg.privilegedKey}`,
-      'Content-Type': 'application/json',
-      Prefer: 'return=representation',
-      ...(init.headers || {})
-    }
+    headers: buildSupabasePrivilegedHeaders(cfg.privilegedKey, extraHeaders)
   });
   const text = await res.text();
   let data: any = null;
