@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { ArrowRight, Check } from 'lucide-react';
 import { SEOHead } from '../../components/SEOHead';
 
+import { divisions, plans, setup, extras, range } from './catalogue';
+
 const services = [
   ['Brand', 'Customers struggle to explain what we do', 'Clarify your promise, proof and positioning. Start with a message guide your sales team can use.'],
   ['Content', 'We need a steady flow of useful posts', 'Turn recurring buyer questions into a monthly calendar, short video scripts and channel-specific posts.'],
@@ -15,9 +17,36 @@ export function MarketingPage({ onReview, onNavigate }: {
   onNavigate: (path: string) => void;
 }) {
   const [selected, setSelected] = useState<string[]>([]);
-  const [scope, setScope] = useState('One-time setup');
   const [language, setLanguage] = useState('Tamil and English');
-  const brief = ['Marketing360', selected.join(', ') || 'Help me choose', scope, language].join(' · ');
+  const [query, search] = useState('');
+  const [topics, pick] = useState<string[]>([]);
+  const [basket, update] = useState<string[]>([]);
+  const [plan, choose] = useState('');
+  const toggle = (list: string[], name: string) => list.includes(name) ? list.filter(x=>x!==name) : [...list,name];
+  const monthly = plan ? plans.filter(x=>x[0]===plan) : extras.filter(x=>basket.includes(x[0]));
+  const once = setup.filter(x=>basket.includes(x[0]));
+  const brief = ['Marketing360', selected.join(', '), topics.map(t=>topics.length > 8 ? t.slice(0,3) : t).join(', '),
+    ...[monthly, once].map((group,i)=>group.length ? (i?'Setup: ':'Monthly: ')+group.map(x=>x[0]).join(', ')+' ('+range(group)+')':''),
+    !monthly.length && !once.length ? 'Help me choose a package' : '', language].filter(Boolean).join(' · ');
+  const filter = query.trim().toLowerCase();
+  const results = divisions.map(d=>({...d,items:d.items.filter(t=>(d.name+' '+t).toLowerCase().includes(filter))})).filter(d=>d.items.length);
+  const cards = (offers: typeof plans) => <div className="grid sm:grid-cols-2 gap-3 mt-4">{offers.map(item=>{
+    const [name,,,description] = item;
+    const active = plan===name || basket.includes(name);
+    return <button type="button" key={name} aria-pressed={active} onClick={()=>{
+      if(plans.includes(item)){
+        choose(active?'':name);
+        update(basket.filter(x=>setup.some(y=>y[0]===x)));
+      } else {
+        if(offers===extras) choose('');
+        update(toggle(basket,name));
+      }
+    }} className={'text-left border rounded-xl p-4 '+(active?'bg-[#153955] text-white':'bg-white hover:border-[#A57C35]')}>
+      <span className="block font-semibold">{active?'✓ ':''}{name}</span>
+      <span className="block text-sm my-2">{range([item])}</span>
+      <span className="block text-sm opacity-90">{description}</span>
+    </button>;
+  })}</div>;
   return (
     <div className="bg-[#FAF9F6] text-[#183957] pt-28 pb-24">
       <SEOHead title="Marketing360 | UNIKORN360 Business Intelligence" canonicalPath="/marketing"
@@ -46,14 +75,37 @@ export function MarketingPage({ onReview, onNavigate }: {
                 </button>;
               })}
             </div>
+            <details className="mt-6 border rounded-xl bg-white p-5">
+              <summary className="font-semibold cursor-pointer">Explore 60 capabilities across 12 divisions</summary>
+              <p className="text-sm my-3">Flag topics for discussion. These do not change the price. Specialist work is subject to availability.</p>
+              <input type="search" aria-label="Search capabilities" className="border rounded-lg w-full p-3" placeholder="Search SEO, creators, CRM…" value={query} onChange={e=>search(e.target.value)}/>
+              {!results.length && <p role="status">No matches. Try a broader topic.</p>}
+              {results.map(d=><div key={d.name} className="mt-5">
+                <h3 className="font-semibold">{d.name}</h3>
+                {d.items.map(t=><label key={t} className="flex items-center gap-3 text-sm py-2">
+                  <input type="checkbox" checked={topics.includes(t)} onChange={()=>pick(toggle(topics,t))}/>{t}
+                </label>)}
+              </div>)}
+            </details>
+            <h2 className="text-3xl font-semibold mt-10">Build a package</h2>
+            <p className="text-sm leading-6 mt-3">Choose one monthly plan or individual monthly services. Switching replaces the previous monthly selection. Setup packs can be added separately.</p>
+            <p className="text-sm leading-6 mt-2">Indicative fees in INR, before applicable taxes. A + means the upper estimate may increase. Final scope, overlap and availability are reviewed before quoting.</p>
+            <h3 className="font-bold mt-6">Monthly plans</h3>
+            {cards(plans.slice(0,3))}
+            <details className="mt-4"><summary className="cursor-pointer font-semibold">Six advanced plans · subject to assessment</summary>{cards(plans.slice(3))}</details>
+            <h3 className="font-bold mt-8">Individual monthly services</h3>
+            {cards(extras)}
+            <h3 className="font-bold mt-8">One-time setup packs</h3>
+            {cards(setup)}
+            <a className="block mt-6 underline" href="#brief-summary" onClick={e=>{e.preventDefault();document.getElementById('brief-summary')?.focus();}}>Review my selections ↓</a>
           </div>
-          <aside className="self-start bg-white border border-[#E4DFD5] p-6 rounded-2xl lg:sticky lg:top-28">
+          <aside id="brief-summary" tabIndex={-1} className="scroll-mt-28 self-start bg-white border border-[#E4DFD5] p-6 rounded-2xl lg:sticky lg:top-28 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto">
             <h2 className="text-2xl font-semibold">Your marketing brief</h2>
-            <label className="block mt-5">Support
-              <select className="block w-full border rounded-lg p-3 mt-2" value={scope} onChange={e => setScope(e.target.value)}>
-                <option>One-time setup</option><option>Monthly management</option><option>Audit first</option>
-              </select>
-            </label>
+            <dl className="mt-5 space-y-3">
+              <div><dt>Monthly estimate</dt><dd className="font-bold text-lg">{range(monthly)}</dd></div>
+              <div><dt>One-time setup</dt><dd className="font-bold text-lg">{range(once)}</dd></div>
+            </dl>
+            <button type="button" className="underline mt-4 text-sm" onClick={()=>{choose('');update([]);pick([]);setSelected([]);search('');setLanguage('Tamil and English');}}>Reset brief</button>
             <label className="block mt-4">Content language
               <select className="block w-full border rounded-lg p-3 mt-2" value={language} onChange={e => setLanguage(e.target.value)}>
                 <option>Tamil and English</option><option>Tamil</option><option>English</option><option>Other</option>

@@ -235,7 +235,11 @@ Please let me know a suitable time to discuss.`;
                 <label className="text-xs font-semibold text-[#0B1426] block mb-1">
                   Primary Project Requirement
                 </label>
-                <select
+                {initialNeed?.startsWith('Marketing360 ·') ? (
+                  <textarea rows={5} required aria-label="Marketing360 brief" value={formData.primaryNeed}
+                    onChange={e => setFormData({ ...formData, primaryNeed: e.target.value })}
+                    className="w-full p-3 border rounded-lg text-sm text-[#0B1426]" />
+                ) : (<select
                   value={formData.primaryNeed}
                   onChange={(e) => setFormData({ ...formData, primaryNeed: e.target.value })}
                   className="w-full p-2.5 bg-white border border-[#E4DFD5] rounded-lg text-xs text-[#0B1426] focus:outline-none focus:border-[#0B1426]"
@@ -248,7 +252,7 @@ Please let me know a suitable time to discuss.`;
                   <option value="Cybersecurity Audit & Hardening">Cybersecurity Audit &amp; Hardening</option>
                   <option value="Performance Marketing & Brand Growth">Performance Marketing &amp; Brand Growth</option>
                   <option value="Business Operations & SOP Consulting">Business Operations &amp; Consulting</option>
-                </select>
+                </select>)}
               </div>
 
               <div>
