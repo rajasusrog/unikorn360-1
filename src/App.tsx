@@ -1,3 +1,4 @@
+import { SandboxInbox } from './pages/marketing/SandboxInbox';
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -529,6 +530,9 @@ export default function App({ initialPath, initialSearch }: AppProps = {}) {
     // 6. Admin Portal Routes
     // 6a. Admin Login: /admin/login
     if (currentPath === '/admin/login') {
+      if (typeof window !== 'undefined' && window.location.hostname === 'unikorn360-marketing-sandbox.pages.dev') {
+        return <SandboxInbox />;
+      }
       if (typeof window === 'undefined') {
         return <RouteLoadingShell label="UNIKORN360 Admin Sign-In" />;
       }
