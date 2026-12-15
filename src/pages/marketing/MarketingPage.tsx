@@ -5,11 +5,11 @@ import { SEOHead } from '../../components/SEOHead';
 import { divisions, plans, setup, extras, range } from './catalogue';
 
 const services = [
-  ['Brand', 'Customers struggle to explain what we do', 'Clarify your promise, proof and positioning. Start with a message guide your sales team can use.'],
-  ['Content', 'We need a steady flow of useful posts', 'Turn recurring buyer questions into a monthly calendar, short video scripts and channel-specific posts.'],
-  ['Growth', 'We need more qualified enquiries', 'Connect local search, landing pages and paid campaigns to quotes and confirmed sales.'],
-  ['Intelligence', 'We cannot tell which channels work', 'Compare customer feedback, competitors and acquisition costs in a monthly decision report.'],
-  ['AI & Automation', 'We lose leads during follow-up', 'Map enquiry routing, reminders and draft replies. Keep prices and customer commitments under human review.']
+  ['Brand', 'Make my business easier to understand', 'Clarify your promise, proof and positioning. Start with a message guide your sales team can use.'],
+  ['Content', 'Create social posts and videos', 'Turn recurring buyer questions into a monthly calendar, short video scripts and channel-specific posts.'],
+  ['Growth', 'Get more customer enquiries', 'Connect local search, landing pages and paid campaigns to quotes and confirmed sales.'],
+  ['Intelligence', 'Find out what’s working', 'Compare customer feedback, competitors and acquisition costs in a monthly decision report.'],
+  ['AI & Automation', 'Follow up with enquiries faster', 'Map enquiry routing, reminders and draft replies. Keep prices and customer commitments under human review.']
 ];
 
 export function MarketingPage({ onReview, onNavigate }: {
@@ -54,15 +54,15 @@ export function MarketingPage({ onReview, onNavigate }: {
       <div className="max-w-6xl mx-auto px-5 md:px-10">
         <section className="rounded-3xl bg-[#153955] text-white p-7 md:p-14">
           <p className="text-xs font-bold uppercase tracking-[.22em] text-[#EBC88B]">UNIKORN360 / Marketing360</p>
-          <h1 className="mt-6 text-4xl md:text-6xl font-semibold tracking-tight max-w-3xl">Where are you losing customers?</h1>
-          <p className="mt-5 text-lg max-w-2xl text-slate-200">From the first search to the final quote, choose the gaps you want to fix. Build a brief for a one-time project or ongoing marketing support.</p>
+          <h1 className="mt-6 text-4xl md:text-6xl font-semibold tracking-tight max-w-3xl">What would you like to improve?</h1>
+          <p className="mt-5 text-lg max-w-2xl text-slate-200">Tell us what you need. We’ll suggest where to start and what it could cost.</p>
           <a href="#marketing-brief" onClick={e => { e.preventDefault(); document.getElementById('marketing-brief')?.focus(); }}
             className="mt-7 inline-flex gap-3 items-center bg-white text-[#153955] rounded-full px-6 py-3 font-semibold">Build my brief <ArrowRight size={17}/></a>
         </section>
         <section id="marketing-brief" tabIndex={-1} className="scroll-mt-28 mt-14 grid gap-8 lg:grid-cols-[1.6fr_1fr]">
           <div>
-            <h2 className="text-3xl font-semibold">What needs attention?</h2>
-            <p className="my-4">Select all that apply. Tap again to remove a service.</p>
+            <h2 className="text-3xl font-semibold">1. Choose what you need</h2>
+            <p className="my-4">Pick one or more goals. You can request a recommendation without choosing a package.</p>
             <div className="space-y-3">
               {services.map(([name, problem, detail]) => {
                 const active = selected.includes(name);
@@ -76,7 +76,7 @@ export function MarketingPage({ onReview, onNavigate }: {
               })}
             </div>
             <details className="mt-6 border rounded-xl bg-white p-5">
-              <summary className="font-semibold cursor-pointer">Explore 60 capabilities across 12 divisions</summary>
+              <summary className="font-semibold cursor-pointer">Browse all capabilities (optional)</summary>
               <p className="text-sm my-3">Flag topics for discussion. These do not change the price. Specialist work is subject to availability.</p>
               <input type="search" aria-label="Search capabilities" className="border rounded-lg w-full p-3" placeholder="Search SEO, creators, CRM…" value={query} onChange={e=>search(e.target.value)}/>
               {!results.length && <p role="status">No matches. Try a broader topic.</p>}
@@ -87,7 +87,7 @@ export function MarketingPage({ onReview, onNavigate }: {
                 </label>)}
               </div>)}
             </details>
-            <h2 className="text-3xl font-semibold mt-10">Build a package</h2>
+            <details className="mt-8 rounded-xl border p-5 bg-white"><summary className="font-semibold cursor-pointer">2. See packages and prices (optional)</summary>
             <p className="text-sm leading-6 mt-3">Choose one monthly plan or individual monthly services. Switching replaces the previous monthly selection. Setup packs can be added separately.</p>
             <p className="text-sm leading-6 mt-2">Indicative fees in INR, before applicable taxes. A + means the upper estimate may increase. Final scope, overlap and availability are reviewed before quoting.</p>
             <h3 className="font-bold mt-6">Monthly plans</h3>
@@ -98,9 +98,10 @@ export function MarketingPage({ onReview, onNavigate }: {
             <h3 className="font-bold mt-8">One-time setup packs</h3>
             {cards(setup)}
             <a className="block mt-6 underline" href="#brief-summary" onClick={e=>{e.preventDefault();document.getElementById('brief-summary')?.focus();}}>Review my selections ↓</a>
+            </details>
           </div>
           <aside id="brief-summary" tabIndex={-1} className="scroll-mt-28 self-start bg-white border border-[#E4DFD5] p-6 rounded-2xl lg:sticky lg:top-28 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto">
-            <h2 className="text-2xl font-semibold">Your marketing brief</h2>
+            <h2 className="text-2xl font-semibold">3. Request a quote</h2>
             <dl className="mt-5 space-y-3">
               <div><dt>Monthly estimate</dt><dd className="font-bold text-lg">{range(monthly)}</dd></div>
               <div><dt>One-time setup</dt><dd className="font-bold text-lg">{range(once)}</dd></div>
@@ -112,7 +113,7 @@ export function MarketingPage({ onReview, onNavigate }: {
               </select>
             </label>
             <p aria-live="polite" className="my-5 text-sm leading-6 bg-[#FAF9F6] p-4 rounded-lg">{brief}</p>
-            <button type="button" className="w-full py-3 bg-[#214E78] text-white font-semibold rounded-lg" onClick={() => onReview(brief)}>Request a marketing review</button>
+            <button type="button" className="w-full py-3 bg-[#214E78] text-white font-semibold rounded-lg" onClick={() => onReview(brief)}>Request a marketing recommendation</button>
             <p className="mt-3 text-xs leading-5">Add your business details in the next step. Media spend, shoots and creator fees are scoped separately.</p>
             <a className="block mt-5 underline" href="/creators" onClick={e => { e.preventDefault(); onNavigate('/creators'); }}>Are you a creator? Join Creator360</a>
           </aside>
