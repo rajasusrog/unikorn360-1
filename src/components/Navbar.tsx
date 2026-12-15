@@ -515,6 +515,18 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           {/* Creator Network Link */}
           <a
+            href="/marketing"
+            aria-current={currentPath === '/marketing' ? 'page' : undefined}
+            onClick={(e) => {
+              e.preventDefault();
+              handleNav('/marketing');
+            }}
+            onMouseEnter={closeDropdowns}
+            className={`px-1.5 2xl:px-2.5 py-2 text-[11px] 2xl:text-xs uppercase tracking-[0.05em] 2xl:tracking-[0.11em] whitespace-nowrap shrink-0 transition-colors font-semibold cursor-pointer rounded focus:outline-none focus:ring-2 focus:ring-[#214E78] flex items-center gap-1 ${
+              currentPath === '/marketing' ? 'text-[#214E78]' : 'text-[#505B66] hover:text-[#214E78]'
+            }`}
+          >Marketing360</a>
+            <a
             href="/creators"
             aria-current={currentPath.startsWith('/creators') || currentPath === '/creator-network' ? 'page' : undefined}
             onClick={(e) => {
@@ -718,6 +730,14 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               How We Work
             </a>
+            <a
+              href="/marketing"
+              onClick={(e) => {
+                e.preventDefault();
+                handleNav('/marketing');
+              }}
+              className="text-left py-2 px-3 rounded hover:bg-[#F5F6F7] text-[#A57C35] font-semibold"
+            >Marketing360</a>
             <a
               href="/creators"
               onClick={(e) => {

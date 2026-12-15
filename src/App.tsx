@@ -42,6 +42,7 @@ import { DivisionPage } from './pages/DivisionPage';
 import { ServiceDetailPage } from './pages/ServiceDetailPage';
 import { ProductsPage } from './pages/ProductsPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
+import { MarketingPage } from './pages/marketing/MarketingPage';
 import { CreatorLandingPage } from './pages/creators/CreatorLandingPage';
 import { OurProductsSection } from './components/OurProductsSection';
 
@@ -472,6 +473,10 @@ export default function App({ initialPath, initialSearch }: AppProps = {}) {
           onOpenReviewModal={handleOpenReviewModal}
         />
       );
+    }
+
+    if (currentPath === '/marketing') {
+      return <MarketingPage onNavigate={navigate} onReview={handleOpenReviewModal} />;
     }
 
     // 5. Creator Network Routes

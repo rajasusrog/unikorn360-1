@@ -102,6 +102,13 @@ export function getSitemapEntries(options: GenerateSitemapOptions = {}): Sitemap
   // 3. Remaining Canonical Core Hub Pages (/creators canonical; /creator-network redirects to /creators)
   entries.push(
     {
+      loc: `${baseUrl}/marketing`,
+      lastmod: optionalDefaultDate,
+      changefreq: 'monthly',
+      priority: '0.85',
+      section: 'Core Hub Pages'
+    },
+    {
       loc: `${baseUrl}/creators`,
       lastmod: optionalDefaultDate,
       changefreq: 'monthly',
