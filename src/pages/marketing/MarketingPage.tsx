@@ -4,6 +4,8 @@ import { SEOHead } from '../../components/SEOHead';
 
 import { divisions, plans, setup, extras, range } from './catalogue';
 
+import { MarketingAssessment } from './MarketingAssessment';
+
 const services = [
   ['Brand', 'Make my business easier to understand', 'Clarify your promise, proof and positioning. Start with a message guide your sales team can use.'],
   ['Content', 'Create social posts and videos', 'Turn recurring buyer questions into a monthly calendar, short video scripts and channel-specific posts.'],
@@ -59,6 +61,7 @@ export function MarketingPage({ onReview, onNavigate }: {
           <a href="#marketing-brief" onClick={e => { e.preventDefault(); document.getElementById('marketing-brief')?.focus(); }}
             className="mt-7 inline-flex gap-3 items-center bg-white text-[#153955] rounded-full px-6 py-3 font-semibold">Build my brief <ArrowRight size={17}/></a>
         </section>
+        <MarketingAssessment onReview={onReview} />
         <section id="marketing-brief" tabIndex={-1} className="scroll-mt-28 mt-14 grid gap-8 lg:grid-cols-[1.6fr_1fr]">
           <div>
             <h2 className="text-3xl font-semibold">1. Choose what you need</h2>
