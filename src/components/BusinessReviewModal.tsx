@@ -59,10 +59,10 @@ export const BusinessReviewModal: React.FC<BusinessReviewModalProps> = ({
 I would like to discuss a project / schedule an assessment consultation:
 • Name: ${formData.fullName.trim()}
 • Phone: ${formData.phone.trim()}
-${formData.email.trim() ? `• Email: ${formData.email.trim()}\n` : ''}${formData.businessName.trim() ? `• Business Name: ${formData.businessName.trim()}\n` : ''}${formData.location.trim() ? `• Location: ${formData.location.trim()}\n` : ''}• Business Sector: ${formData.businessType}
+${formData.email.trim() ? `• Email: ${formData.email.trim()}\n` : ''}${formData.businessName.trim() ? `• Business Name: ${formData.businessName.trim()}\n` : ''}${formData.location.trim() ? `• Location: ${formData.location.trim()}\n` : ''}${initialNeed?.startsWith('Marketing360 ·') ? '' : `• Business Sector: ${formData.businessType}\n`}
 • Topic / Requirement: ${formData.primaryNeed}
 • Preferred Mode: ${formData.meetingMode === 'office' ? 'In-Person (Registered Office: Vaniyambadi)' : formData.meetingMode === 'phone' ? 'Phone Call' : 'Online / Video Call'}
-• Current Setup: ${formData.currentSituation}
+${initialNeed?.startsWith('Marketing360 ·') ? '' : `• Current Setup: ${formData.currentSituation}`}
 ${formData.notes.trim() ? `• Notes: ${formData.notes.trim()}\n` : ''}
 Please let me know a suitable time to discuss.`;
   };

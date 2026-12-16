@@ -29,7 +29,8 @@ export function MarketingAssessment({onReview}: {onReview:(brief:string)=>void})
  <select required className="block w-full p-3 mt-2 border rounded-lg font-normal" value={answers[i]} onChange={e=>{const value=e.target.value;setAnswers(prev=>prev.map((x,j)=>j===i?value:x));setShow(false);}}>
  <option value="">Choose an answer</option>{options.map(x=><option key={x}>{x}</option>)}
  </select></label>)}</div>
- <button className="mt-5 rounded-lg bg-[#214E78] text-white font-semibold px-5 py-3" type="submit">See my recommendation</button>
+ <button className="mt-5 rounded-lg bg-[#214E78] text-white font-semibold px-5 py-3" type="button" aria-disabled={!ready} onClick={()=>{if(ready)setShow(true);else setShow(false);}}>See my recommendation</button>
+ {!ready && <p className="mt-2 text-sm">Answer all four questions to see your recommendation.</p>}
  </form>
  {show&&ready&&<div aria-live="polite" className="mt-5 p-5 rounded-xl bg-[#FAF9F6]">
  <h2 className="font-bold text-xl">{plan}</h2><p className="mt-2 font-semibold">{price}</p><p className="mt-2">{why}</p>
