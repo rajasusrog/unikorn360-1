@@ -133,6 +133,7 @@ function isKnownCaseSensitiveRoute(cleanLower: string): boolean {
     cleanLower === '/' ||
     cleanLower === '/services' ||
     cleanLower === '/products' ||
+    cleanLower === '/marketing' ||
     cleanLower === '/creators' ||
     cleanLower === '/creators/apply' ||
     cleanLower === '/creators/success' ||
@@ -464,6 +465,17 @@ export function resolvePublicRouteMeta(
         }
       };
     }
+  }
+
+  if (pathname === '/marketing') {
+    return {
+      statusCode: 200, pathname, title: 'Marketing360 | UNIKORN360 Business Intelligence',
+      description: 'Explore brand, content, growth, research and automation services. Build a marketing brief for your business in Tamil Nadu.',
+      canonicalUrl: CANONICAL_ORIGIN + pathname, robots: DEFAULT_INDEX_ROBOTS,
+      ogType: 'website', ogImage: DEFAULT_OG_IMAGE, isIndexable: true,
+      schema: [{ '@context': 'https://schema.org', '@type': 'Service', name: 'Marketing360',
+        provider: { '@type': 'Organization', name: 'UNIKORN360 Business Intelligence' } }]
+    };
   }
 
   // 5. Creator Network Routes
