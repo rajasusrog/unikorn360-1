@@ -3,7 +3,9 @@ import {
   validateAdminConversationUpdatePayload
 } from '../../../src/lib/receptionistKnowledge';
 import {
+  acknowledgeOperationalNotification,
   getAdminConversationDetail,
+  getAdminOperationalOverview,
   listAdminConversations,
   sendAdminManualReply,
   updateAdminConversation
@@ -36,9 +38,15 @@ export async function onRequestGet(context: {
   }
 
   const url = new URL(request.url);
+  const view = sanitizePlainText(url.searchParams.get('view'), 32);
   const conversationId = sanitizePlainText(url.searchParams.get('id'), 64);
 
   try {
+    if (view === 'operations') {
+      const overview = await getAdminOperationalOverview(env);
+      return jsonResponse(overview, 200);
+    }
+
     if (conversationId) {
       const detail = await getAdminConversationDetail(conversationId, env);
       return jsonResponse(detail, 200);
@@ -90,6 +98,22 @@ export async function onRequestPatch(context: {
   }
 
   const url = new URL(request.url);
+  if (typeof body.acknowledgeNotificationId === 'string' && body.acknowledgeNotificationId.trim()) {
+    try {
+      const ack = await acknowledgeOperationalNotification(
+        body.acknowledgeNotificationId.trim(),
+        auth.user.email,
+        env
+      );
+      return jsonResponse({ success: true, ...ack }, 200);
+    } catch (err: unknown) {
+      if (err instanceof ReceptionistApiError) {
+        return jsonResponse({ error: err.message, code: err.code }, err.status);
+      }
+      return jsonResponse({ error: 'Failed to acknowledge notification.' }, 500);
+    }
+  }
+
   const conversationId = String(url.searchParams.get('id') || body.id || '').trim();
   if (!conversationId) {
     return jsonResponse({ error: 'Conversation id is required.' }, 400);

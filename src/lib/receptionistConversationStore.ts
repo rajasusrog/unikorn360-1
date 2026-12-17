@@ -1115,7 +1115,132 @@ export async function updateAdminConversation(
     throw new ReceptionistApiError('Conversation not found.', 404, 'NOT_FOUND');
   }
 
-  return stripInternalConversationFields(rows[0]);
+  const updatedConv = stripInternalConversationFields(rows[0]);
+  if (updates.human_takeover_active === true) {
+    await fetchImpl(`${cfg.url}/rest/v1/inbox360_operational_notifications`, {
+      method: 'POST',
+      headers: buildSupabasePrivilegedHeaders(cfg.privilegedKey, { 'Content-Type': 'application/json' }),
+      body: JSON.stringify({
+        event_key: `handover:${updatedConv.id}:${updatedConv.human_takeover_at || nowIso}`,
+        category: 'human_handover',
+        severity: 'warning',
+        conversation_id: updatedConv.id,
+        title: 'Human Handover Activated',
+        summary: `AI paused for ${updatedConv.source_channel} thread by ${updates.acting_employee || 'staff'}.`
+      })
+    }).catch(() => {});
+  }
+
+  return updatedConv;
+}
+
+export interface Inbox360OperationalOverview {
+  expenditure: {
+    aiEnabled: boolean;
+    activeModel: string;
+    usageDate: string;
+    dailyBudgetPaise: number;
+    dailyCostPaise: number;
+    reservedCostPaise: number;
+    remainingDailyPaise: number;
+    monthlyBudgetPaise: number;
+  };
+  notifications: Array<{
+    id: string;
+    event_key: string;
+    category: string;
+    severity: string;
+    conversation_id: string | null;
+    title: string;
+    summary: string;
+    acknowledged: boolean;
+    created_at: string;
+  }>;
+}
+
+export async function getAdminOperationalOverview(
+  env: ReceptionistRuntimeEnv & { NODE_ENV?: string },
+  fetchImpl: typeof fetch = fetch
+): Promise<Inbox360OperationalOverview> {
+  const istDate = new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
+  const cfg = resolveWorkerSupabaseConfig(env);
+  if (!cfg.isPrivilegedConfigured) {
+    return {
+      expenditure: {
+        aiEnabled: false,
+        activeModel: 'gemini-3.5-flash-lite',
+        usageDate: istDate,
+        dailyBudgetPaise: 5000,
+        dailyCostPaise: 0,
+        reservedCostPaise: 0,
+        remainingDailyPaise: 5000,
+        monthlyBudgetPaise: 50000
+      },
+      notifications: []
+    };
+  }
+
+  const headers = buildSupabasePrivilegedHeaders(cfg.privilegedKey);
+  const [policyRes, usageRes, notifRes] = await Promise.all([
+    fetchImpl(`${cfg.url}/rest/v1/inbox360_ai_spend_policy?select=*&id=eq.default&limit=1`, { method: 'GET', headers }),
+    fetchImpl(`${cfg.url}/rest/v1/inbox360_ai_usage_daily?select=*&usage_date=eq.${istDate}&limit=1`, { method: 'GET', headers }),
+    fetchImpl(`${cfg.url}/rest/v1/inbox360_operational_notifications?select=*&order=created_at.desc&limit=20`, { method: 'GET', headers })
+  ]);
+
+  const policyRows = policyRes.ok ? ((await policyRes.json().catch(() => [])) as Array<Record<string, unknown>>) : [];
+  const usageRows = usageRes.ok ? ((await usageRes.json().catch(() => [])) as Array<Record<string, unknown>>) : [];
+  const notifRows = notifRes.ok ? ((await notifRes.json().catch(() => [])) as Inbox360OperationalOverview['notifications']) : [];
+
+  const policy = policyRows[0] || {};
+  const usage = usageRows[0] || {};
+  const dailyBudgetPaise = Number(policy.daily_budget_paise ?? 5000);
+  const dailyCostPaise = Number(usage.estimated_cost_paise ?? 0);
+  const reservedCostPaise = Number(usage.reserved_cost_paise ?? 0);
+
+  return {
+    expenditure: {
+      aiEnabled: Boolean(policy.ai_enabled),
+      activeModel: String(policy.active_model || 'gemini-3.5-flash-lite'),
+      usageDate: istDate,
+      dailyBudgetPaise,
+      dailyCostPaise,
+      reservedCostPaise,
+      remainingDailyPaise: Math.max(0, dailyBudgetPaise - dailyCostPaise - reservedCostPaise),
+      monthlyBudgetPaise: Number(policy.monthly_budget_paise ?? 50000)
+    },
+    notifications: Array.isArray(notifRows) ? notifRows : []
+  };
+}
+
+export async function acknowledgeOperationalNotification(
+  notificationId: string,
+  actingEmployee: string,
+  env: ReceptionistRuntimeEnv,
+  fetchImpl: typeof fetch = fetch
+): Promise<{ acknowledged: boolean }> {
+  if (!UUID_REGEX.test(notificationId)) {
+    throw new ReceptionistApiError('Invalid notification ID.', 400, 'VALIDATION_ERROR');
+  }
+  const cfg = resolveWorkerSupabaseConfig(env);
+  if (!cfg.isPrivilegedConfigured) {
+    throw new ReceptionistApiError('Supabase credentials are not configured.', 503, 'STORAGE_UNAVAILABLE');
+  }
+  const res = await fetchImpl(
+    `${cfg.url}/rest/v1/inbox360_operational_notifications?id=eq.${encodeURIComponent(notificationId)}`,
+    {
+      method: 'PATCH',
+      headers: buildSupabasePrivilegedHeaders(cfg.privilegedKey, { 'Content-Type': 'application/json' }),
+      body: JSON.stringify({
+        acknowledged: true,
+        acknowledged_by: actingEmployee,
+        acknowledged_at: new Date().toISOString()
+      })
+    }
+  );
+  if (!res.ok) {
+    throw new ReceptionistApiError('Failed to acknowledge notification.', res.status || 500, 'UPDATE_FAILED');
+  }
+  return { acknowledged: true };
 }
 
 const DEFAULT_WORKER_WHATSAPP_SEND_URL =

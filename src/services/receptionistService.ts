@@ -640,5 +640,61 @@ export const receptionistService = {
     }
 
     return data as { message: any; deliveryOutcome: 'sent' | 'failed' | 'pending' };
+  },
+
+  async getAdminOperationalOverview(): Promise<{
+    expenditure: {
+      aiEnabled: boolean;
+      activeModel: string;
+      usageDate: string;
+      dailyBudgetPaise: number;
+      dailyCostPaise: number;
+      reservedCostPaise: number;
+      remainingDailyPaise: number;
+      monthlyBudgetPaise: number;
+    };
+    notifications: Array<{
+      id: string;
+      event_key: string;
+      category: string;
+      severity: string;
+      conversation_id: string | null;
+      title: string;
+      summary: string;
+      acknowledged: boolean;
+      created_at: string;
+    }>;
+  }> {
+    const headers = await getAdminAuthHeaders();
+    const res = await fetch(apiUrl('/api/admin/receptionist-conversations?view=operations'), {
+      method: 'GET',
+      headers
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new ReceptionistClientError(
+        data?.error || 'Failed to load AI expenditure and operational alerts.',
+        res.status,
+        data?.code
+      );
+    }
+    return data;
+  },
+
+  async acknowledgeOperationalNotification(notificationId: string): Promise<void> {
+    const headers = await getAdminAuthHeaders();
+    const res = await fetch(apiUrl('/api/admin/receptionist-conversations'), {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify({ acknowledgeNotificationId: notificationId })
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new ReceptionistClientError(
+        data?.error || 'Failed to acknowledge notification.',
+        res.status,
+        data?.code
+      );
+    }
   }
 };

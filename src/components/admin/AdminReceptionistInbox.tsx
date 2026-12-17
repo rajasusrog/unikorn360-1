@@ -112,6 +112,27 @@ export const AdminReceptionistInbox: React.FC<AdminReceptionistInboxProps> = ({ 
   const [replyText, setReplyText] = useState('');
   const [sendingReply, setSendingReply] = useState(false);
   const [togglingTakeover, setTogglingTakeover] = useState(false);
+  const [opsOverview, setOpsOverview] = useState<{
+    expenditure: {
+      aiEnabled: boolean;
+      activeModel: string;
+      usageDate: string;
+      dailyBudgetPaise: number;
+      dailyCostPaise: number;
+      reservedCostPaise: number;
+      remainingDailyPaise: number;
+      monthlyBudgetPaise: number;
+    };
+    notifications: Array<{
+      id: string;
+      category: string;
+      severity: string;
+      title: string;
+      summary: string;
+      acknowledged: boolean;
+      created_at: string;
+    }>;
+  } | null>(null);
   const activeConversationIdRef = useRef<string | null>(null);
 
   const canModify = currentRole === 'superadmin' || currentRole === 'admin';
@@ -132,6 +153,10 @@ export const AdminReceptionistInbox: React.FC<AdminReceptionistInboxProps> = ({ 
       setStats(data.stats);
       setStorageMode(data.storage);
       setNotice(data.notice || '');
+      receptionistService
+        .getAdminOperationalOverview()
+        .then(setOpsOverview)
+        .catch(() => {});
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Unable to load conversation inbox.');
     } finally {
@@ -288,6 +313,80 @@ export const AdminReceptionistInbox: React.FC<AdminReceptionistInboxProps> = ({ 
           <p className="mt-1 text-xs text-[#526176]">Ready for employee assignment</p>
         </div>
       </div>
+
+      {/* AI EXPENDITURE & OPERATIONAL ALERTS STRIP */}
+      {opsOverview && (
+        <div className="bg-white border border-[#E4DFD5] rounded-xl p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="font-bold text-[#0B1426]">
+                AI Budget ({opsOverview.expenditure.usageDate} IST)
+              </span>
+              <span className="text-[#526176] tabular-nums">
+                Used: ₹{(opsOverview.expenditure.dailyCostPaise / 100).toFixed(2)} · Reserved: ₹
+                {(opsOverview.expenditure.reservedCostPaise / 100).toFixed(2)} · Remaining: ₹
+                {(opsOverview.expenditure.remainingDailyPaise / 100).toFixed(2)} / ₹
+                {(opsOverview.expenditure.dailyBudgetPaise / 100).toFixed(2)}
+              </span>
+            </div>
+            <span
+              className={`px-2 py-0.5 rounded font-semibold ${
+                opsOverview.expenditure.aiEnabled
+                  ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                  : 'bg-amber-50 text-amber-800 border border-amber-200'
+              }`}
+            >
+              {opsOverview.expenditure.aiEnabled
+                ? `AI Active (${opsOverview.expenditure.activeModel})`
+                : 'AI Paused / Disabled'}
+            </span>
+          </div>
+
+          {opsOverview.notifications.filter((n) => !n.acknowledged).length > 0 && (
+            <div className="space-y-1.5 pt-2 border-t border-[#E4DFD5]">
+              {opsOverview.notifications
+                .filter((n) => !n.acknowledged)
+                .slice(0, 4)
+                .map((n) => (
+                  <div
+                    key={n.id}
+                    className="flex flex-wrap items-center justify-between gap-2 text-xs bg-[#F6F5F1] rounded-lg px-3 py-2"
+                  >
+                    <div>
+                      <span className="font-semibold text-[#0B1426]">{n.title}: </span>
+                      <span className="text-[#526176]">{n.summary}</span>
+                    </div>
+                    {canModify && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          receptionistService
+                            .acknowledgeOperationalNotification(n.id)
+                            .then(() =>
+                              setOpsOverview((prev) =>
+                                prev
+                                  ? {
+                                      ...prev,
+                                      notifications: prev.notifications.map((x) =>
+                                        x.id === n.id ? { ...x, acknowledged: true } : x
+                                      )
+                                    }
+                                  : prev
+                              )
+                            )
+                            .catch(() => {});
+                        }}
+                        className="text-[11px] font-semibold text-[#0B1426] underline cursor-pointer"
+                      >
+                        Acknowledge
+                      </button>
+                    )}
+                  </div>
+                ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {notice && (
         <div className="bg-[#FDF8EA] border border-[#E8D59E] rounded-xl px-4 py-3 text-xs text-[#6B4E08] flex items-center gap-2">
