@@ -36,6 +36,9 @@ export interface ReceptionistRuntimeEnv {
   RECEPTIONIST_GATEWAY_SECRET?: string;
   KNOWLEDGE_API_TOKEN?: string;
   RECEPTIONIST_CHAT_UPSTREAM_URL?: string;
+  WEBSITE_AI_ENABLED?: string;
+  EXPENDITURE_CONTROLS_ENABLED?: string;
+  ENVIRONMENT?: string;
   CF_PAGES?: string;
   RATE_LIMIT_KV?: {
     get(key: string): Promise<string | null>;
@@ -114,19 +117,29 @@ export interface CloudflareWorkerChatPayload {
   message: string;
   history: Array<{ role: 'user' | 'assistant'; text: string }>;
   turnstileToken: string;
+  clientMessageId?: string;
+}
+
+export function isWebsiteLiveAiAuthorized(env: ReceptionistRuntimeEnv): boolean {
+  return (
+    String(env.WEBSITE_AI_ENABLED || '').trim().toLowerCase() === 'true' &&
+    String(env.EXPENDITURE_CONTROLS_ENABLED || '').trim().toLowerCase() === 'true'
+  );
 }
 
 export function buildCloudflareChatPayload(
-  req: Pick<ReceptionistChatRequest, 'message' | 'history' | 'turnstileToken'>
+  req: Pick<ReceptionistChatRequest, 'message' | 'history' | 'turnstileToken' | 'clientMessageId'>
 ): CloudflareWorkerChatPayload {
   const token = (req.turnstileToken || '').trim();
+  const clientMessageId = (req.clientMessageId || '').trim();
   return {
     message: req.message,
     history: req.history.slice(-14).map((turn) => ({
       role: turn.role,
       text: turn.content
     })),
-    turnstileToken: token
+    turnstileToken: token,
+    ...(clientMessageId ? { clientMessageId } : {})
   };
 }
 
@@ -155,8 +168,23 @@ export async function handleReceptionistChat(
     );
   }
 
-  const upstreamUrl =
-    (env.RECEPTIONIST_CHAT_UPSTREAM_URL || '').trim() || CLOUDFLARE_RECEPTIONIST_CHAT_URL;
+  if (!isWebsiteLiveAiAuthorized(env)) {
+    throw new ReceptionistApiError(
+      'Website Live AI is disabled or expenditure controls are not enabled in this environment.',
+      503,
+      'WEBSITE_AI_DISABLED'
+    );
+  }
+
+  const configuredUpstream = (env.RECEPTIONIST_CHAT_UPSTREAM_URL || '').trim();
+  if (!configuredUpstream && String(env.ENVIRONMENT || '').trim().toLowerCase() === 'staging') {
+    throw new ReceptionistApiError(
+      'Staging chat upstream URL is not configured; refusing fallback to production.',
+      503,
+      'STAGING_UPSTREAM_NOT_CONFIGURED'
+    );
+  }
+  const upstreamUrl = configuredUpstream || CLOUDFLARE_RECEPTIONIST_CHAT_URL;
   const gatewaySecret = (env.RECEPTIONIST_GATEWAY_SECRET || '').trim();
   const upstreamHeaders: Record<string, string> = {
     'Content-Type': 'application/json'

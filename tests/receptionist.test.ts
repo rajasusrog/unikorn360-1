@@ -129,6 +129,34 @@ async function runTests() {
     );
   };
 
+  // Missing WEBSITE_AI_ENABLED / EXPENDITURE_CONTROLS_ENABLED must fail closed before any upstream call
+  let calledWhenDisabled = false;
+  let threwDisabled = false;
+  try {
+    await handleReceptionistChat(
+      {
+        sessionId: 'test-session-disabled',
+        message: 'Tell me about InvoicePro360',
+        history: [],
+        mode: 'live',
+        currentPage: '/products',
+        turnstileToken: 'fresh-turnstile-token-disabled'
+      },
+      {},
+      async () => {
+        calledWhenDisabled = true;
+        return new Response('{}', { status: 200 });
+      }
+    );
+  } catch (err) {
+    threwDisabled =
+      err instanceof ReceptionistApiError &&
+      err.status === 503 &&
+      err.code === 'WEBSITE_AI_DISABLED';
+  }
+  assert.ok(threwDisabled, 'Live mode must fail closed when WEBSITE_AI_ENABLED/EXPENDITURE_CONTROLS_ENABLED are unset');
+  assert.equal(calledWhenDisabled, false);
+
   const liveSuccess = await handleReceptionistChat(
     {
       sessionId: 'test-session-live-1',
@@ -138,7 +166,7 @@ async function runTests() {
       currentPage: '/products',
       turnstileToken: 'fresh-turnstile-token-123'
     },
-    {},
+    { WEBSITE_AI_ENABLED: 'true', EXPENDITURE_CONTROLS_ENABLED: 'true' },
     mockSuccessFetch
   );
   assert.equal(capturedUrl, CLOUDFLARE_RECEPTIONIST_CHAT_URL);
@@ -174,7 +202,7 @@ async function runTests() {
         currentPage: '/products',
         turnstileToken: 'fresh-turnstile-token-456'
       },
-      {},
+      { WEBSITE_AI_ENABLED: 'true', EXPENDITURE_CONTROLS_ENABLED: 'true' },
       mockBusyFetch
     );
   } catch (err) {
@@ -200,7 +228,7 @@ async function runTests() {
         currentPage: '/',
         turnstileToken: 'fresh-turnstile-token-789'
       },
-      {},
+      { WEBSITE_AI_ENABLED: 'true', EXPENDITURE_CONTROLS_ENABLED: 'true' },
       mockNetworkFailFetch
     );
   } catch (err) {

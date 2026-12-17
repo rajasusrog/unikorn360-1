@@ -26,13 +26,14 @@ import {
   sanitizePlainText
 } from '../lib/receptionistKnowledge';
 
-export const CLOUDFLARE_CHAT_ENDPOINT =
-  'https://inbox360-whatsapp-webhook.raj-asusrog.workers.dev/api/chat';
-
 const envObj: Record<string, string | undefined> =
   typeof import.meta !== 'undefined' && (import.meta as any).env
     ? (import.meta as any).env
     : {};
+
+const CONFIGURED_CHAT_ENDPOINT = (envObj.VITE_CLOUDFLARE_CHAT_ENDPOINT || '').trim();
+export const CLOUDFLARE_CHAT_ENDPOINT =
+  CONFIGURED_CHAT_ENDPOINT || 'https://inbox360-whatsapp-webhook.raj-asusrog.workers.dev/api/chat';
 
 const API_BASE = (envObj.VITE_API_BASE_URL || '').trim().replace(/\/$/, '');
 
@@ -249,9 +250,9 @@ export const receptionistService = {
       );
     }
 
-    // Production origin (www.unikorn360.com / unikorn360.com): call Cloudflare Worker directly via fetch()
+    // Route directly to configured governed Worker (VITE_CLOUDFLARE_CHAT_ENDPOINT) or production origin
     // and independently persist customer & assistant (or failure) turns to same-origin /api/receptionist/messages.
-    if (isProductionUnikornOrigin()) {
+    if (Boolean(CONFIGURED_CHAT_ENDPOINT) || isProductionUnikornOrigin()) {
       let conversationId: string | undefined;
       let customerSaved = false;
 
@@ -316,7 +317,8 @@ export const receptionistService = {
           role: turn.role,
           text: turn.content
         })),
-        turnstileToken
+        turnstileToken,
+        clientMessageId: customerMessageId
       };
 
       let res: Response;
