@@ -428,11 +428,23 @@ export interface CentralKnowledgeEngagementModel {
   bestFor: string;
 }
 
+export interface CentralKnowledgeBasic360Offer {
+  code: 'BASIC360';
+  name: string;
+  currency: 'INR';
+  websiteDevelopmentPrice: number;
+  monthlyManagementPrice: number;
+  promotionalInbox360Available: false;
+  promotionalInbox360Note: string;
+  scopeNote: string;
+}
+
 export interface CentralKnowledgeCommercialPolicies {
   pricingPolicy: string;
   unapprovedPricingRule: string;
   timelinePolicy: string;
   taxNote: string;
+  basic360Offer?: CentralKnowledgeBasic360Offer;
   supportedLanguages: ReceptionistLanguage[];
   engagementModels: CentralKnowledgeEngagementModel[];
   humanHandover: {

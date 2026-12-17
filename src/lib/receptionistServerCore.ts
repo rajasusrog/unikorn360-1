@@ -241,7 +241,6 @@ const KNOWLEDGE_DIVISION_COLUMNS = [
   'seo_description',
   'status',
   'display_order',
-  'icon_name',
   'created_at',
   'updated_at'
 ].join(',');
@@ -259,7 +258,6 @@ const KNOWLEDGE_SERVICE_COLUMNS = [
   'deliverables',
   'packages',
   'faqs',
-  'service_type',
   'status',
   'display_order',
   'published_at',
