@@ -1368,7 +1368,11 @@ export async function sendAdminManualReply(
   const sendData = (await sendRes.json().catch(() => ({}))) as {
     ok?: boolean;
     providerMessageId?: string;
+    httpStatus?: number | null;
     code?: string;
+    errorSubcode?: string | null;
+    errorDetails?: string | null;
+    fbtraceId?: string | null;
     error?: string;
   };
 
@@ -1385,7 +1389,11 @@ export async function sendAdminManualReply(
           delivery_status: 'failed',
           message_metadata: {
             actingEmployee: input.actingEmployee,
+            httpStatus: sendData.httpStatus ?? sendRes.status,
             errorCode: sendData.code || `HTTP_${sendRes.status}`,
+            errorSubcode: sendData.errorSubcode ?? null,
+            errorDetails: sendData.errorDetails ?? null,
+            fbtraceId: sendData.fbtraceId ?? null,
             errorMessage: sendData.error || 'WhatsApp dispatch failed.'
           }
         })
