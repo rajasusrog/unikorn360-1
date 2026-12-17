@@ -207,7 +207,7 @@ export const AdminReceptionistEnquiries: React.FC<AdminReceptionistEnquiriesProp
 
         <span className="text-[11px] text-[#526176] px-2">
           {activeSubTab === 'inbox'
-            ? 'Every Live AI, Demo & future WhatsApp chat turn'
+            ? 'Every Live AI, Demo & WhatsApp chat turn'
             : 'Structured lead forms captured by AI Receptionist'}
         </span>
       </div>

@@ -502,7 +502,7 @@ export const AdminReceptionistInbox: React.FC<AdminReceptionistInboxProps> = ({ 
               No customer conversations found
             </h3>
             <p className="mt-1 text-xs text-[#526176] max-w-md mx-auto leading-relaxed">
-              Every customer and AI message from Website Live AI, Demo Mode, and future WhatsApp threads is logged here automatically.
+              Every customer, staff, and AI message from Website Live AI, Demo Mode, and WhatsApp threads is logged here automatically.
             </p>
           </div>
         ) : (
@@ -641,7 +641,13 @@ export const AdminReceptionistInbox: React.FC<AdminReceptionistInboxProps> = ({ 
                   <span className="capitalize">{selectedConversation.source_channel}</span>
                   <span aria-hidden="true">·</span>
                   <span>
-                    {selectedConversation.source_mode === 'demo' ? 'Demo Mode' : 'Live Gemini AI'}
+                    {selectedConversation.source_mode === 'demo'
+                      ? 'Demo Mode'
+                      : opsOverview && !opsOverview.expenditure.aiEnabled
+                      ? selectedConversation.source_channel === 'whatsapp'
+                        ? 'WhatsApp (AI Disabled)'
+                        : 'Live Session (AI Disabled)'
+                      : 'Live Gemini AI'}
                   </span>
                   <span aria-hidden="true">·</span>
                   <span>{formatLanguageLabel(selectedConversation.detected_language)}</span>

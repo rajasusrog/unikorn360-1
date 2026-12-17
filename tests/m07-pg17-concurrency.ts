@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+// @ts-ignore -- Bun built-in SQL driver used for multi-connection PG 17 verification
 import { SQL } from "bun";
 
 const DB_URL = "postgres://postgres:synthetic_pg_pass@127.0.0.1:55432/inbox360_test";
