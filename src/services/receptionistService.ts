@@ -594,6 +594,7 @@ export const receptionistService = {
     updates: {
       conversation_status?: ReceptionistConversationStatus;
       assigned_employee?: string | null;
+      human_takeover_active?: boolean;
     }
   ): Promise<ReceptionistConversationRecord> {
     const headers = await getAdminAuthHeaders();
@@ -616,5 +617,28 @@ export const receptionistService = {
     }
 
     return data.conversation as ReceptionistConversationRecord;
+  },
+
+  async sendAdminManualReply(
+    conversationId: string,
+    message: string
+  ): Promise<{ message: any; deliveryOutcome: 'sent' | 'failed' | 'pending' }> {
+    const headers = await getAdminAuthHeaders();
+    const res = await fetch(apiUrl('/api/admin/receptionist-conversations'), {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ conversationId, message })
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new ReceptionistClientError(
+        data?.error || 'Failed to send manual reply.',
+        res.status,
+        data?.code
+      );
+    }
+
+    return data as { message: any; deliveryOutcome: 'sent' | 'failed' | 'pending' };
   }
 };

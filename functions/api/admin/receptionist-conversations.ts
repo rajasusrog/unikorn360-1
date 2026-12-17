@@ -5,6 +5,7 @@ import {
 import {
   getAdminConversationDetail,
   listAdminConversations,
+  sendAdminManualReply,
   updateAdminConversation
 } from '../../../src/lib/receptionistConversationStore';
 import {
@@ -100,7 +101,18 @@ export async function onRequestPatch(context: {
   }
 
   try {
-    const conversation = await updateAdminConversation(conversationId, validation.data, env);
+    const takeoverUpdate =
+      typeof body.human_takeover_active === 'boolean'
+        ? {
+            human_takeover_active: body.human_takeover_active,
+            acting_employee: auth.user.email
+          }
+        : {};
+    const conversation = await updateAdminConversation(
+      conversationId,
+      { ...validation.data, ...takeoverUpdate },
+      env
+    );
     return jsonResponse({ success: true, conversation }, 200);
   } catch (err: unknown) {
     if (err instanceof ReceptionistApiError) {
@@ -108,5 +120,55 @@ export async function onRequestPatch(context: {
     }
     console.error('PATCH /api/admin/receptionist-conversations error:', err);
     return jsonResponse({ error: 'Failed to update conversation.' }, 500);
+  }
+}
+
+export async function onRequestPost(context: {
+  request: Request;
+  env: ReceptionistRuntimeEnv;
+}): Promise<Response> {
+  const { request, env } = context;
+
+  const auth = await verifySupabaseAdminBearerToken(request.headers.get('Authorization'), env);
+  if (auth.ok === false) {
+    return jsonResponse({ error: auth.error }, auth.status);
+  }
+
+  if (auth.role !== 'superadmin' && auth.role !== 'admin') {
+    return jsonResponse(
+      { error: 'Only admin or superadmin users can send manual customer replies.' },
+      403
+    );
+  }
+
+  let body: Record<string, unknown>;
+  try {
+    body = (await request.json()) as Record<string, unknown>;
+  } catch {
+    return jsonResponse({ error: 'Invalid JSON request body.' }, 400);
+  }
+
+  const conversationId = String(body.conversationId || body.id || '').trim();
+  const messageContent = String(body.message || '').trim();
+  if (!conversationId || !messageContent) {
+    return jsonResponse({ error: 'conversationId and message are required.' }, 400);
+  }
+
+  try {
+    const result = await sendAdminManualReply(
+      {
+        conversationId,
+        messageContent,
+        actingEmployee: auth.user.email
+      },
+      env
+    );
+    return jsonResponse({ success: true, ...result }, 200);
+  } catch (err: unknown) {
+    if (err instanceof ReceptionistApiError) {
+      return jsonResponse({ error: err.message, code: err.code }, err.status);
+    }
+    console.error('POST /api/admin/receptionist-conversations error:', err);
+    return jsonResponse({ error: 'Failed to send manual reply.' }, 500);
   }
 }

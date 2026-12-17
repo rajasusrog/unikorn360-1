@@ -153,6 +153,11 @@ export interface ReceptionistConversationRecord {
   conversation_status: ReceptionistConversationStatus;
   assigned_employee: string | null;
   enquiry_id: string | null;
+  human_takeover_active?: boolean;
+  human_takeover_at?: string | null;
+  human_takeover_by?: string | null;
+  opted_out?: boolean;
+  opted_out_at?: string | null;
   created_at: string;
   updated_at: string;
   last_message_at: string;

@@ -1506,6 +1506,13 @@ export function validateAdminEnquiryUpdatePayload(raw: unknown):
     }
   }
 
+  if (obj.human_takeover_active !== undefined) {
+    if (typeof obj.human_takeover_active !== 'boolean') {
+      return { ok: false, error: 'human_takeover_active must be a boolean.' };
+    }
+    data.human_takeover_active = obj.human_takeover_active;
+  }
+
   if (Object.keys(data).length === 0) {
     return { ok: false, error: 'No valid fields provided for update.' };
   }
@@ -1607,6 +1614,7 @@ export function validateAdminConversationUpdatePayload(raw: unknown):
       data: {
         conversation_status?: ReceptionistConversationStatus;
         assigned_employee?: string | null;
+        human_takeover_active?: boolean;
       };
     }
   | { ok: false; error: string } {
@@ -1617,6 +1625,7 @@ export function validateAdminConversationUpdatePayload(raw: unknown):
   const data: {
     conversation_status?: ReceptionistConversationStatus;
     assigned_employee?: string | null;
+    human_takeover_active?: boolean;
   } = {};
 
   if (obj.conversation_status !== undefined) {
@@ -1632,6 +1641,13 @@ export function validateAdminConversationUpdatePayload(raw: unknown):
       obj.assigned_employee === null
         ? null
         : sanitizePlainText(obj.assigned_employee, 120) || null;
+  }
+
+  if (obj.human_takeover_active !== undefined) {
+    if (typeof obj.human_takeover_active !== 'boolean') {
+      return { ok: false, error: 'human_takeover_active must be a boolean.' };
+    }
+    data.human_takeover_active = obj.human_takeover_active;
   }
 
   if (Object.keys(data).length === 0) {

@@ -109,6 +109,9 @@ export const AdminReceptionistInbox: React.FC<AdminReceptionistInboxProps> = ({ 
   const [editAssignee, setEditAssignee] = useState('');
   const [saving, setSaving] = useState(false);
   const [saveBanner, setSaveBanner] = useState('');
+  const [replyText, setReplyText] = useState('');
+  const [sendingReply, setSendingReply] = useState(false);
+  const [togglingTakeover, setTogglingTakeover] = useState(false);
   const activeConversationIdRef = useRef<string | null>(null);
 
   const canModify = currentRole === 'superadmin' || currentRole === 'admin';
@@ -199,6 +202,55 @@ export const AdminReceptionistInbox: React.FC<AdminReceptionistInboxProps> = ({ 
       setError(err instanceof Error ? err.message : 'Failed to update conversation.');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleToggleTakeover = async () => {
+    if (!selectedConversation || !canModify) return;
+    const nextTakeover = !Boolean(selectedConversation.human_takeover_active);
+    setTogglingTakeover(true);
+    setSaveBanner('');
+    setError('');
+    try {
+      const updated = await receptionistService.updateAdminConversation(selectedConversation.id, {
+        human_takeover_active: nextTakeover
+      });
+      const merged: ReceptionistConversationRecord = { ...selectedConversation, ...updated };
+      setSelectedConversation(merged);
+      setConversations((prev) => prev.map((row) => (row.id === updated.id ? { ...row, ...updated } : row)));
+      setSaveBanner(
+        nextTakeover
+          ? 'Human takeover active — automatic AI replies are paused for this thread.'
+          : 'AI auto-replies resumed for this thread.'
+      );
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to update human takeover state.');
+    } finally {
+      setTogglingTakeover(false);
+    }
+  };
+
+  const handleSendManualReply = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedConversation || !canModify || !replyText.trim()) return;
+    setSendingReply(true);
+    setSaveBanner('');
+    setError('');
+    try {
+      const res = await receptionistService.sendAdminManualReply(selectedConversation.id, replyText.trim());
+      if (res.message) {
+        setDrawerMessages((prev) => [...prev, res.message]);
+      }
+      setReplyText('');
+      if (res.deliveryOutcome === 'failed') {
+        setError('Reply saved to CRM, but WhatsApp delivery failed. Check provider configuration.');
+      } else {
+        setSaveBanner('Manual staff reply recorded and dispatched.');
+      }
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to send manual reply.');
+    } finally {
+      setSendingReply(false);
     }
   };
 
@@ -604,7 +656,27 @@ export const AdminReceptionistInbox: React.FC<AdminReceptionistInboxProps> = ({ 
                 </div>
 
                 {canModify ? (
-                  <div className="flex justify-end">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={handleToggleTakeover}
+                      disabled={togglingTakeover}
+                      className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
+                        selectedConversation.human_takeover_active
+                          ? 'bg-emerald-50 border-emerald-300 text-emerald-900 hover:bg-emerald-100'
+                          : 'bg-amber-50 border-amber-300 text-amber-900 hover:bg-amber-100'
+                      }`}
+                    >
+                      <UserCheck className="w-3.5 h-3.5" />
+                      <span>
+                        {togglingTakeover
+                          ? 'Updating...'
+                          : selectedConversation.human_takeover_active
+                          ? 'Resume AI Replies'
+                          : 'Take Over (Pause AI)'}
+                      </span>
+                    </button>
+
                     <button
                       type="button"
                       onClick={handleSaveConversation}
@@ -620,7 +692,43 @@ export const AdminReceptionistInbox: React.FC<AdminReceptionistInboxProps> = ({ 
                     Read-only view for evaluator role. Contact an administrator to reassign or update conversation status.
                   </p>
                 )}
+                {selectedConversation.human_takeover_active && (
+                  <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                    AI paused by {selectedConversation.human_takeover_by || 'staff'}.
+                  </p>
+                )}
               </section>
+
+              {/* MANUAL STAFF REPLY COMPOSER */}
+              {canModify && (
+                <section className="bg-white border border-[#E4DFD5] rounded-xl p-5 space-y-3">
+                  <h3 className="text-sm font-bold text-[#0B1426]">Manual Staff Reply</h3>
+                  {selectedConversation.opted_out ? (
+                    <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+                      Customer opted out (STOP). Outbound replies are blocked.
+                    </p>
+                  ) : (
+                    <form onSubmit={handleSendManualReply} className="space-y-2.5">
+                      <textarea
+                        rows={3}
+                        value={replyText}
+                        onChange={(e) => setReplyText(e.target.value)}
+                        placeholder="Write a manual reply to this customer..."
+                        className="w-full px-3 py-2 text-sm bg-[#F6F5F1] border border-[#E4DFD5] rounded-lg text-[#0B1426] focus:bg-white focus:border-[#0B1426]"
+                      />
+                      <div className="flex justify-end">
+                        <button
+                          type="submit"
+                          disabled={sendingReply || !replyText.trim()}
+                          className="inline-flex items-center gap-2 px-4 py-2 bg-[#0B1426] hover:bg-[#1A2844] disabled:opacity-50 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+                        >
+                          <span>{sendingReply ? 'Sending...' : 'Send Manual Reply'}</span>
+                        </button>
+                      </div>
+                    </form>
+                  )}
+                </section>
+              )}
 
               {/* MESSAGE TIMELINE */}
               <section className="bg-white border border-[#E4DFD5] rounded-xl p-5 space-y-3">
