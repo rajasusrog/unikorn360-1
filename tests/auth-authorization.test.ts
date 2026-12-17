@@ -2463,11 +2463,13 @@ async function runTests() {
       // Spawn two genuinely separate child processes
       const proc1 = spawn('npx', ['tsx', 'tests/server-child-process.ts', String(port1), bridgeUrl], {
         env: { ...process.env, NODE_ENV: 'test' },
-        stdio: ['ignore', 'pipe', 'pipe']
+        stdio: ['ignore', 'pipe', 'pipe'],
+        shell: process.platform === 'win32'
       });
       const proc2 = spawn('npx', ['tsx', 'tests/server-child-process.ts', String(port2), bridgeUrl], {
         env: { ...process.env, NODE_ENV: 'test' },
-        stdio: ['ignore', 'pipe', 'pipe']
+        stdio: ['ignore', 'pipe', 'pipe'],
+        shell: process.platform === 'win32'
       });
 
       const waitForHealth = async (port: number): Promise<void> => {

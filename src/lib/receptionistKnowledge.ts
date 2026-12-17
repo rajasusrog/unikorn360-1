@@ -1460,6 +1460,7 @@ export function validateAdminEnquiryUpdatePayload(raw: unknown):
         follow_up_required?: boolean;
         follow_up_notes?: string | null;
         follow_up_date?: string | null;
+        human_takeover_active?: boolean;
       };
     }
   | { ok: false; error: string } {
@@ -1472,6 +1473,7 @@ export function validateAdminEnquiryUpdatePayload(raw: unknown):
     follow_up_required?: boolean;
     follow_up_notes?: string | null;
     follow_up_date?: string | null;
+    human_takeover_active?: boolean;
   } = {};
 
   if (obj.lead_status !== undefined) {
