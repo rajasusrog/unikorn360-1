@@ -5,6 +5,23 @@
 
 export const CANONICAL_SITE_ORIGIN = 'https://www.unikorn360.com';
 
+const DEFAULT_WORKER_ORIGIN = 'https://inbox360-whatsapp-webhook.raj-asusrog.workers.dev';
+function resolveWorkerConnectOrigin(): string {
+  const rawEndpoint =
+    (typeof process !== 'undefined' && process.env?.VITE_CLOUDFLARE_CHAT_ENDPOINT) ||
+    ((import.meta as any).env && (import.meta as any).env.VITE_CLOUDFLARE_CHAT_ENDPOINT) ||
+    '';
+  const trimmed = String(rawEndpoint).trim();
+  if (!trimmed) return DEFAULT_WORKER_ORIGIN;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' ? parsed.origin : DEFAULT_WORKER_ORIGIN;
+  } catch {
+    return DEFAULT_WORKER_ORIGIN;
+  }
+}
+export const WORKER_CONNECT_ORIGIN = resolveWorkerConnectOrigin();
+
 export const STRICT_TRANSPORT_SECURITY = 'max-age=31536000; includeSubDomains';
 
 export const CONTENT_SECURITY_POLICY = [
@@ -18,7 +35,7 @@ export const CONTENT_SECURITY_POLICY = [
   "font-src 'self'",
   "img-src 'self' data: blob: https://*.supabase.co https://lh3.googleusercontent.com",
   "media-src 'self' blob: https://*.supabase.co",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com https://inbox360-whatsapp-webhook.raj-asusrog.workers.dev",
+  `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com ${WORKER_CONNECT_ORIGIN}`,
   "frame-src 'self' https://challenges.cloudflare.com",
   "worker-src 'self' blob:",
   'upgrade-insecure-requests',
@@ -40,7 +57,7 @@ export const CONTENT_SECURITY_POLICY_REPORT_ONLY = [
   "font-src 'self'",
   "img-src 'self' https://*.supabase.co https://lh3.googleusercontent.com",
   "media-src 'self' https://*.supabase.co",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com https://inbox360-whatsapp-webhook.raj-asusrog.workers.dev",
+  `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com ${WORKER_CONNECT_ORIGIN}`,
   "frame-src 'self' https://challenges.cloudflare.com",
   "worker-src 'self' blob:",
   'report-uri /api/csp-report'
