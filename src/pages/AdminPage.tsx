@@ -25,6 +25,7 @@ import { SEOHead } from '../components/SEOHead';
 import { servicesDb } from '../lib/supabase';
 import { ServiceDivision, ServiceCatalogItem, RecordStatus, ServicePackage } from '../types/database';
 import { AdminCreatorManager } from '../components/admin/AdminCreatorManager';
+import { AdminMarketingEnquiries } from '../components/admin/AdminMarketingEnquiries';
 import { AdminReceptionistEnquiries } from '../components/admin/AdminReceptionistEnquiries';
 
 interface AdminPageProps {
@@ -447,7 +448,10 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
 
         {/* TAB 3: AI RECEPTIONIST ENQUIRIES */}
         {adminTab === 'enquiries' && (
-          <AdminReceptionistEnquiries currentRole={currentRole || 'evaluator'} />
+          <div className="space-y-6">
+            {(currentRole === 'admin' || currentRole === 'superadmin') && <AdminMarketingEnquiries />}
+            <AdminReceptionistEnquiries currentRole={currentRole || 'evaluator'} />
+          </div>
         )}
 
         {/* TAB 2: SERVICES CATALOG */}
