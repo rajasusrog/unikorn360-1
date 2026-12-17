@@ -240,7 +240,6 @@ async function runTests() {
   }
 
   // 7. Verify exact staging hostname support without wildcards
-  const { isRegisteredTurnstileHost } = await import('../src/lib/turnstile');
   assert.equal(isRegisteredTurnstileHost('www.unikorn360.com', []), true);
   assert.equal(
     isRegisteredTurnstileHost('main.unikorn360-marketing-sandbox.pages.dev', ['main.unikorn360-marketing-sandbox.pages.dev']),
