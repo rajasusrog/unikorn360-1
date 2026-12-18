@@ -23,6 +23,7 @@ import {
   ReceptionistSenderType
 } from '../../types/receptionist';
 import { receptionistService } from '../../services/receptionistService';
+import { AdminWhatsAppManagement } from './AdminWhatsAppManagement';
 
 interface AdminReceptionistInboxProps {
   currentRole: 'superadmin' | 'admin' | 'evaluator';
@@ -281,6 +282,8 @@ export const AdminReceptionistInbox: React.FC<AdminReceptionistInboxProps> = ({ 
 
   return (
     <div className="space-y-6">
+      <AdminWhatsAppManagement canModify={canModify} />
+
       {/* KPI SUMMARY STRIP */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white border border-[#E4DFD5] rounded-xl p-5">
