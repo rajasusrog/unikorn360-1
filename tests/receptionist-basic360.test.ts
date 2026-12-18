@@ -208,7 +208,24 @@ async function runM03Tests() {
   const ctx = buildUnikornKnowledgeContext();
   assert.ok(ctx.includes('BASIC360'));
 
-  console.log('PASS: All 12 M03 BASIC360 acceptance checks (A-L) & schema regression verified offline.');
+  // Production presentation & Tamil script regression checks (offline, zero paid calls)
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const { renderSafeMarkdown } = await import('../src/lib/safeMarkdown');
+
+  const mdSample =
+    'Here are **BASIC360** rates:\n\n* **Website Development:** ₹14,999\n* *Monthly Management:* ₹1,999/month\n\nLine 1\nLine 2\n\n<script>alert(1)</script> <img src=x onerror=alert(2)>';
+  const html = renderToStaticMarkup(renderSafeMarkdown(mdSample) as any);
+  assert.ok(html.includes('<strong class="font-semibold">BASIC360</strong>'));
+  assert.ok(html.includes('<em class="italic">Monthly Management:</em>'));
+  assert.ok(html.includes('<ul class="list-disc pl-4 space-y-1">'));
+  assert.ok(html.includes('<br/>'));
+  assert.ok(!html.includes('<script>'));
+  assert.ok(!html.includes('<img '));
+  assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
+
+  assert.ok(buildReceptionistSystemPrompt().includes('pure Tamil script'));
+
+  console.log('PASS: All 12 M03 BASIC360 acceptance checks (A-L) & presentation/XSS regression verified offline.');
 }
 
 runM03Tests();

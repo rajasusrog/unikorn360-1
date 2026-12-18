@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { renderSafeMarkdown } from '../lib/safeMarkdown';
 import {
   MessageSquare,
   X,
@@ -1119,42 +1120,48 @@ export const ReceptionistWidget: React.FC<ReceptionistWidgetProps> = ({
                     className={`flex flex-col ${isUser ? 'items-end' : 'items-start'}`}
                   >
                     <div
-                      className={`max-w-[88%] rounded-xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-line ${
+                      className={`max-w-[88%] rounded-xl px-3.5 py-2.5 text-sm leading-relaxed ${
                         isUser
-                          ? 'bg-[#0B1426] text-white'
+                          ? 'bg-[#0B1426] text-white whitespace-pre-line'
                           : 'bg-white border border-[#E4DFD5] text-[#263449]'
                       }`}
                     >
-                      {msg.content}
+                      {isUser ? msg.content : renderSafeMarkdown(msg.content)}
 
                       {/* Clickable approved UNIKORN360 recommendations & inline enquiry action */}
                       {!isUser &&
                         ((msg.recommendedLinks && msg.recommendedLinks.length > 0) ||
                           (msg.suggestEnquiryForm && !submittedReceipt)) && (
-                          <div className="mt-2.5 pt-2 border-t border-[#E4DFD5] flex flex-wrap gap-1.5">
-                            {msg.recommendedLinks?.map((link) => (
-                              <button
-                                key={link.path}
-                                type="button"
-                                onClick={() => {
-                                  onNavigate(link.path);
-                                  setWidgetState('minimised');
-                                }}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-[#0B1426] bg-[#F6F5F1] hover:bg-[#EFECE5] border border-[#E4DFD5] rounded-lg transition-colors cursor-pointer"
-                              >
-                                <span>{link.label}</span>
-                                <ArrowUpRight className="w-3.5 h-3.5 text-[#C49A36] shrink-0" />
-                              </button>
-                            ))}
+                          <div className="mt-3 pt-2.5 border-t border-[#E4DFD5]">
+                            {msg.recommendedLinks && msg.recommendedLinks.length > 0 && (
+                              <div className="flex flex-wrap gap-2">
+                                {msg.recommendedLinks.map((link) => (
+                                  <button
+                                    key={link.path}
+                                    type="button"
+                                    onClick={() => {
+                                      onNavigate(link.path);
+                                      setWidgetState('minimised');
+                                    }}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-[#0B1426] bg-[#F6F5F1] hover:bg-[#EFECE5] border border-[#E4DFD5] rounded-lg transition-colors cursor-pointer"
+                                  >
+                                    <span>{link.label}</span>
+                                    <ArrowUpRight className="w-3.5 h-3.5 text-[#C49A36] shrink-0" />
+                                  </button>
+                                ))}
+                              </div>
+                            )}
                             {msg.suggestEnquiryForm && !submittedReceipt && (
-                              <button
-                                type="button"
-                                onClick={() => setShowEnquiryForm(true)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-white bg-[#0B1426] hover:bg-[#1A2844] rounded-lg transition-colors cursor-pointer"
-                              >
-                                <ClipboardList className="w-3.5 h-3.5 text-[#C49A36] shrink-0" />
-                                <span>Review &amp; Submit Enquiry</span>
-                              </button>
+                              <div className={msg.recommendedLinks && msg.recommendedLinks.length > 0 ? 'mt-2.5' : ''}>
+                                <button
+                                  type="button"
+                                  onClick={() => setShowEnquiryForm(true)}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-white bg-[#0B1426] hover:bg-[#1A2844] rounded-lg transition-colors cursor-pointer"
+                                >
+                                  <ClipboardList className="w-3.5 h-3.5 text-[#C49A36] shrink-0" />
+                                  <span>Review &amp; Submit Enquiry</span>
+                                </button>
+                              </div>
                             )}
                           </div>
                         )}
