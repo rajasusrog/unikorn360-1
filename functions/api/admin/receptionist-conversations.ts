@@ -173,9 +173,18 @@ export async function onRequestPost(context: {
   }
 
   const conversationId = String(body.conversationId || body.id || '').trim();
-  const messageContent = String(body.message || '').trim();
+  const richMessage =
+    body.richMessage && typeof body.richMessage === 'object' && !Array.isArray(body.richMessage)
+      ? (body.richMessage as Record<string, unknown>)
+      : null;
+  const fallbackSummary = richMessage
+    ? `[Rich ${String(richMessage.type || 'interactive')}] ${String(
+        richMessage.body || richMessage.caption || richMessage.templateName || 'WhatsApp rich message'
+      ).slice(0, 140)}`
+    : '';
+  const messageContent = String(body.message || fallbackSummary).trim();
   if (!conversationId || !messageContent) {
-    return jsonResponse({ error: 'conversationId and message are required.' }, 400);
+    return jsonResponse({ error: 'conversationId and message (or richMessage) are required.' }, 400);
   }
 
   try {
@@ -183,7 +192,8 @@ export async function onRequestPost(context: {
       {
         conversationId,
         messageContent,
-        actingEmployee: auth.user.email
+        actingEmployee: auth.user.email,
+        richMessage
       },
       env
     );

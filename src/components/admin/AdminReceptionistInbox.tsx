@@ -112,7 +112,15 @@ export const AdminReceptionistInbox: React.FC<AdminReceptionistInboxProps> = ({ 
   const [saveBanner, setSaveBanner] = useState('');
   const [replyText, setReplyText] = useState('');
   const [sendingReply, setSendingReply] = useState(false);
+  const [richImageUrl, setRichImageUrl] = useState(
+    'https://www.unikorn360.com/assets/brand/unikorn360-bi-banner-v1.png'
+  );
+  const [richError, setRichError] = useState('');
+  const [sendingRich, setSendingRich] = useState(false);
   const [togglingTakeover, setTogglingTakeover] = useState(false);
+  const isStagingHost =
+    typeof window !== 'undefined' &&
+    window.location.hostname.includes('unikorn360-marketing-sandbox.pages.dev');
   const [opsOverview, setOpsOverview] = useState<{
     expenditure: {
       aiEnabled: boolean;
@@ -269,7 +277,8 @@ export const AdminReceptionistInbox: React.FC<AdminReceptionistInboxProps> = ({ 
       }
       setReplyText('');
       if (res.deliveryOutcome === 'failed') {
-        setError('Reply saved to CRM, but WhatsApp delivery failed. Check provider configuration.');
+        const detail = res.errorCode ? ` (${res.errorCode}: ${res.errorMessage || 'failed'})` : '';
+        setError(`Reply saved to CRM, but WhatsApp delivery failed${detail}.`);
       } else {
         setSaveBanner('Manual staff reply recorded and dispatched.');
       }
@@ -277,6 +286,50 @@ export const AdminReceptionistInbox: React.FC<AdminReceptionistInboxProps> = ({ 
       setError(err instanceof Error ? err.message : 'Failed to send manual reply.');
     } finally {
       setSendingReply(false);
+    }
+  };
+
+  const handleSendStagingRichMessage = async (
+    richMessage: Record<string, unknown>,
+    summaryText: string
+  ) => {
+    if (!selectedConversation || !canModify || selectedConversation.source_channel !== 'whatsapp') return;
+    setRichError('');
+    setSaveBanner('');
+    setError('');
+    if (richMessage.type === 'media') {
+      const url = String(richMessage.mediaUrl || '').trim();
+      const lower = url.toLowerCase();
+      if (!url.startsWith('https://')) {
+        setRichError('Image URL must use HTTPS.');
+        return;
+      }
+      if (!lower.endsWith('.jpg') && !lower.endsWith('.jpeg') && !lower.endsWith('.png')) {
+        setRichError('WhatsApp image messages require a JPEG (.jpg/.jpeg) or PNG (.png) URL (WebP rejected).');
+        return;
+      }
+    }
+    setSendingRich(true);
+    try {
+      const res = await receptionistService.sendAdminManualReply(
+        selectedConversation.id,
+        summaryText,
+        richMessage
+      );
+      if (res.message) {
+        setDrawerMessages((prev) => [...prev, res.message]);
+      }
+      if (res.deliveryOutcome === 'failed') {
+        setRichError(
+          `Dispatch blocked/failed: ${res.errorCode || 'UNKNOWN'} — ${res.errorMessage || 'Check 24h window, opt-out, or allowlist.'}`
+        );
+      } else {
+        setSaveBanner(`Rich ${String(richMessage.type)} message dispatched via staging Worker.`);
+      }
+    } catch (err: unknown) {
+      setRichError(err instanceof Error ? err.message : 'Failed to dispatch rich message.');
+    } finally {
+      setSendingRich(false);
     }
   };
 
@@ -838,6 +891,116 @@ export const AdminReceptionistInbox: React.FC<AdminReceptionistInboxProps> = ({ 
                 </section>
               )}
 
+              {/* STAGING-ONLY RICH MESSAGE TEST PANEL (M11) */}
+              {canModify && isStagingHost && selectedConversation.source_channel === 'whatsapp' && (
+                <section className="bg-[#FDF8EA] border border-[#E8D59E] rounded-xl p-5 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-bold text-[#0B1426]">
+                      Staging Rich Message Test Panel (M11)
+                    </h3>
+                    <span className="px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide rounded bg-amber-100 text-amber-900 border border-amber-300">
+                      Staging Only · Free 24h Window
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[#6B4E08]">
+                    Service window and opt-out status are verified strictly from persisted CRM records on the staging Worker. AI remains disabled.
+                  </p>
+                  {selectedConversation.opted_out && (
+                    <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+                      Customer opted out (STOP). Rich messages are blocked.
+                    </p>
+                  )}
+                  {richError && (
+                    <p className="text-xs text-red-800 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+                      {richError}
+                    </p>
+                  )}
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      disabled={sendingRich || Boolean(selectedConversation.opted_out)}
+                      onClick={() =>
+                        handleSendStagingRichMessage(
+                          {
+                            type: 'quick_reply',
+                            body: 'Welcome to UNIKORN360 Business Intelligence! How can we help your business today?',
+                            buttons: [
+                              { id: 'action_explore_packages', title: 'Explore Packages' },
+                              { id: 'action_basic360_details', title: 'BASIC360 Details' },
+                              { id: 'action_talk_to_human', title: 'Talk to Human' }
+                            ]
+                          },
+                          '[Rich quick_reply] Welcome — 3 quick reply buttons'
+                        )
+                      }
+                      className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#0B1426] hover:bg-[#1A2844] disabled:opacity-50 text-white cursor-pointer"
+                    >
+                      {sendingRich ? 'Sending...' : 'Send 3-Button Quick Reply'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={sendingRich || Boolean(selectedConversation.opted_out)}
+                      onClick={() =>
+                        handleSendStagingRichMessage(
+                          {
+                            type: 'list',
+                            headerText: 'Website Packages',
+                            body: 'Select a website package to view introductory offer details and consultation options.',
+                            buttonLabel: 'View Packages',
+                            sections: [
+                              {
+                                title: 'Website Plans',
+                                rows: [
+                                  { id: 'pkg_basic360', title: 'BASIC360', description: 'Intro ₹14,999 + ₹1,999/mo (Reg ₹19,999)' },
+                                  { id: 'pkg_standard360', title: 'STANDARD360', description: 'Intro ₹29,999 + ₹5,999/mo (Reg ₹39,999)' },
+                                  { id: 'pkg_premium360', title: 'PREMIUM360', description: 'Intro ₹59,999 + ₹14,999/mo (Reg ₹79,999)' },
+                                  { id: 'pkg_ultra360', title: 'ULTRA360', description: 'Intro ₹1,49,999 + ₹34,999/mo (Reg ₹1,99,999)' },
+                                  { id: 'pkg_elite360', title: 'ELITE360', description: 'Intro ₹3,99,999 + ₹79,999/mo (Reg ₹4,99,999+)' }
+                                ]
+                              }
+                            ]
+                          },
+                          '[Rich list] 5-package website plans list'
+                        )
+                      }
+                      className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white hover:bg-[#F6F5F1] disabled:opacity-50 text-[#0B1426] border border-[#C49A36] cursor-pointer"
+                    >
+                      Send 5-Package List
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <input
+                      type="url"
+                      value={richImageUrl}
+                      onChange={(e) => setRichImageUrl(e.target.value)}
+                      placeholder="https://www.unikorn360.com/.../image.png"
+                      className="flex-1 min-w-[220px] px-2.5 py-1.5 text-xs bg-white border border-[#E4DFD5] rounded-lg text-[#0B1426]"
+                    />
+                    <button
+                      type="button"
+                      disabled={sendingRich || Boolean(selectedConversation.opted_out)}
+                      onClick={() => {
+                        const url = richImageUrl.trim();
+                        const mimeType = url.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
+                        handleSendStagingRichMessage(
+                          {
+                            type: 'media',
+                            mediaType: 'image',
+                            mimeType,
+                            mediaUrl: url,
+                            caption: 'UNIKORN360 Business Intelligence — Staging Test Image'
+                          },
+                          `[Rich media] ${url}`
+                        );
+                      }}
+                      className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#C49A36] hover:bg-[#A98229] disabled:opacity-50 text-white cursor-pointer"
+                    >
+                      Send JPEG/PNG Image
+                    </button>
+                  </div>
+                </section>
+              )}
+
               {/* MESSAGE TIMELINE */}
               <section className="bg-white border border-[#E4DFD5] rounded-xl p-5 space-y-3">
                 <div className="flex items-center justify-between">
@@ -895,6 +1058,15 @@ export const AdminReceptionistInbox: React.FC<AdminReceptionistInboxProps> = ({ 
                             </span>
                           </div>
                           <p className="whitespace-pre-line">{msg.message_content}</p>
+                          {(msg.message_metadata as Record<string, any> | undefined)?.selection && (
+                            <div className="mt-2 pt-2 border-t border-current/15 text-[11px] font-mono flex flex-wrap gap-2">
+                              <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-900 border border-emerald-200">
+                                Selection ({String((msg.message_metadata as Record<string, any>).selection.kind || 'reply')}):{' '}
+                                {String((msg.message_metadata as Record<string, any>).selection.id || '')} —{' '}
+                                {String((msg.message_metadata as Record<string, any>).selection.title || '')}
+                              </span>
+                            </div>
+                          )}
                           {(msg.message_metadata?.errorCode || msg.message_metadata?.failureStage) && (
                             <div className="mt-2 pt-2 border-t border-red-200/80 text-[11px] font-mono text-red-800 flex flex-wrap gap-2">
                               {msg.message_metadata.failureStage && (

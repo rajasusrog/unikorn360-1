@@ -1252,12 +1252,31 @@ export async function sendAdminManualReply(
     messageContent: string;
     actingEmployee: string;
     clientMessageId?: string;
+    richMessage?: Record<string, unknown> | null;
   },
   env: ReceptionistRuntimeEnv & { NODE_ENV?: string; WHATSAPP_SEND_UPSTREAM_URL?: string },
   fetchImpl: typeof fetch = fetch
-): Promise<{ message: ReceptionistMessageRecord; deliveryOutcome: 'sent' | 'failed' | 'pending' }> {
+): Promise<{
+  message: ReceptionistMessageRecord;
+  deliveryOutcome: 'sent' | 'failed' | 'pending';
+  errorCode?: string;
+  errorMessage?: string;
+}> {
   if (!UUID_REGEX.test(input.conversationId)) {
     throw new ReceptionistApiError('Invalid conversation ID format.', 400, 'VALIDATION_ERROR');
+  }
+  const richMessage =
+    input.richMessage && typeof input.richMessage === 'object' ? input.richMessage : null;
+  if (richMessage && richMessage.type === 'media') {
+    const mime = String(richMessage.mimeType || '').toLowerCase();
+    const mediaType = String(richMessage.mediaType || '').toLowerCase();
+    if (mediaType === 'image' && mime && mime !== 'image/jpeg' && mime !== 'image/png') {
+      throw new ReceptionistApiError(
+        'WhatsApp image messages require JPEG (image/jpeg) or PNG (image/png).',
+        400,
+        'UNSUPPORTED_MIME_TYPE'
+      );
+    }
   }
   const cleanText = sanitizePlainText(input.messageContent, 4096);
   if (!cleanText) {
@@ -1307,7 +1326,8 @@ export async function sendAdminManualReply(
       message_content: cleanText,
       message_metadata: {
         actingEmployee: input.actingEmployee,
-        channel: conv.source_channel
+        channel: conv.source_channel,
+        ...(richMessage ? { richMessageType: String(richMessage.type || 'unknown') } : {})
       },
       delivery_status: initialStatus
     })
@@ -1358,10 +1378,10 @@ export async function sendAdminManualReply(
       'X-Unikorn-Gateway-Token': gatewaySecret
     },
     body: JSON.stringify({
+      conversationId: conv.id,
       recipientPhone,
       text: cleanText,
-      optedOut: Boolean(conv.opted_out),
-      lastCustomerInboundAt: conv.last_message_at
+      ...(richMessage ? { richMessage } : {})
     })
   });
 
@@ -1401,7 +1421,12 @@ export async function sendAdminManualReply(
     );
     const patched = patchRes.ok ? ((await patchRes.json().catch(() => [])) as ReceptionistMessageRecord[]) : [];
     if (patched[0]) savedMsg = patched[0];
-    return { message: savedMsg, deliveryOutcome: 'failed' };
+    return {
+      message: savedMsg,
+      deliveryOutcome: 'failed',
+      errorCode: sendData.code || `HTTP_${sendRes.status}`,
+      errorMessage: sendData.error || 'WhatsApp dispatch failed.'
+    };
   }
 
   const okPatch = await fetchImpl(

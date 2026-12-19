@@ -628,13 +628,23 @@ export const receptionistService = {
 
   async sendAdminManualReply(
     conversationId: string,
-    message: string
-  ): Promise<{ message: any; deliveryOutcome: 'sent' | 'failed' | 'pending' }> {
+    message: string,
+    richMessage?: Record<string, unknown> | null
+  ): Promise<{
+    message: any;
+    deliveryOutcome: 'sent' | 'failed' | 'pending';
+    errorCode?: string;
+    errorMessage?: string;
+  }> {
     const headers = await getAdminAuthHeaders();
     const res = await fetch(apiUrl('/api/admin/receptionist-conversations'), {
       method: 'POST',
       headers,
-      body: JSON.stringify({ conversationId, message })
+      body: JSON.stringify({
+        conversationId,
+        message,
+        ...(richMessage ? { richMessage } : {})
+      })
     });
 
     const data = await res.json().catch(() => ({}));
