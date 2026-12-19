@@ -998,6 +998,20 @@ export const AdminReceptionistInbox: React.FC<AdminReceptionistInboxProps> = ({ 
                       Send JPEG/PNG Image
                     </button>
                   </div>
+                  <div className="pt-2 border-t border-[#E8D59E] flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-[11px] text-[#6B4E08]">
+                      <strong>Carousel (`unikorn360_website_packages_v1`):</strong>{' '}
+                      Not submitted · Est. <strong>₹1.02</strong>/delivered (₹0.8631 + 18% GST) · Requires Meta APPROVED + template spend cap + opt-in.
+                    </div>
+                    <button
+                      type="button"
+                      disabled
+                      title="Locked until founder approves template submission, Meta returns APPROVED, and DAILY_TEMPLATE_BUDGET_PAISE is configured."
+                      className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#E4DFD5] text-[#526176] cursor-not-allowed"
+                    >
+                      Send 5-Card Carousel (Locked)
+                    </button>
+                  </div>
                 </section>
               )}
 
