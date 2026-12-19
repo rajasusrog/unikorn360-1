@@ -1000,16 +1000,83 @@ export const AdminReceptionistInbox: React.FC<AdminReceptionistInboxProps> = ({ 
                   </div>
                   <div className="pt-2 border-t border-[#E8D59E] flex flex-wrap items-center justify-between gap-2">
                     <div className="text-[11px] text-[#6B4E08]">
-                      <strong>Carousel (`unikorn360_website_packages_v1`):</strong>{' '}
-                      Not submitted · Est. <strong>₹1.02</strong>/delivered (₹0.8631 + 18% GST) · Requires Meta APPROVED + template spend cap + opt-in.
+                      <strong>Carousel (`unikorn360_website_packages_v1` · ID `1486357726965531` · `en`):</strong>{' '}
+                      Meta <strong>APPROVED</strong> · Est. <strong>₹1.02</strong>/delivered (₹0.8631 + 18% GST) · Hard cap <strong>₹2.00</strong>/day + duplicate-send guard.
                     </div>
                     <button
                       type="button"
-                      disabled
-                      title="Locked until founder approves template submission, Meta returns APPROVED, and DAILY_TEMPLATE_BUDGET_PAISE is configured."
-                      className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#E4DFD5] text-[#526176] cursor-not-allowed"
+                      disabled={sendingRich || Boolean(selectedConversation.opted_out)}
+                      onClick={() => {
+                        const baseMedia =
+                          'https://main.unikorn360-marketing-sandbox.pages.dev/assets/carousel/meta-1200x628';
+                        const baseUrl = 'https://www.unikorn360.com/services/websites-software';
+                        handleSendStagingRichMessage(
+                          {
+                            type: 'carousel_template',
+                            templateName: 'unikorn360_website_packages_v1',
+                            templateId: '1486357726965531',
+                            language: 'en',
+                            category: 'MARKETING',
+                            body: 'Explore UNIKORN360 Business Intelligence website packages tailored for your business growth. Introductory setup pricing applies with written scope confirmation before start. GST (18%) extra.',
+                            cards: [
+                              {
+                                packageCode: 'BASIC360',
+                                mediaType: 'image',
+                                mediaUrl: `${baseMedia}/basic360-1200x628.png`,
+                                body: 'BASIC360: Intro ₹14,999 setup + ₹1,999/mo (Reg ₹19,999). Up to 5 pages & WhatsApp.',
+                                buttons: [
+                                  { type: 'quick_reply', text: 'Select BASIC360', payload: 'pkg_basic360' },
+                                  { type: 'url', text: 'View Details', url: `${baseUrl}#basic360` }
+                                ]
+                              },
+                              {
+                                packageCode: 'STANDARD360',
+                                mediaType: 'image',
+                                mediaUrl: `${baseMedia}/standard360-1200x628.png`,
+                                body: 'STANDARD360: Intro ₹29,999 setup + ₹5,999/mo (Reg ₹39,999). Up to 10 pages, SEO, CRM & AI chat.',
+                                buttons: [
+                                  { type: 'quick_reply', text: 'Select STANDARD360', payload: 'pkg_standard360' },
+                                  { type: 'url', text: 'View Details', url: `${baseUrl}#standard360` }
+                                ]
+                              },
+                              {
+                                packageCode: 'PREMIUM360',
+                                mediaType: 'image',
+                                mediaUrl: `${baseMedia}/premium360-1200x628.png`,
+                                body: 'PREMIUM360: Intro ₹59,999 setup + ₹14,999/mo (Reg ₹79,999). E-comm, CRM, AI receptionist & growth.',
+                                buttons: [
+                                  { type: 'quick_reply', text: 'Select PREMIUM360', payload: 'pkg_premium360' },
+                                  { type: 'url', text: 'View Details', url: `${baseUrl}#premium360` }
+                                ]
+                              },
+                              {
+                                packageCode: 'ULTRA360',
+                                mediaType: 'image',
+                                mediaUrl: `${baseMedia}/ultra360-1200x628.png`,
+                                body: 'ULTRA360: Intro ₹1,49,999 setup + ₹34,999/mo (Reg ₹1,99,999). Custom app, CRM, BI & priority.',
+                                buttons: [
+                                  { type: 'quick_reply', text: 'Select ULTRA360', payload: 'pkg_ultra360' },
+                                  { type: 'url', text: 'View Details', url: `${baseUrl}#ultra360` }
+                                ]
+                              },
+                              {
+                                packageCode: 'ELITE360',
+                                mediaType: 'image',
+                                mediaUrl: `${baseMedia}/elite360-1200x628.png`,
+                                body: 'ELITE360: Intro ₹3,99,999 setup + ₹79,999/mo (Reg ₹4,99,999+). Enterprise OS, SaaS & global SLA.',
+                                buttons: [
+                                  { type: 'quick_reply', text: 'Select ELITE360', payload: 'pkg_elite360' },
+                                  { type: 'url', text: 'View Details', url: `${baseUrl}#elite360` }
+                                ]
+                              }
+                            ]
+                          },
+                          '[Rich carousel_template] unikorn360_website_packages_v1 (5 cards)'
+                        );
+                      }}
+                      className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white cursor-pointer"
                     >
-                      Send 5-Card Carousel (Locked)
+                      {sendingRich ? 'Sending...' : 'Send 5-Card Carousel (₹1.02)'}
                     </button>
                   </div>
                 </section>
