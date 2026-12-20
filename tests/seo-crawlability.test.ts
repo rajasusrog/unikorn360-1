@@ -128,7 +128,7 @@ async function runSuite() {
         assert.ok(res.body.includes('https://invoicepro360.unikorn360.com/'));
       }),
 
-      record('3. /sitemap.xml includes all 74 canonical indexable URLs and zero legacy/admin URLs', async () => {
+      record('3. /sitemap.xml includes all canonical indexable URLs and zero legacy/admin URLs', async () => {
         const res = await rawHttpRequest(baseUrl, '/sitemap.xml');
         assert.strictEqual(res.status, 200);
         assert.ok(String(res.headers['content-type']).includes('application/xml'));
@@ -139,6 +139,8 @@ async function runSuite() {
           1 +
           1 +
           UNIKORN_FOUR_PRODUCTS.length +
+          1 + // /marketing
+          1 + // /industry360
           1 +
           1 +
           Object.keys(SOLUTIONS_DATA).length +
@@ -152,6 +154,10 @@ async function runSuite() {
           7; // /faq, /privacy-policy, /terms, /disclaimer, /cookie-policy, /refund-policy, /security
         assert.strictEqual(locs.length, expectedCount, `Expected ${expectedCount} sitemap URLs, got ${locs.length}`);
         assert.ok(locs.includes(`${CANONICAL_ORIGIN}/brand/official-identity`), 'Sitemap missing /brand/official-identity');
+        assert.equal(locs.filter(loc => loc === `${CANONICAL_ORIGIN}/industry360`).length, 1, 'Sitemap must include exactly one INDUSTRY360 canonical URL');
+        const industry = await rawHttpRequest(baseUrl, '/industry360');
+        assert.equal(industry.status, 200, 'INDUSTRY360 must return HTTP 200');
+        assert.ok(industry.body.includes('Stronger factories.'), 'INDUSTRY360 must render its own page');
 
         for (const loc of locs) {
           assert.ok(loc.startsWith(`${CANONICAL_ORIGIN}`), `Non-canonical loc: ${loc}`);

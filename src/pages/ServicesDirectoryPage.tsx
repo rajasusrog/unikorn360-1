@@ -129,6 +129,11 @@ export const ServicesDirectoryPage: React.FC<ServicesDirectoryPageProps> = ({
               We organize business capabilities across six customer-focused divisions. From high-speed web platforms and security reviews to workflow automation, strategic market research, and statutory documentation, explore solutions built around your business goals.
             </p>
 
+            <a href="/industry360" onClick={(e) => { e.preventDefault(); onNavigate('/industry360'); }}
+              className="mt-6 inline-flex items-center gap-2 border border-[#D8DEE5] rounded-lg px-4 py-3 bg-white text-[#214E78] font-semibold text-sm hover:border-[#A57C35] focus:outline-none focus:ring-2 focus:ring-[#214E78]">
+              INDUSTRY360 — Solutions for factories and industrial businesses <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+            </a>
+
             {/* Quick Stats Banner */}
             <div className="mt-8 flex flex-wrap items-center gap-6 pt-6 border-t border-[#D8DEE5] text-xs text-[#505B66]">
               <div className="flex items-center gap-2">

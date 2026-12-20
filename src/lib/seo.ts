@@ -134,6 +134,7 @@ function isKnownCaseSensitiveRoute(cleanLower: string): boolean {
     cleanLower === '/services' ||
     cleanLower === '/products' ||
     cleanLower === '/marketing' ||
+    cleanLower === '/industry360' ||
     cleanLower === '/creators' ||
     cleanLower === '/creators/apply' ||
     cleanLower === '/creators/success' ||
@@ -465,6 +466,24 @@ export function resolvePublicRouteMeta(
         }
       };
     }
+  }
+
+  if (pathname === '/industry360') {
+    return {
+      statusCode: 200, pathname,
+      title: 'INDUSTRY360 | Industrial Business Systems & Modernization | UNIKORN360',
+      description: 'Industrial documentation support, corrective-action tracking, operations software and modernization for leather and manufacturing businesses in Tamil Nadu.',
+      canonicalUrl: CANONICAL_ORIGIN + pathname, robots: DEFAULT_INDEX_ROBOTS,
+      ogType: 'website', ogImage: DEFAULT_OG_IMAGE, isIndexable: true,
+      schema: [{
+        '@context': 'https://schema.org', '@type': 'Service',
+        name: 'INDUSTRY360',
+        serviceType: 'Industrial business technology and documentation support',
+        url: CANONICAL_ORIGIN + pathname,
+        areaServed: { '@type': 'State', name: 'Tamil Nadu' },
+        provider: { '@type': 'Organization', '@id': OFFICIAL_BRAND_IDENTITY.schemaIds.organization, name: 'UNIKORN360 Business Intelligence' }
+      }]
+    };
   }
 
   if (pathname === '/marketing') {
