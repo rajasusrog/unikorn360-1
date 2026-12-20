@@ -142,6 +142,7 @@ async function runSuite() {
           1 + // /marketing
           1 + // /industry360
           1 + // /profession360
+          1 + // /build360
           1 + // /life360
           1 +
           1 +
@@ -167,6 +168,20 @@ async function runSuite() {
           assert.ok(profession.body.includes(code), 'Missing professional vertical: ' + code);
         }
         assert.ok(profession.body.includes('₹14,999') && profession.body.includes('₹3,99,999'), 'PROFESSION360 must render introductory package pricing');
+        assert.equal(locs.filter(loc => loc === `${CANONICAL_ORIGIN}/build360`).length, 1, 'Sitemap must include exactly one BUILD360 canonical page');
+        const build = await rawHttpRequest(baseUrl, '/build360');
+        assert.equal(build.status, 200, 'BUILD360 must return HTTP 200');
+        for (const [id, name, setup, monthly] of [
+          ['basic', 'BASIC360', '₹14,999', '₹1,999'],
+          ['standard', 'STANDARD360', '₹29,999', '₹5,999'],
+          ['premium', 'PREMIUM360', '₹59,999', '₹14,999'],
+          ['ultra', 'ULTRA360', '₹1,49,999', '₹34,999'],
+          ['elite', 'ELITE360', '₹3,99,999', '₹79,999']
+        ]) {
+          assert.ok(build.body.includes('id="' + id + '"'), 'Missing BUILD360 package anchor: ' + id);
+          assert.ok(build.body.includes(name) && build.body.includes(setup) && build.body.includes(monthly), 'Missing BUILD360 package and pricing: ' + name);
+        }
+        assert.ok(build.body.includes('Compare the five packages'), 'BUILD360 comparison table missing');
         assert.equal(locs.filter(loc => loc === `${CANONICAL_ORIGIN}/life360`).length, 1, 'Sitemap must include exactly one LIFE360 canonical page');
         const life = await rawHttpRequest(baseUrl, '/life360');
         assert.equal(life.status, 200, 'LIFE360 must return HTTP 200');

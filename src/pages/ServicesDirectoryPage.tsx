@@ -129,6 +129,10 @@ export const ServicesDirectoryPage: React.FC<ServicesDirectoryPageProps> = ({
               We organize business capabilities across six customer-focused divisions. From high-speed web platforms and security reviews to workflow automation, strategic market research, and statutory documentation, explore solutions built around your business goals.
             </p>
 
+            <a href="/build360" onClick={(e) => { e.preventDefault(); onNavigate('/build360'); }}
+              className="mt-6 mr-3 inline-flex items-center gap-2 border border-[#D8DEE5] rounded-lg px-4 py-3 bg-white text-[#214E78] font-semibold text-sm hover:border-[#A57C35] focus:outline-none focus:ring-2 focus:ring-[#214E78]">
+              BUILD360 — Five website &amp; software packages <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+            </a>
             <a href="/life360" onClick={(e) => { e.preventDefault(); onNavigate('/life360'); }}
               className="mt-6 mr-3 inline-flex items-center gap-2 border border-[#D8DEE5] rounded-lg px-4 py-3 bg-white text-[#214E78] font-semibold text-sm hover:border-[#A57C35] focus:outline-none focus:ring-2 focus:ring-[#214E78]">
               LIFE360 — Personal administration &amp; document support <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
