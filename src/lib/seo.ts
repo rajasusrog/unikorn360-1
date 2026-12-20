@@ -135,6 +135,7 @@ function isKnownCaseSensitiveRoute(cleanLower: string): boolean {
     cleanLower === '/products' ||
     cleanLower === '/marketing' ||
     cleanLower === '/industry360' ||
+    cleanLower === '/profession360' ||
     cleanLower === '/creators' ||
     cleanLower === '/creators/apply' ||
     cleanLower === '/creators/success' ||
@@ -466,6 +467,23 @@ export function resolvePublicRouteMeta(
         }
       };
     }
+  }
+
+  if (pathname === '/profession360') {
+    return {
+      statusCode: 200, pathname,
+      title: 'PROFESSION360 | Digital Practice Solutions for Professionals | UNIKORN360',
+      description: 'Explore profession-specific digital practice services for accountants, advocates, healthcare, architects and 16 more professional verticals, with five scoped package levels.',
+      canonicalUrl: CANONICAL_ORIGIN + pathname, robots: DEFAULT_INDEX_ROBOTS,
+      ogType: 'website', ogImage: DEFAULT_OG_IMAGE, isIndexable: true,
+      schema: [{
+        '@context': 'https://schema.org', '@type': 'Service', name: 'PROFESSION360',
+        serviceType: 'Professional practice technology and administrative workflow support',
+        url: CANONICAL_ORIGIN + pathname,
+        areaServed: { '@type': 'State', name: 'Tamil Nadu' },
+        provider: { '@type': 'Organization', '@id': OFFICIAL_BRAND_IDENTITY.schemaIds.organization, name: 'UNIKORN360 Business Intelligence' }
+      }]
+    };
   }
 
   if (pathname === '/industry360') {

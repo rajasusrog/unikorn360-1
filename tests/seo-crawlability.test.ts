@@ -141,6 +141,7 @@ async function runSuite() {
           UNIKORN_FOUR_PRODUCTS.length +
           1 + // /marketing
           1 + // /industry360
+          1 + // /profession360
           1 +
           1 +
           Object.keys(SOLUTIONS_DATA).length +
@@ -158,6 +159,13 @@ async function runSuite() {
         const industry = await rawHttpRequest(baseUrl, '/industry360');
         assert.equal(industry.status, 200, 'INDUSTRY360 must return HTTP 200');
         assert.ok(industry.body.includes('Stronger factories.'), 'INDUSTRY360 must render its own page');
+        assert.equal(locs.filter(loc => loc === `${CANONICAL_ORIGIN}/profession360`).length, 1, 'Sitemap must include exactly one PROFESSION360 canonical page');
+        const profession = await rawHttpRequest(baseUrl, '/profession360');
+        assert.equal(profession.status, 200, 'PROFESSION360 must return HTTP 200');
+        for (const code of ['CA360', 'ADVOCATE360', 'HEALTH360', 'DENTAL360', 'PHYSIO360', 'ARCHITECT360', 'ENGINEER360', 'CONSULTANT360', 'TUTOR360', 'REALTY360', 'FINANCE360', 'VET360', 'DESIGNER360', 'PHOTO360', 'FITNESS360', 'THERAPIST360', 'CS360', 'CMA360', 'SURVEYOR360', 'RECRUITER360']) {
+          assert.ok(profession.body.includes(code), 'Missing professional vertical: ' + code);
+        }
+        assert.ok(profession.body.includes('₹14,999') && profession.body.includes('₹3,99,999'), 'PROFESSION360 must render introductory package pricing');
 
         for (const loc of locs) {
           assert.ok(loc.startsWith(`${CANONICAL_ORIGIN}`), `Non-canonical loc: ${loc}`);
