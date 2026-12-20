@@ -45,6 +45,7 @@ import { ProductDetailPage } from './pages/ProductDetailPage';
 import { MarketingPage } from './pages/marketing/MarketingPage';
 import { IndustryPage } from './pages/IndustryPage';
 import { ProfessionPage } from './pages/ProfessionPage';
+import { LifePage } from './pages/LifePage';
 import { CreatorLandingPage } from './pages/creators/CreatorLandingPage';
 import { OurProductsSection } from './components/OurProductsSection';
 
@@ -475,6 +476,10 @@ export default function App({ initialPath, initialSearch }: AppProps = {}) {
           onOpenReviewModal={handleOpenReviewModal}
         />
       );
+    }
+
+    if (currentPath === '/life360') {
+      return <LifePage onReview={handleOpenReviewModal} />;
     }
 
     if (currentPath === '/profession360') {

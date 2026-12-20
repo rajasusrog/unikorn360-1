@@ -136,6 +136,7 @@ function isKnownCaseSensitiveRoute(cleanLower: string): boolean {
     cleanLower === '/marketing' ||
     cleanLower === '/industry360' ||
     cleanLower === '/profession360' ||
+    cleanLower === '/life360' ||
     cleanLower === '/creators' ||
     cleanLower === '/creators/apply' ||
     cleanLower === '/creators/success' ||
@@ -467,6 +468,23 @@ export function resolvePublicRouteMeta(
         }
       };
     }
+  }
+
+  if (pathname === '/life360') {
+    return {
+      statusCode: 200, pathname,
+      title: 'LIFE360 | Personal Administration, Property & Document Support | UNIKORN360',
+      description: 'Organize personal documents, land records, legal and taxation paperwork, government applications and civic service requests with scoped administrative support in Tamil Nadu.',
+      canonicalUrl: CANONICAL_ORIGIN + pathname, robots: DEFAULT_INDEX_ROBOTS,
+      ogType: 'website', ogImage: DEFAULT_OG_IMAGE, isIndexable: true,
+      schema: [{
+        '@context': 'https://schema.org', '@type': 'Service', name: 'LIFE360',
+        serviceType: 'Personal administration and authorized document coordination support',
+        url: CANONICAL_ORIGIN + pathname,
+        areaServed: { '@type': 'State', name: 'Tamil Nadu' },
+        provider: { '@type': 'Organization', '@id': OFFICIAL_BRAND_IDENTITY.schemaIds.organization, name: 'UNIKORN360 Business Intelligence' }
+      }]
+    };
   }
 
   if (pathname === '/profession360') {

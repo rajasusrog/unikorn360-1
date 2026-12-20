@@ -271,6 +271,8 @@ export const Footer: React.FC<FooterProps> = ({
                   onClick={(e) => { e.preventDefault(); handleNav('/marketing'); }}
                   className="hover:text-[#0B1426] font-semibold text-[#0B1426] block"
                 >Marketing360</a></li>
+              <li><a href="/life360" onClick={(e) => { e.preventDefault(); handleNav('/life360'); }}
+                className="hover:text-[#0B1426] font-semibold text-[#0B1426] block">LIFE360</a></li>
               <li><a href="/profession360" onClick={(e) => { e.preventDefault(); handleNav('/profession360'); }}
                 className="hover:text-[#0B1426] font-semibold text-[#0B1426] block">PROFESSION360</a></li>
               <li><a href="/industry360" onClick={(e) => { e.preventDefault(); handleNav('/industry360'); }}
