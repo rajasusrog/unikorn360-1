@@ -48,6 +48,7 @@ import { ProfessionPage } from './pages/ProfessionPage';
 import { LifePage } from './pages/LifePage';
 import { BuildPage } from './pages/BuildPage';
 import { SecurePage } from './pages/SecurePage';
+import { GrowPage } from './pages/GrowPage';
 import { CreatorLandingPage } from './pages/creators/CreatorLandingPage';
 import { OurProductsSection } from './components/OurProductsSection';
 
@@ -478,6 +479,10 @@ export default function App({ initialPath, initialSearch }: AppProps = {}) {
           onOpenReviewModal={handleOpenReviewModal}
         />
       );
+    }
+
+    if (currentPath === '/grow360') {
+      return <GrowPage onReview={handleOpenReviewModal} />;
     }
 
     if (currentPath === '/secure360') {

@@ -60,6 +60,8 @@ export function MarketingPage({ onReview, onNavigate }: {
           <p className="mt-5 text-lg max-w-2xl text-slate-200">Tell us what you need. We’ll suggest where to start and what it could cost.</p>
           <a href="#marketing-brief" onClick={e => { e.preventDefault(); document.getElementById('marketing-brief')?.focus(); }}
             className="mt-7 inline-flex gap-3 items-center bg-white text-[#153955] rounded-full px-6 py-3 font-semibold">Build my brief <ArrowRight size={17}/></a>
+          <a href="/grow360" onClick={e => { e.preventDefault(); onNavigate('/grow360'); }}
+            className="mt-3 sm:mt-7 sm:ml-3 inline-flex gap-2 items-center border border-[#EBC88B] text-[#EBC88B] rounded-full px-6 py-3 font-semibold hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Compare GROW360 packages <ArrowRight size={17} aria-hidden="true" /></a>
         </section>
         <MarketingAssessment onReview={onReview} />
         <section id="marketing-brief" tabIndex={-1} className="scroll-mt-28 mt-14 grid gap-8 lg:grid-cols-[1.6fr_1fr]">

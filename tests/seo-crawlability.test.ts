@@ -142,6 +142,7 @@ async function runSuite() {
           1 + // /marketing
           1 + // /industry360
           1 + // /profession360
+          1 + // /grow360
           1 + // /secure360
           1 + // /build360
           1 + // /life360
@@ -169,6 +170,23 @@ async function runSuite() {
           assert.ok(profession.body.includes(code), 'Missing professional vertical: ' + code);
         }
         assert.ok(profession.body.includes('₹14,999') && profession.body.includes('₹3,99,999'), 'PROFESSION360 must render introductory package pricing');
+        assert.equal(locs.filter(loc => loc === `${CANONICAL_ORIGIN}/grow360`).length, 1, 'Sitemap must include exactly one GROW360 canonical page');
+        const grow = await rawHttpRequest(baseUrl, '/grow360');
+        assert.equal(grow.status, 200, 'GROW360 must return HTTP 200');
+        for (const [id, name, regular, setup, monthly] of [
+          ['basic', 'GROW360 BASIC', '₹7,499', '₹4,999', '₹4,999'],
+          ['standard', 'GROW360 STANDARD', '₹14,999', '₹9,999', '₹9,999'],
+          ['premium', 'GROW360 PREMIUM', '₹29,999', '₹19,999', '₹19,999'],
+          ['ultra', 'GROW360 ULTRA', '₹59,999', '₹39,999', '₹39,999'],
+          ['elite', 'GROW360 ELITE', '₹1,19,999', '₹79,999', '₹79,999']
+        ]) {
+          assert.ok(grow.body.includes('id="' + id + '"'), 'Missing GROW360 package anchor: ' + id);
+          assert.ok(grow.body.includes(name) && grow.body.includes(regular) && grow.body.includes(setup) && grow.body.includes(monthly), 'Missing GROW360 package and pricing: ' + name);
+        }
+        for (const term of ['8 social media creatives/month', '16 social media creatives/month', '24 social media creatives/month', '40 social media creatives/month', 'Suggested advertising budgets', '₹15,000–₹30,000/mo', '₹40,000–₹75,000/mo', '₹1,00,000+/mo', 'Measure what matters']) {
+          assert.ok(grow.body.includes(term), 'GROW360 missing commercial detail: ' + term);
+        }
+        assert.ok(grow.body.includes('Compare the five packages'), 'GROW360 comparison table missing');
         assert.equal(locs.filter(loc => loc === `${CANONICAL_ORIGIN}/secure360`).length, 1, 'Sitemap must include exactly one SECURE360 canonical page');
         const secure = await rawHttpRequest(baseUrl, '/secure360');
         assert.equal(secure.status, 200, 'SECURE360 must return HTTP 200');

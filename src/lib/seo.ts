@@ -136,6 +136,7 @@ function isKnownCaseSensitiveRoute(cleanLower: string): boolean {
     cleanLower === '/marketing' ||
     cleanLower === '/industry360' ||
     cleanLower === '/profession360' ||
+    cleanLower === '/grow360' ||
     cleanLower === '/secure360' ||
     cleanLower === '/build360' ||
     cleanLower === '/life360' ||
@@ -470,6 +471,23 @@ export function resolvePublicRouteMeta(
         }
       };
     }
+  }
+
+  if (pathname === '/grow360') {
+    return {
+      statusCode: 200, pathname,
+      title: 'GROW360 | Digital Marketing, SEO & Lead Generation | UNIKORN360',
+      description: 'Explore five GROW360 digital marketing packages covering SEO, local visibility, social content, Meta and Google Ads management, lead generation, conversion measurement and marketing automation.',
+      canonicalUrl: CANONICAL_ORIGIN + pathname, robots: DEFAULT_INDEX_ROBOTS,
+      ogType: 'website', ogImage: DEFAULT_OG_IMAGE, isIndexable: true,
+      schema: [{
+        '@context': 'https://schema.org', '@type': 'Service', name: 'GROW360',
+        serviceType: 'Digital marketing, customer acquisition and campaign management',
+        url: CANONICAL_ORIGIN + pathname,
+        areaServed: { '@type': 'State', name: 'Tamil Nadu' },
+        provider: { '@type': 'Organization', '@id': OFFICIAL_BRAND_IDENTITY.schemaIds.organization, name: 'UNIKORN360 Business Intelligence' }
+      }]
+    };
   }
 
   if (pathname === '/secure360') {
