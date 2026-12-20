@@ -172,7 +172,7 @@ export function CommercialDivisionPage({ division, onReview, icons = defaultIcon
           <p className="mt-4 text-sm text-slate-200">{division.relatedText} <a href={division.relatedHref} className="text-[#EBC88B] underline underline-offset-2">{division.relatedLabel}</a></p>
         </section>
 
-        <section id={slug + '-brief'} className="scroll-mt-28 mt-14 sm:mt-20 grid lg:grid-cols-[1fr_1.1fr] gap-6 lg:gap-10 rounded-3xl border border-[#E4DFD5] bg-white p-6 sm:p-9">
+        <section id={slug + '-brief'} className="scroll-mt-28 mt-14 sm:mt-20 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] gap-6 lg:gap-10 rounded-3xl border border-[#E4DFD5] bg-white p-6 sm:p-9">
           <div>
             <h2 className="text-3xl font-semibold tracking-tight">{division.briefHeading}</h2>
             <p className="mt-3 text-[#526176] leading-relaxed">{division.briefDescription} You can review the enquiry before sending.</p>
@@ -184,9 +184,9 @@ export function CommercialDivisionPage({ division, onReview, icons = defaultIcon
             </div>
           </div>
           <div className="grid gap-4">
-            <label className="grid gap-2 font-semibold text-sm">Package<select value={selected} onChange={e => setSelected(e.target.value)} className="rounded-lg border border-[#D8DEE5] bg-white p-3 font-normal">{plans.map(item => <option key={item.id} value={item.id}>{item.name} — {item.setup}</option>)}</select></label>
-            <label className="grid gap-2 font-semibold text-sm">{division.projectLabel}<select value={project} onChange={e => setProject(e.target.value)} className="rounded-lg border border-[#D8DEE5] bg-white p-3 font-normal">{division.projectOptions.map(item => <option key={item}>{item}</option>)}</select></label>
-            <label className="grid gap-2 font-semibold text-sm">Preferred timeline<select value={timing} onChange={e => setTiming(e.target.value)} className="rounded-lg border border-[#D8DEE5] bg-white p-3 font-normal">{division.timingOptions.map(item => <option key={item}>{item}</option>)}</select></label>
+            <label className="grid min-w-0 gap-2 font-semibold text-sm">Package<select value={selected} onChange={e => setSelected(e.target.value)} className="w-full min-w-0 rounded-lg border border-[#D8DEE5] bg-white p-3 font-normal">{plans.map(item => <option key={item.id} value={item.id}>{item.name} — {item.setup}</option>)}</select></label>
+            <label className="grid min-w-0 gap-2 font-semibold text-sm">{division.projectLabel}<select value={project} onChange={e => setProject(e.target.value)} className="w-full min-w-0 rounded-lg border border-[#D8DEE5] bg-white p-3 font-normal">{division.projectOptions.map(item => <option key={item}>{item}</option>)}</select></label>
+            <label className="grid min-w-0 gap-2 font-semibold text-sm">Preferred timeline<select value={timing} onChange={e => setTiming(e.target.value)} className="w-full min-w-0 rounded-lg border border-[#D8DEE5] bg-white p-3 font-normal">{division.timingOptions.map(item => <option key={item}>{item}</option>)}</select></label>
             <button type="button" onClick={() => request(plan)} className="rounded-lg bg-[#153955] px-5 py-3.5 font-bold text-white hover:bg-[#214E78] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#214E78]">Request a scoped quotation <ArrowRight size={17} className="inline ml-1" aria-hidden="true" /></button>
           </div>
         </section>
