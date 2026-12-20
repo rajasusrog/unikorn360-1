@@ -136,6 +136,7 @@ function isKnownCaseSensitiveRoute(cleanLower: string): boolean {
     cleanLower === '/marketing' ||
     cleanLower === '/industry360' ||
     cleanLower === '/profession360' ||
+    cleanLower === '/automate360' ||
     cleanLower === '/grow360' ||
     cleanLower === '/secure360' ||
     cleanLower === '/build360' ||
@@ -471,6 +472,23 @@ export function resolvePublicRouteMeta(
         }
       };
     }
+  }
+
+  if (pathname === '/automate360') {
+    return {
+      statusCode: 200, pathname,
+      title: 'AUTOMATE360 | AI, WhatsApp & Business Process Automation | UNIKORN360',
+      description: 'Compare five AUTOMATE360 AI and automation packages, from interactive WhatsApp enquiries and human handover to CRM, AI receptionist integration, departmental workflows and governed enterprise automation.',
+      canonicalUrl: CANONICAL_ORIGIN + pathname, robots: DEFAULT_INDEX_ROBOTS,
+      ogType: 'website', ogImage: DEFAULT_OG_IMAGE, isIndexable: true,
+      schema: [{
+        '@context': 'https://schema.org', '@type': 'Service', name: 'AUTOMATE360',
+        serviceType: 'Scoped AI, customer communication and business process automation',
+        url: CANONICAL_ORIGIN + pathname,
+        areaServed: { '@type': 'State', name: 'Tamil Nadu' },
+        provider: { '@type': 'Organization', '@id': OFFICIAL_BRAND_IDENTITY.schemaIds.organization, name: 'UNIKORN360 Business Intelligence' }
+      }]
+    };
   }
 
   if (pathname === '/grow360') {

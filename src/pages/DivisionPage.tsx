@@ -199,6 +199,13 @@ export const DivisionPage: React.FC<DivisionPageProps> = ({
             </a>
           )}
 
+          {division.slug === 'ai-automation-business-systems' && (
+            <a href="/automate360" onClick={(e) => { e.preventDefault(); onNavigate('/automate360'); }}
+              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#153955] px-4 py-3 text-sm font-semibold text-white hover:bg-[#214E78] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#214E78]">
+              Explore AUTOMATE360's five AI &amp; business automation packages <ArrowRight size={16} aria-hidden="true" />
+            </a>
+          )}
+
           {/* Division Conceptual Banner (Beneath breadcrumbs, natural 16:9 / 3:1 ratio, max-w 1200px) */}
           {(() => {
             const banner = getDivisionBanner(division.slug);

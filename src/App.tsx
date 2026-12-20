@@ -49,6 +49,7 @@ import { LifePage } from './pages/LifePage';
 import { BuildPage } from './pages/BuildPage';
 import { SecurePage } from './pages/SecurePage';
 import { GrowPage } from './pages/GrowPage';
+import { AutomatePage } from './pages/AutomatePage';
 import { CreatorLandingPage } from './pages/creators/CreatorLandingPage';
 import { OurProductsSection } from './components/OurProductsSection';
 
@@ -479,6 +480,10 @@ export default function App({ initialPath, initialSearch }: AppProps = {}) {
           onOpenReviewModal={handleOpenReviewModal}
         />
       );
+    }
+
+    if (currentPath === '/automate360') {
+      return <AutomatePage onReview={handleOpenReviewModal} />;
     }
 
     if (currentPath === '/grow360') {
