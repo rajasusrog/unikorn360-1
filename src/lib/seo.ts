@@ -136,6 +136,7 @@ function isKnownCaseSensitiveRoute(cleanLower: string): boolean {
     cleanLower === '/marketing' ||
     cleanLower === '/industry360' ||
     cleanLower === '/profession360' ||
+    cleanLower === '/build360' ||
     cleanLower === '/life360' ||
     cleanLower === '/creators' ||
     cleanLower === '/creators/apply' ||
@@ -468,6 +469,23 @@ export function resolvePublicRouteMeta(
         }
       };
     }
+  }
+
+  if (pathname === '/build360') {
+    return {
+      statusCode: 200, pathname,
+      title: 'BUILD360 | Websites, Software & Digital Business Packages | UNIKORN360',
+      description: 'Explore BASIC360, STANDARD360, PREMIUM360, ULTRA360 and ELITE360 website and software packages. Compare introductory setup prices, monthly management and scoped digital business solutions.',
+      canonicalUrl: CANONICAL_ORIGIN + pathname, robots: DEFAULT_INDEX_ROBOTS,
+      ogType: 'website', ogImage: DEFAULT_OG_IMAGE, isIndexable: true,
+      schema: [{
+        '@context': 'https://schema.org', '@type': 'Service', name: 'BUILD360',
+        serviceType: 'Website development, software engineering and digital business infrastructure',
+        url: CANONICAL_ORIGIN + pathname,
+        areaServed: { '@type': 'State', name: 'Tamil Nadu' },
+        provider: { '@type': 'Organization', '@id': OFFICIAL_BRAND_IDENTITY.schemaIds.organization, name: 'UNIKORN360 Business Intelligence' }
+      }]
+    };
   }
 
   if (pathname === '/life360') {
