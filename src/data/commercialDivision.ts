@@ -27,7 +27,8 @@ export interface CommercialDivision {
   managementLabel: string;
   plans: readonly CommercialPlan[];
   capabilities: readonly { label: string; detail: string; level: number }[];
-  comparison: readonly { label: string; from: number }[];
+  comparison: readonly { label: string; from: number; values?: readonly string[] }[];
+  supplementarySections?: readonly { title: string; description: string; items: readonly { title: string; value?: string; detail: string }[] }[];
   examples: readonly (readonly [string, string, string])[];
   steps: readonly (readonly [string, string])[];
   faqs: readonly (readonly [string, string])[];

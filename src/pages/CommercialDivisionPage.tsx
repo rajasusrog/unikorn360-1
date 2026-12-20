@@ -125,11 +125,25 @@ export function CommercialDivisionPage({ division, onReview, icons = defaultIcon
           <div className="relative overflow-x-auto mt-6 rounded-2xl border border-[#D8DEE5] bg-white">
             <table className="w-full min-w-[720px] text-sm text-left">
               <thead className="bg-[#153955] text-white"><tr><th scope="col" className="p-4">Capability</th>{plans.map(item => <th scope="col" key={item.id} className="p-3 text-center text-xs">{item.name}</th>)}</tr></thead>
-              <tbody>{comparison.map((row, index) => <tr key={row.label} className={index % 2 === 0 ? 'bg-white' : 'bg-[#F5F6F7]'}><th scope="row" className="p-4 font-medium">{row.label}</th>{plans.map((item, i) => <td key={item.id} className="p-3 text-center" aria-label={i >= row.from ? "Within proposed scope" : "Not included by default"}>{i >= row.from ? <Check size={18} className="mx-auto text-[#79551E]" aria-hidden="true" /> : <span aria-hidden="true">—</span>}</td>)}</tr>)}</tbody>
+              <tbody>{comparison.map((row, index) => <tr key={row.label} className={index % 2 === 0 ? 'bg-white' : 'bg-[#F5F6F7]'}><th scope="row" className="p-4 font-medium">{row.label}</th>{plans.map((item, i) => <td key={item.id} className="p-3 text-center" aria-label={row.values?.[i] === "—" ? "Not included by default" : row.values?.[i] ?? (i >= row.from ? "Within proposed scope" : "Not included by default")}>{row.values?.[i] !== undefined ? <span className="font-semibold tabular-nums">{row.values[i]}</span> : i >= row.from ? <Check size={18} className="mx-auto text-[#79551E]" aria-hidden="true" /> : <span aria-hidden="true">—</span>}</td>)}</tr>)}</tbody>
             </table>
           </div>
           <p className="mt-3 text-xs text-[#526176]">A check indicates a proposed capability at that level, not unlimited implementation. Confirm the specific deliverables and quantities in your quotation.</p>
         </section>
+
+        {division.supplementarySections?.map(section => (
+          <section key={section.title} className="mt-14 sm:mt-20">
+            <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight">{section.title}</h2>
+            <p className="mt-3 max-w-4xl text-[#526176] leading-relaxed">{section.description}</p>
+            <div className={'mt-6 grid sm:grid-cols-2 gap-4 ' + (section.items.length === 5 ? 'lg:grid-cols-5' : 'lg:grid-cols-4')}>
+              {section.items.map(item => <article key={item.title} className="rounded-2xl bg-white border border-[#D8DEE5] p-5 min-w-0">
+                <h3 className="font-semibold text-[#183957]">{item.title}</h3>
+                {item.value && <p className="mt-3 font-bold text-[#79551E] text-base leading-snug">{item.value}</p>}
+                <p className="mt-3 text-sm text-[#526176] leading-relaxed">{item.detail}</p>
+              </article>)}
+            </div>
+          </section>
+        ))}
 
         <section className="mt-14 sm:mt-20">
           <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight">{division.serviceHeading}</h2>
