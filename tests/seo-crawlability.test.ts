@@ -142,6 +142,7 @@ async function runSuite() {
           1 + // /marketing
           1 + // /industry360
           1 + // /profession360
+          1 + // /research360
           1 + // /automate360
           1 + // /grow360
           1 + // /secure360
@@ -479,12 +480,28 @@ async function runSuite() {
           assert.ok(body.includes('<h1'), `Missing <h1> on ${p}`);
         }
 
+        const research = await runEdge(`${CANONICAL_ORIGIN}/research360`);
+        assert.equal(research.status, 200);
+        const researchHtml = await research.text();
+        assert.ok(researchHtml.includes(`rel="canonical" href="${CANONICAL_ORIGIN}/research360"`));
+        for (const id of ['basic', 'standard', 'premium', 'ultra', 'elite']) {
+          const card = researchHtml.match(new RegExp(`<article[^>]*id="${id}"[^>]*>([\\s\\S]*?)</article>`))?.[1];
+          assert.ok(card?.includes(`RESEARCH360 ${id.toUpperCase()}`) && card.includes('By quotation'), `Missing RESEARCH360 ${id} tier or quotation pricing`);
+        }
+        for (const term of ['Compare the five packages', 'Request a scoped quotation', 'Frequently asked questions', 'How is RESEARCH360 priced?']) {
+          assert.ok(researchHtml.includes(term), 'RESEARCH360 missing SSR content: ' + term);
+        }
+
         // robots.txt & sitemap.xml pass through cleanly
         const robotsRes = await runEdge('https://www.unikorn360.com/robots.txt');
         assert.strictEqual(robotsRes.status, 200);
         assert.ok((await robotsRes.text()).includes('Sitemap: https://www.unikorn360.com/sitemap.xml'));
 
         const sitemapRes = await runEdge('https://www.unikorn360.com/sitemap.xml');
+        const sitemapXml = await sitemapRes.clone().text();
+        const researchUrls = [...sitemapXml.matchAll(/<loc>([^<]+)<\/loc>/g)]
+          .filter(match => match[1] === `${CANONICAL_ORIGIN}/research360`);
+        assert.equal(researchUrls.length, 1);
         assert.strictEqual(sitemapRes.status, 200);
         assert.ok((await sitemapRes.text()).includes('<urlset'));
 
