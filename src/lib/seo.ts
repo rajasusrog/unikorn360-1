@@ -136,6 +136,7 @@ function isKnownCaseSensitiveRoute(cleanLower: string): boolean {
     cleanLower === '/marketing' ||
     cleanLower === '/industry360' ||
     cleanLower === '/profession360' ||
+    cleanLower === '/secure360' ||
     cleanLower === '/build360' ||
     cleanLower === '/life360' ||
     cleanLower === '/creators' ||
@@ -469,6 +470,23 @@ export function resolvePublicRouteMeta(
         }
       };
     }
+  }
+
+  if (pathname === '/secure360') {
+    return {
+      statusCode: 200, pathname,
+      title: 'SECURE360 | Cybersecurity, Website Security & Maintenance | UNIKORN360',
+      description: 'Compare five scoped SECURE360 security and maintenance packages for authorized website, application, API and cloud assessments, hardening, backup, monitoring and recovery readiness.',
+      canonicalUrl: CANONICAL_ORIGIN + pathname, robots: DEFAULT_INDEX_ROBOTS,
+      ogType: 'website', ogImage: DEFAULT_OG_IMAGE, isIndexable: true,
+      schema: [{
+        '@context': 'https://schema.org', '@type': 'Service', name: 'SECURE360',
+        serviceType: 'Authorized cybersecurity assessment, digital asset protection and maintenance',
+        url: CANONICAL_ORIGIN + pathname,
+        areaServed: { '@type': 'State', name: 'Tamil Nadu' },
+        provider: { '@type': 'Organization', '@id': OFFICIAL_BRAND_IDENTITY.schemaIds.organization, name: 'UNIKORN360 Business Intelligence' }
+      }]
+    };
   }
 
   if (pathname === '/build360') {

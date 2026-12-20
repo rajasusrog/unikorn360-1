@@ -316,6 +316,13 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <span><span className="block text-xs font-semibold">BUILD360</span><span className="block text-[10px] text-[#505B66]">Five website &amp; software packages</span></span>
                     <ArrowRight className="w-3.5 h-3.5 ml-auto shrink-0" aria-hidden="true" />
                   </a>
+                  <a href="/secure360" aria-current={currentPath === '/secure360' ? 'page' : undefined}
+                    onClick={(e) => { e.preventDefault(); handleNav('/secure360'); }}
+                    className="mt-1 border-t border-[#D8DEE5] rounded-lg px-3 py-3 flex items-center gap-2.5 text-[#214E78] hover:bg-[#F5F6F7] focus:outline-none focus:ring-2 focus:ring-[#214E78]">
+                    <ShieldCheck className="w-4 h-4 shrink-0 text-[#A57C35]" aria-hidden="true" />
+                    <span><span className="block text-xs font-semibold">SECURE360</span><span className="block text-[10px] text-[#505B66]">Security &amp; maintenance packages</span></span>
+                    <ArrowRight className="w-3.5 h-3.5 ml-auto shrink-0" aria-hidden="true" />
+                  </a>
                   <a href="/life360" aria-current={currentPath === '/life360' ? 'page' : undefined}
                     onClick={(e) => { e.preventDefault(); handleNav('/life360'); }}
                     className="mt-1 border-t border-[#D8DEE5] rounded-lg px-3 py-3 flex items-center gap-2.5 text-[#214E78] hover:bg-[#F5F6F7] focus:outline-none focus:ring-2 focus:ring-[#214E78]">
@@ -687,6 +694,11 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={(e) => { e.preventDefault(); handleNav('/build360'); }}
               className="text-left py-2 px-3 rounded hover:bg-[#F5F6F7] text-[#A57C35] font-semibold">
               BUILD360 — Website &amp; software packages
+            </a>
+            <a href="/secure360" aria-current={currentPath === '/secure360' ? 'page' : undefined}
+              onClick={(e) => { e.preventDefault(); handleNav('/secure360'); }}
+              className="text-left py-2 px-3 rounded hover:bg-[#F5F6F7] text-[#A57C35] font-semibold">
+              SECURE360 — Security &amp; maintenance packages
             </a>
             <a href="/life360" aria-current={currentPath === '/life360' ? 'page' : undefined}
               onClick={(e) => { e.preventDefault(); handleNav('/life360'); }}

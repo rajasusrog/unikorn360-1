@@ -109,6 +109,13 @@ export function getSitemapEntries(options: GenerateSitemapOptions = {}): Sitemap
       section: 'Core Hub Pages'
     },
     {
+      loc: `${baseUrl}/secure360`,
+      lastmod: optionalDefaultDate,
+      changefreq: 'monthly',
+      priority: '0.9',
+      section: 'Core Hub Pages'
+    },
+    {
       loc: `${baseUrl}/build360`,
       lastmod: optionalDefaultDate,
       changefreq: 'monthly',
