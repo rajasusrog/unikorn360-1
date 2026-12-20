@@ -142,6 +142,7 @@ async function runSuite() {
           1 + // /marketing
           1 + // /industry360
           1 + // /profession360
+          1 + // /setup360
           1 + // /research360
           1 + // /automate360
           1 + // /grow360
@@ -492,6 +493,23 @@ async function runSuite() {
           assert.ok(researchHtml.includes(term), 'RESEARCH360 missing SSR content: ' + term);
         }
 
+        const setup = await runEdge(`${CANONICAL_ORIGIN}/setup360`);
+        assert.equal(setup.status, 200);
+        const setupHtml = await setup.text();
+        assert.ok(setupHtml.includes(`rel="canonical" href="${CANONICAL_ORIGIN}/setup360"`));
+        for (const [id, regular, intro, monthly] of [
+          ['basic', '₹4,999', '₹2,999', '₹999'],
+          ['standard', '₹11,999', '₹7,999', '₹1,999'],
+          ['premium', '₹29,999', '₹19,999', '₹4,999'],
+          ['ultra', '₹74,999', '₹49,999', '₹9,999'],
+          ['elite', '₹1,49,999+', '₹99,999+', '₹24,999+']
+        ]) {
+          const card = setupHtml.match(new RegExp(`<article[^>]*id="${id}"[^>]*>([\\s\\S]*?)</article>`))?.[1] ?? '';
+          for (const term of [`SETUP360 ${id.toUpperCase()}`, regular, intro, monthly, 'Optional business support']) {
+            assert.ok(card.includes(term), `SETUP360 ${id} is missing ${term}`);
+          }
+        }
+
         // robots.txt & sitemap.xml pass through cleanly
         const robotsRes = await runEdge('https://www.unikorn360.com/robots.txt');
         assert.strictEqual(robotsRes.status, 200);
@@ -502,6 +520,7 @@ async function runSuite() {
         const researchUrls = [...sitemapXml.matchAll(/<loc>([^<]+)<\/loc>/g)]
           .filter(match => match[1] === `${CANONICAL_ORIGIN}/research360`);
         assert.equal(researchUrls.length, 1);
+        assert.equal(sitemapXml.split(`<loc>${CANONICAL_ORIGIN}/setup360</loc>`).length - 1, 1);
         assert.strictEqual(sitemapRes.status, 200);
         assert.ok((await sitemapRes.text()).includes('<urlset'));
 
