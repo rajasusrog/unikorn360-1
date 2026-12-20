@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, ChevronRight, Code2, Globe, LayoutDashboard, ShoppingCart, Workflow, ShieldCheck, Layers } from 'lucide-react';
 import { SEOHead } from '../components/SEOHead';
 import { resolvePublicRouteMeta } from '../lib/seo';
@@ -34,6 +34,15 @@ export function BuildPage({ onReview }: { onReview: (brief: string) => void }) {
   const [selected, setSelected] = useState('basic');
   const [project, setProject] = useState('New website or digital presence');
   const [timing, setTiming] = useState('Discuss timeline');
+  useEffect(() => {
+    const readPackageHash = () => {
+      const id = window.location.hash.slice(1);
+      if (BUILD360_PLANS.some(item => item.id === id)) setSelected(id);
+    };
+    readPackageHash();
+    window.addEventListener('hashchange', readPackageHash);
+    return () => window.removeEventListener('hashchange', readPackageHash);
+  }, []);
   const plan = BUILD360_PLANS.find(item => item.id === selected) || BUILD360_PLANS[0];
   const request = (item?: Build360Plan) => onReview([
     'BUILD360', item ? item.name : 'Help me choose a package',
@@ -123,10 +132,10 @@ export function BuildPage({ onReview }: { onReview: (brief: string) => void }) {
         <section id="build-comparison" className="scroll-mt-28 mt-14 sm:mt-20">
           <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight">Compare the five packages</h2>
           <p className="mt-3 text-[#526176]">Progressive capabilities, scoped to the requirements of your project.</p>
-          <div className="overflow-x-auto mt-6 rounded-2xl border border-[#D8DEE5] bg-white">
+          <div className="relative overflow-x-auto mt-6 rounded-2xl border border-[#D8DEE5] bg-white">
             <table className="w-full min-w-[720px] text-sm text-left">
               <thead className="bg-[#153955] text-white"><tr><th scope="col" className="p-4">Capability</th>{BUILD360_PLANS.map(item => <th scope="col" key={item.id} className="p-3 text-center text-xs">{item.name}</th>)}</tr></thead>
-              <tbody>{BUILD360_COMPARISON.map((row, index) => <tr key={row.label} className={index % 2 === 0 ? 'bg-white' : 'bg-[#F5F6F7]'}><th scope="row" className="p-4 font-medium">{row.label}</th>{BUILD360_PLANS.map((item, i) => <td key={item.id} className="p-3 text-center">{i >= row.from ? <><Check size={18} className="mx-auto text-[#79551E]" aria-hidden="true" /><span className="sr-only">Within proposed scope</span></> : <span aria-label="Not included by default">—</span>}</td>)}</tr>)}</tbody>
+              <tbody>{BUILD360_COMPARISON.map((row, index) => <tr key={row.label} className={index % 2 === 0 ? 'bg-white' : 'bg-[#F5F6F7]'}><th scope="row" className="p-4 font-medium">{row.label}</th>{BUILD360_PLANS.map((item, i) => <td key={item.id} className="p-3 text-center" aria-label={i >= row.from ? "Within proposed scope" : "Not included by default"}>{i >= row.from ? <Check size={18} className="mx-auto text-[#79551E]" aria-hidden="true" /> : <span aria-hidden="true">—</span>}</td>)}</tr>)}</tbody>
             </table>
           </div>
           <p className="mt-3 text-xs text-[#526176]">A check indicates a proposed capability at that level, not unlimited implementation. Confirm the specific deliverables and quantities in your quotation.</p>
