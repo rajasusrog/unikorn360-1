@@ -49,6 +49,7 @@ import { LifePage } from './pages/LifePage';
 import { BuildPage } from './pages/BuildPage';
 import { SecurePage } from './pages/SecurePage';
 import { GrowPage } from './pages/GrowPage';
+import { InfluencePage } from './pages/InfluencePage';
 import { SetupPage } from './pages/SetupPage';
 import { ResearchPage } from './pages/ResearchPage';
 import { AutomatePage } from './pages/AutomatePage';
@@ -482,6 +483,10 @@ export default function App({ initialPath, initialSearch }: AppProps = {}) {
           onOpenReviewModal={handleOpenReviewModal}
         />
       );
+    }
+
+    if (currentPath === '/influence360') {
+      return <InfluencePage onReview={handleOpenReviewModal} />;
     }
 
     if (currentPath === '/setup360') {

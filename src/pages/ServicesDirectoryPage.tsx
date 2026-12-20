@@ -145,6 +145,10 @@ export const ServicesDirectoryPage: React.FC<ServicesDirectoryPageProps> = ({
               className="mt-6 mr-3 inline-flex items-center gap-2 border border-[#D8DEE5] rounded-lg px-4 py-3 bg-white text-[#214E78] font-semibold text-sm hover:border-[#A57C35] focus:outline-none focus:ring-2 focus:ring-[#214E78]">
               AUTOMATE360 — Five AI &amp; automation packages <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
             </a>
+            <a href="/influence360" onClick={(e) => { e.preventDefault(); onNavigate('/influence360'); }}
+              className="mt-6 mr-3 inline-flex items-center gap-2 border border-[#D8DEE5] rounded-lg px-4 py-3 bg-white text-[#214E78] font-semibold text-sm hover:border-[#A57C35] focus:outline-none focus:ring-2 focus:ring-[#214E78]">
+              INFLUENCE360 — Five creator marketing packages <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+            </a>
             <a href="/setup360" onClick={(e) => { e.preventDefault(); onNavigate('/setup360'); }}
               className="mt-6 mr-3 inline-flex items-center gap-2 border border-[#D8DEE5] rounded-lg px-4 py-3 bg-white text-[#214E78] font-semibold text-sm hover:border-[#A57C35] focus:outline-none focus:ring-2 focus:ring-[#214E78]">
               SETUP360 — Five business establishment packages <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />

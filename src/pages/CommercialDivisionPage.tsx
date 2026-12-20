@@ -15,6 +15,7 @@ export function CommercialDivisionPage({ division, onReview, icons = defaultIcon
   const { code, slug, plans, capabilities, comparison, steps, faqs, examples } = division;
   const quoteOnly = division.pricingMode === 'quotation';
   const quoteLabel = 'By quotation';
+  const initialFeeLabel = division.initialFeeLabel ?? 'setup';
   const monthlyLabel = division.optionalMonthlySupport ? 'Optional monthly support' : 'Monthly management';
   const route = '/' + slug;
   const meta = resolvePublicRouteMeta(route);
@@ -38,7 +39,7 @@ export function CommercialDivisionPage({ division, onReview, icons = defaultIcon
   const plan = plans.find(item => item.id === selected) || plans[0];
   const request = (item?: CommercialPlan) => onReview([
     code, item ? item.name : 'Help me choose a package',
-    ...(item && !quoteOnly ? ['Introductory setup: ' + item.setup, monthlyLabel + ': ' + item.monthly] : []),
+    ...(item && !quoteOnly ? [`Introductory ${initialFeeLabel}: ${item.setup}`, monthlyLabel + ': ' + item.monthly] : []),
     division.projectLabel + ': ' + project, 'Timeline: ' + timing, 'Please provide a written scoped quotation'
   ].join(' · '));
   const move = (direction: number) => {
@@ -67,7 +68,7 @@ export function CommercialDivisionPage({ division, onReview, icons = defaultIcon
                 <a href={'#' + slug + '-packages'} className="inline-flex items-center gap-2 rounded-full bg-[#EBC88B] px-5 py-3 text-[#0B2037] font-bold hover:bg-[#F3DCA8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Explore packages <ArrowRight size={17} aria-hidden="true" /></a>
                 <button type="button" onClick={() => request()} className="rounded-full border border-[#EBC88B] px-5 py-3 font-semibold hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Discuss my requirements</button>
               </div>
-              <p className="mt-5 text-sm text-slate-300">{quoteOnly ? 'Pricing by written quotation' : <>Introductory setup from <strong className="text-white">{firstPlan.setup}</strong> · {division.optionalMonthlySupport ? 'Optional support' : 'Management'} from {firstPlan.monthly}/month</>}</p>
+              <p className="mt-5 text-sm text-slate-300">{quoteOnly ? 'Pricing by written quotation' : <>Introductory {initialFeeLabel} from <strong className="text-white">{firstPlan.setup}</strong> · {division.optionalMonthlySupport ? 'Optional support' : 'Management'} from {firstPlan.monthly}/month</>}</p>
             </div>
             <div className="bg-[#132D47] p-4 sm:p-7 lg:p-9 flex flex-col justify-center gap-4">
               {banner && <img src={banner.src} width={banner.width} height={banner.height} alt={banner.alt} className="w-full h-auto rounded-xl border border-white/15" />}
@@ -83,7 +84,7 @@ export function CommercialDivisionPage({ division, onReview, icons = defaultIcon
           <div className="flex flex-wrap items-end justify-between gap-5">
             <div className="max-w-3xl">
               <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight">{division.packagesHeading}</h2>
-              <p className="mt-3 text-[#526176] leading-relaxed">Choose a package to match your business needs. {quoteOnly ? 'Each package is priced to the agreed research scope.' : division.optionalMonthlySupport ? 'One-time setup and optional monthly support are priced separately.' : 'Introductory one-time setup and recurring monthly management are shown separately.'}</p>
+              <p className="mt-3 text-[#526176] leading-relaxed">Choose a package to match your business needs. {quoteOnly ? 'Each package is priced to the agreed research scope.' : division.optionalMonthlySupport ? 'One-time pricing and optional monthly support are shown separately.' : 'Introductory one-time setup and recurring monthly management are shown separately.'}</p>
             </div>
             <div className="flex gap-2 xl:hidden">
               <button onClick={() => move(-1)} type="button" aria-label="Previous package" className="rounded-full border border-[#D8DEE5] bg-white p-3 hover:border-[#A57C35] focus-visible:outline-2 focus-visible:outline-[#214E78]"><ArrowLeft size={19} aria-hidden="true" /></button>
@@ -102,8 +103,8 @@ export function CommercialDivisionPage({ division, onReview, icons = defaultIcon
                 {quoteOnly ? (
                   <p className="mt-5 text-xl font-bold text-[#EBC88B]">{quoteLabel}</p>
                 ) : <>
-                  {item.regular && <p className="mt-4 text-xs text-slate-300">Regular setup: <span className="line-through">{item.regular}</span></p>}
-                  <p className={item.regular ? "mt-2 text-[11px] uppercase tracking-wider text-slate-300" : "mt-5 text-[11px] uppercase tracking-wider text-slate-300"}>Introductory setup</p>
+                  {item.regular && <p className="mt-4 text-xs text-slate-300">Regular {initialFeeLabel}: <span className="line-through">{item.regular}</span></p>}
+                  <p className={item.regular ? "mt-2 text-[11px] uppercase tracking-wider text-slate-300" : "mt-5 text-[11px] uppercase tracking-wider text-slate-300"}>Introductory {initialFeeLabel}</p>
                   <p className="mt-1 text-2xl font-bold tracking-tight text-[#EBC88B] whitespace-nowrap">{item.setup}</p>
                   <p className="mt-2 text-sm">+ {item.monthly}/month</p>
                   <p className="text-xs text-slate-300 mt-1">{division.managementLabel}</p>
@@ -186,7 +187,7 @@ export function CommercialDivisionPage({ division, onReview, icons = defaultIcon
             <div className="mt-6 bg-[#F1ECE2] rounded-xl p-5">
               <p className="text-xs text-[#79551E] font-semibold">Selected package</p>
               <p className="mt-1 text-xl font-bold">{plan.name}</p>
-              <p className="mt-2 text-sm">{quoteOnly ? quoteLabel : <>{plan.setup} setup · {division.optionalMonthlySupport && 'optional support '}{plan.monthly}/month</>}</p>
+              <p className="mt-2 text-sm">{quoteOnly ? quoteLabel : <>{plan.setup} {initialFeeLabel} · {division.optionalMonthlySupport && 'optional support '}{plan.monthly}/month</>}</p>
               <p className="mt-2 text-xs text-[#526176]">{plan.outcome}</p>
             </div>
           </div>

@@ -142,6 +142,7 @@ async function runSuite() {
           1 + // /marketing
           1 + // /industry360
           1 + // /profession360
+          1 + // /influence360
           1 + // /setup360
           1 + // /research360
           1 + // /automate360
@@ -510,6 +511,23 @@ async function runSuite() {
           }
         }
 
+        const influence = await runEdge(`${CANONICAL_ORIGIN}/influence360`);
+        assert.equal(influence.status, 200);
+        const influenceHtml = await influence.text();
+        assert.ok(influenceHtml.includes(`rel="canonical" href="${CANONICAL_ORIGIN}/influence360"`));
+        for (const [id, regular, intro, monthly] of [
+          ['basic', '₹7,499', '₹4,999', '₹1,999'],
+          ['standard', '₹19,999', '₹14,999', '₹4,999'],
+          ['premium', '₹39,999', '₹29,999', '₹9,999'],
+          ['ultra', '₹99,999', '₹74,999', '₹24,999'],
+          ['elite', '₹1,99,999+', '₹1,49,999+', '₹49,999+']
+        ]) {
+          const card = influenceHtml.match(new RegExp(`<article[^>]*id="${id}"[^>]*>([\\s\\S]*?)</article>`))?.[1] ?? '';
+          for (const term of [`INFLUENCE360 ${id.toUpperCase()}`, regular, intro, monthly, 'Optional ongoing creator management']) {
+            assert.ok(card.includes(term), `INFLUENCE360 ${id} is missing ${term}`);
+          }
+        }
+
         // robots.txt & sitemap.xml pass through cleanly
         const robotsRes = await runEdge('https://www.unikorn360.com/robots.txt');
         assert.strictEqual(robotsRes.status, 200);
@@ -521,6 +539,7 @@ async function runSuite() {
           .filter(match => match[1] === `${CANONICAL_ORIGIN}/research360`);
         assert.equal(researchUrls.length, 1);
         assert.equal(sitemapXml.split(`<loc>${CANONICAL_ORIGIN}/setup360</loc>`).length - 1, 1);
+        assert.equal(sitemapXml.split(`<loc>${CANONICAL_ORIGIN}/influence360</loc>`).length - 1, 1);
         assert.strictEqual(sitemapRes.status, 200);
         assert.ok((await sitemapRes.text()).includes('<urlset'));
 
