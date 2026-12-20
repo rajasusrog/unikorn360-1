@@ -129,7 +129,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     <header className="sticky top-0 z-40 w-full border-b border-[#D8DEE5] bg-white/95 backdrop-blur-md">
       {/* Top micro-bar */}
       <div className="hidden lg:block border-b border-[#D8DEE5] bg-[#F5F6F7]">
-        <div className="max-w-[1440px] mx-auto px-6 2xl:px-8 py-2 flex items-center justify-between text-[11px] text-[#505B66]">
+        <div className="max-w-[1600px] mx-auto px-6 2xl:px-8 py-2 flex items-center justify-between text-[11px] text-[#505B66]">
           <div className="flex items-center gap-4">
             <span className="flex items-center gap-2 text-[#A57C35] uppercase tracking-[0.15em] font-semibold text-[10px]">
               <span className="h-[2px] w-3 bg-[#A57C35]"></span>
@@ -158,7 +158,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       </div>
 
       {/* Main Bar */}
-      <div className="max-w-[1440px] mx-auto px-3 sm:px-6 2xl:px-8 h-16 sm:h-20 flex items-center justify-between gap-2 xl:gap-3">
+      <div className="max-w-[1600px] mx-auto px-3 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-2 xl:gap-3">
         {/* Brand Logo */}
         <a
           href="/"
@@ -170,7 +170,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           id="nav-brand-logo"
           aria-label={`${OFFICIAL_BRAND_IDENTITY.primaryBrandName} Home`}
         >
-          <div className="w-10 h-10 sm:w-12 sm:h-12 2xl:w-14 2xl:h-14 bg-white border border-[#D8DEE5] rounded-xl flex items-center justify-center p-0.5 group-hover:border-[#A57C35] transition-all relative overflow-hidden shadow-sm shrink-0">
+          <div className="w-10 h-10 sm:w-12 sm:h-12 bg-white border border-[#D8DEE5] rounded-xl flex items-center justify-center p-0.5 group-hover:border-[#A57C35] transition-all relative overflow-hidden shadow-sm shrink-0">
             <img 
               src={OFFICIAL_BRAND_IDENTITY.officialLogo.markWebp} 
               alt={OFFICIAL_BRAND_IDENTITY.officialLogo.alt} 
@@ -182,21 +182,21 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
           <div className="min-w-0 sm:overflow-visible">
             <div className="flex items-center gap-1.5 sm:gap-2">
-              <span className="text-base sm:text-xl 2xl:text-2xl font-bold tracking-[0.06em] sm:tracking-[0.1em] 2xl:tracking-[0.14em] text-[#30363D] uppercase font-serif truncate sm:overflow-visible sm:text-clip sm:whitespace-nowrap">
+              <span className="text-base sm:text-xl font-bold tracking-[0.06em] sm:tracking-[0.1em] text-[#30363D] uppercase font-serif truncate sm:overflow-visible sm:text-clip sm:whitespace-nowrap">
                 UNIKORN<span className="text-[#A57C35] font-semibold">360</span>
               </span>
               <span className="hidden sm:inline-block text-[9px] font-bold uppercase px-1.5 py-0.5 bg-[#E9EDF0] text-[#214E78] border border-[#D8DEE5] tracking-[0.2em] rounded shrink-0">
                 BI
               </span>
             </div>
-            <p className="text-[9px] sm:text-[10px] 2xl:text-[11px] text-[#505B66] uppercase tracking-[0.05em] sm:tracking-[0.08em] 2xl:tracking-[0.12em] font-medium mt-0.5 truncate sm:overflow-visible sm:text-clip sm:whitespace-nowrap">
+            <p className="text-[9px] sm:text-[10px] text-[#505B66] uppercase tracking-[0.05em] sm:tracking-[0.08em] font-medium mt-0.5 truncate sm:overflow-visible sm:text-clip sm:whitespace-nowrap">
               {OFFICIAL_BRAND_IDENTITY.businessDescriptor}
             </p>
           </div>
         </a>
 
         {/* Desktop Navigation: Home | Services | Products | Solutions | How We Work | Creator Network | Resources | About | Contact */}
-        <nav ref={navRef} className="hidden xl:flex items-center gap-0.5 2xl:gap-1" aria-label="Main Navigation">
+        <nav ref={navRef} className="hidden 2xl:flex items-center gap-0.5" aria-label="Main Navigation">
           <a
             href="/"
             aria-current={currentPath === '/' ? 'page' : undefined}
@@ -205,7 +205,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               handleNav('/');
             }}
             onMouseEnter={closeDropdowns}
-            className={`px-1.5 2xl:px-2.5 py-2 text-[11px] 2xl:text-xs uppercase tracking-[0.05em] 2xl:tracking-[0.11em] whitespace-nowrap shrink-0 transition-colors font-semibold cursor-pointer rounded focus:outline-none focus:ring-2 focus:ring-[#214E78] ${
+            className={`px-1.5 py-2 text-[11px] uppercase tracking-[0.05em] whitespace-nowrap shrink-0 transition-colors font-semibold cursor-pointer rounded focus:outline-none focus:ring-2 focus:ring-[#214E78] ${
               currentPath === '/' ? 'text-[#214E78]' : 'text-[#505B66] hover:text-[#214E78]'
             }`}
           >
@@ -228,7 +228,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 e.preventDefault();
                 handleNav('/services');
               }}
-              className={`pl-1.5 2xl:pl-2.5 pr-0.5 2xl:pr-1 py-2 text-[11px] 2xl:text-xs uppercase tracking-[0.05em] 2xl:tracking-[0.11em] whitespace-nowrap transition-colors font-semibold cursor-pointer rounded-l focus:outline-none focus:ring-2 focus:ring-[#214E78] ${
+              className={`pl-1.5 pr-0.5 py-2 text-[11px] uppercase tracking-[0.05em] whitespace-nowrap transition-colors font-semibold cursor-pointer rounded-l focus:outline-none focus:ring-2 focus:ring-[#214E78] ${
                 currentPath.startsWith('/services') ? 'text-[#214E78]' : 'text-[#505B66] hover:text-[#214E78]'
               }`}
             >
@@ -242,7 +242,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               aria-expanded={activeDropdown === 'services'}
               aria-haspopup="true"
               aria-label="Toggle Services Division Menu"
-              className={`p-1 2xl:p-1.5 mr-0.5 2xl:mr-1 text-xs transition-colors rounded-r cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#214E78] ${
+              className={`p-1 mr-0.5 text-xs transition-colors rounded-r cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#214E78] ${
                 activeDropdown === 'services' ? 'text-[#214E78]' : 'text-[#505B66] hover:text-[#214E78]'
               }`}
             >
@@ -343,7 +343,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 e.preventDefault();
                 handleNav('/products');
               }}
-              className={`pl-1.5 2xl:pl-2.5 pr-0.5 2xl:pr-1 py-2 text-[11px] 2xl:text-xs uppercase tracking-[0.05em] 2xl:tracking-[0.11em] whitespace-nowrap transition-colors font-semibold cursor-pointer rounded-l focus:outline-none focus:ring-2 focus:ring-[#214E78] ${
+              className={`pl-1.5 pr-0.5 py-2 text-[11px] uppercase tracking-[0.05em] whitespace-nowrap transition-colors font-semibold cursor-pointer rounded-l focus:outline-none focus:ring-2 focus:ring-[#214E78] ${
                 currentPath.startsWith('/products') ? 'text-[#214E78]' : 'text-[#505B66] hover:text-[#214E78]'
               }`}
             >
@@ -356,7 +356,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               aria-expanded={activeDropdown === 'products'}
               aria-haspopup="true"
               aria-label="Toggle Products Menu"
-              className={`p-1 2xl:p-1.5 mr-0.5 2xl:mr-1 text-xs transition-colors rounded-r cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#214E78] ${
+              className={`p-1 mr-0.5 text-xs transition-colors rounded-r cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#214E78] ${
                 activeDropdown === 'products' ? 'text-[#214E78]' : 'text-[#505B66] hover:text-[#214E78]'
               }`}
             >
@@ -450,7 +450,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 e.preventDefault();
                 handleNav('/solutions');
               }}
-              className={`pl-1.5 2xl:pl-2.5 pr-0.5 2xl:pr-1 py-2 text-[11px] 2xl:text-xs uppercase tracking-[0.05em] 2xl:tracking-[0.11em] whitespace-nowrap transition-colors font-semibold cursor-pointer rounded-l focus:outline-none focus:ring-2 focus:ring-[#214E78] ${
+              className={`pl-1.5 pr-0.5 py-2 text-[11px] uppercase tracking-[0.05em] whitespace-nowrap transition-colors font-semibold cursor-pointer rounded-l focus:outline-none focus:ring-2 focus:ring-[#214E78] ${
                 currentPath.startsWith('/solutions') ? 'text-[#214E78]' : 'text-[#505B66] hover:text-[#214E78]'
               }`}
             >
@@ -463,7 +463,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               aria-expanded={activeDropdown === 'solutions'}
               aria-haspopup="true"
               aria-label="Toggle Solutions Menu"
-              className={`p-1 2xl:p-1.5 mr-0.5 2xl:mr-1 text-xs transition-colors rounded-r cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#214E78] ${
+              className={`p-1 mr-0.5 text-xs transition-colors rounded-r cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#214E78] ${
                 activeDropdown === 'solutions' ? 'text-[#214E78]' : 'text-[#505B66] hover:text-[#214E78]'
               }`}
             >
@@ -522,7 +522,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               handleNav('/', 'how-we-work');
             }}
             onMouseEnter={closeDropdowns}
-            className="px-1.5 2xl:px-2.5 py-2 text-[11px] 2xl:text-xs uppercase tracking-[0.05em] 2xl:tracking-[0.11em] whitespace-nowrap shrink-0 transition-colors font-semibold text-[#505B66] hover:text-[#214E78] cursor-pointer rounded focus:outline-none focus:ring-2 focus:ring-[#214E78]"
+            className="px-1.5 py-2 text-[11px] uppercase tracking-[0.05em] whitespace-nowrap shrink-0 transition-colors font-semibold text-[#505B66] hover:text-[#214E78] cursor-pointer rounded focus:outline-none focus:ring-2 focus:ring-[#214E78]"
           >
             How We Work
           </a>
@@ -536,7 +536,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               handleNav('/marketing');
             }}
             onMouseEnter={closeDropdowns}
-            className={`px-1.5 2xl:px-2.5 py-2 text-[11px] 2xl:text-xs uppercase tracking-[0.05em] 2xl:tracking-[0.11em] whitespace-nowrap shrink-0 transition-colors font-semibold cursor-pointer rounded focus:outline-none focus:ring-2 focus:ring-[#214E78] flex items-center gap-1 ${
+            className={`px-1.5 py-2 text-[11px] uppercase tracking-[0.05em] whitespace-nowrap shrink-0 transition-colors font-semibold cursor-pointer rounded focus:outline-none focus:ring-2 focus:ring-[#214E78] flex items-center gap-1 ${
               currentPath === '/marketing' ? 'text-[#214E78]' : 'text-[#505B66] hover:text-[#214E78]'
             }`}
           >Marketing360</a>
@@ -548,7 +548,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               handleNav('/creators');
             }}
             onMouseEnter={closeDropdowns}
-            className={`px-1.5 2xl:px-2.5 py-2 text-[11px] 2xl:text-xs uppercase tracking-[0.05em] 2xl:tracking-[0.11em] whitespace-nowrap shrink-0 transition-colors font-semibold cursor-pointer rounded focus:outline-none focus:ring-2 focus:ring-[#214E78] flex items-center gap-1 ${
+            className={`px-1.5 py-2 text-[11px] uppercase tracking-[0.05em] whitespace-nowrap shrink-0 transition-colors font-semibold cursor-pointer rounded focus:outline-none focus:ring-2 focus:ring-[#214E78] flex items-center gap-1 ${
               currentPath.startsWith('/creators') || currentPath === '/creator-network' ? 'text-[#214E78]' : 'text-[#505B66] hover:text-[#214E78]'
             }`}
           >
@@ -565,7 +565,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               handleNav('/resources');
             }}
             onMouseEnter={closeDropdowns}
-            className={`flex items-center gap-1 px-1.5 2xl:px-2.5 py-2 text-[11px] 2xl:text-xs uppercase tracking-[0.05em] 2xl:tracking-[0.11em] whitespace-nowrap shrink-0 transition-colors font-semibold cursor-pointer rounded focus:outline-none focus:ring-2 focus:ring-[#214E78] ${
+            className={`flex items-center gap-1 px-1.5 py-2 text-[11px] uppercase tracking-[0.05em] whitespace-nowrap shrink-0 transition-colors font-semibold cursor-pointer rounded focus:outline-none focus:ring-2 focus:ring-[#214E78] ${
               currentPath.startsWith('/resources') ? 'text-[#214E78]' : 'text-[#505B66] hover:text-[#214E78]'
             }`}
           >
@@ -582,7 +582,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               handleNav('/about');
             }}
             onMouseEnter={closeDropdowns}
-            className={`px-1.5 2xl:px-2.5 py-2 text-[11px] 2xl:text-xs uppercase tracking-[0.05em] 2xl:tracking-[0.11em] whitespace-nowrap shrink-0 transition-colors font-semibold cursor-pointer rounded focus:outline-none focus:ring-2 focus:ring-[#214E78] ${
+            className={`px-1.5 py-2 text-[11px] uppercase tracking-[0.05em] whitespace-nowrap shrink-0 transition-colors font-semibold cursor-pointer rounded focus:outline-none focus:ring-2 focus:ring-[#214E78] ${
               currentPath === '/about' ? 'text-[#214E78]' : 'text-[#505B66] hover:text-[#214E78]'
             }`}
           >
@@ -598,7 +598,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               handleNav('/contact');
             }}
             onMouseEnter={closeDropdowns}
-            className={`px-1.5 2xl:px-2.5 py-2 text-[11px] 2xl:text-xs uppercase tracking-[0.05em] 2xl:tracking-[0.11em] whitespace-nowrap shrink-0 transition-colors font-semibold cursor-pointer rounded focus:outline-none focus:ring-2 focus:ring-[#214E78] ${
+            className={`px-1.5 py-2 text-[11px] uppercase tracking-[0.05em] whitespace-nowrap shrink-0 transition-colors font-semibold cursor-pointer rounded focus:outline-none focus:ring-2 focus:ring-[#214E78] ${
               currentPath === '/contact' ? 'text-[#214E78]' : 'text-[#505B66] hover:text-[#214E78]'
             }`}
           >
@@ -607,12 +607,12 @@ export const Navbar: React.FC<NavbarProps> = ({
         </nav>
 
         {/* Primary Action Button: "Discuss Your Project" */}
-        <div className="hidden xl:flex items-center gap-3 shrink-0">
+        <div className="hidden 2xl:flex items-center gap-3 shrink-0">
           <button
             type="button"
             onClick={() => onOpenReviewModal('General Project Discussion')}
             id="nav-cta-project"
-            className="px-3.5 2xl:px-5 py-2.5 bg-[#214E78] hover:bg-[#173858] text-white text-[11px] uppercase tracking-[0.08em] 2xl:tracking-[0.12em] font-bold rounded shadow transition-all flex items-center gap-1.5 2xl:gap-2 whitespace-nowrap shrink-0 cursor-pointer active:scale-95 focus:outline-none focus:ring-2 focus:ring-[#214E78] focus:ring-offset-2"
+            className="px-3.5 py-2.5 bg-[#214E78] hover:bg-[#173858] text-white text-[11px] uppercase tracking-[0.08em] font-bold rounded shadow transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer active:scale-95 focus:outline-none focus:ring-2 focus:ring-[#214E78] focus:ring-offset-2"
           >
             <MessageSquare className="w-3.5 h-3.5 shrink-0" />
             <span>Discuss Your Project</span>
@@ -621,7 +621,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
 
         {/* Mobile / Tablet menu trigger */}
-        <div className="flex xl:hidden items-center gap-1.5 shrink-0">
+        <div className="flex 2xl:hidden items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={() => onOpenReviewModal('Mobile Quick Inquiry')}
@@ -645,7 +645,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       {/* Mobile / Tablet Drawer */}
       {mobileMenuOpen && (
-        <div className="xl:hidden border-b border-[#D8DEE5] bg-white px-4 py-6 space-y-4 max-h-[85vh] overflow-y-auto shadow-lg">
+        <div className="2xl:hidden border-b border-[#D8DEE5] bg-white px-4 py-6 space-y-4 max-h-[85vh] overflow-y-auto shadow-lg">
           <div className="grid gap-1.5 text-xs font-medium">
             <a
               href="/"
