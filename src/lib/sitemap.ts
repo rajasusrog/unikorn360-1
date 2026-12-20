@@ -109,6 +109,13 @@ export function getSitemapEntries(options: GenerateSitemapOptions = {}): Sitemap
       section: 'Core Hub Pages'
     },
     {
+      loc: `${baseUrl}/profession360`,
+      lastmod: optionalDefaultDate,
+      changefreq: 'monthly',
+      priority: '0.85',
+      section: 'Core Hub Pages'
+    },
+    {
       loc: `${baseUrl}/industry360`,
       lastmod: optionalDefaultDate,
       changefreq: 'monthly',
