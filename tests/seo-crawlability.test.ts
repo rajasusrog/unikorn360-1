@@ -142,6 +142,7 @@ async function runSuite() {
           1 + // /marketing
           1 + // /industry360
           1 + // /profession360
+          1 + // /automate360
           1 + // /grow360
           1 + // /secure360
           1 + // /build360
@@ -170,6 +171,23 @@ async function runSuite() {
           assert.ok(profession.body.includes(code), 'Missing professional vertical: ' + code);
         }
         assert.ok(profession.body.includes('₹14,999') && profession.body.includes('₹3,99,999'), 'PROFESSION360 must render introductory package pricing');
+        assert.equal(locs.filter(loc => loc === `${CANONICAL_ORIGIN}/automate360`).length, 1, 'Sitemap must include exactly one AUTOMATE360 canonical page');
+        const automate = await rawHttpRequest(baseUrl, '/automate360');
+        assert.equal(automate.status, 200, 'AUTOMATE360 must return HTTP 200');
+        for (const [id, name, regular, setup, monthly] of [
+          ['basic', 'AUTOMATE360 BASIC', '₹14,999', '₹9,999', '₹1,999'],
+          ['standard', 'AUTOMATE360 STANDARD', '₹34,999', '₹24,999', '₹4,999'],
+          ['premium', 'AUTOMATE360 PREMIUM', '₹74,999', '₹49,999', '₹9,999'],
+          ['ultra', 'AUTOMATE360 ULTRA', '₹1,49,999', '₹99,999', '₹24,999'],
+          ['elite', 'AUTOMATE360 ELITE', '₹2,99,999+', '₹1,99,999+', '₹49,999+']
+        ]) {
+          assert.ok(automate.body.includes('id="' + id + '"'), 'Missing AUTOMATE360 package anchor: ' + id);
+          assert.ok(automate.body.includes(name) && automate.body.includes(regular) && automate.body.includes(setup) && automate.body.includes(monthly), 'Missing AUTOMATE360 package and pricing: ' + name);
+        }
+        for (const term of ['Automation maturity levels', 'UNIKORN360 product ecosystem', 'Responsible automation by design', 'Human takeover', 'Inbox360', 'Reception360', 'production readiness', 'expenditure controls']) {
+          assert.ok(automate.body.includes(term), 'AUTOMATE360 missing commercial detail: ' + term);
+        }
+        assert.ok(automate.body.includes('Compare the five packages'), 'AUTOMATE360 comparison table missing');
         assert.equal(locs.filter(loc => loc === `${CANONICAL_ORIGIN}/grow360`).length, 1, 'Sitemap must include exactly one GROW360 canonical page');
         const grow = await rawHttpRequest(baseUrl, '/grow360');
         assert.equal(grow.status, 200, 'GROW360 must return HTTP 200');

@@ -28,7 +28,7 @@ export const BusinessReviewModal: React.FC<BusinessReviewModalProps> = ({
   initialNeed = ''
 }) => {
   const isLife360 = initialNeed.startsWith('LIFE360 ·');
-  const isStructuredBrief = isLife360 || initialNeed.startsWith('Marketing360 ·') || initialNeed.startsWith('INDUSTRY360 ·') || initialNeed.startsWith('PROFESSION360 ·') || initialNeed.startsWith('BUILD360 ·') || initialNeed.startsWith('SECURE360 ·') || initialNeed.startsWith('GROW360 ·');
+  const isStructuredBrief = isLife360 || initialNeed.startsWith('Marketing360 ·') || initialNeed.startsWith('INDUSTRY360 ·') || initialNeed.startsWith('PROFESSION360 ·') || initialNeed.startsWith('BUILD360 ·') || initialNeed.startsWith('SECURE360 ·') || initialNeed.startsWith('GROW360 ·') || initialNeed.startsWith('AUTOMATE360 ·');
   const initialDraft = loadBuyerEnquiryDraft();
   const [formData, setFormData] = useState<ReviewRequestForm>({
     fullName: initialDraft.name || '',
@@ -237,7 +237,7 @@ Please let me know a suitable time to discuss.`;
                   {isLife360 ? 'Personal enquiry brief' : 'Primary Project Requirement'}
                 </label>
                 {isStructuredBrief ? (
-                  <textarea rows={5} required aria-label={isLife360 ? 'LIFE360 brief' : initialNeed?.startsWith('PROFESSION360 ·') ? 'PROFESSION360 brief' : initialNeed?.startsWith('INDUSTRY360 ·') ? 'INDUSTRY360 brief' : initialNeed?.startsWith('BUILD360 ·') ? 'BUILD360 brief' : initialNeed?.startsWith('SECURE360 ·') ? 'SECURE360 brief' : initialNeed?.startsWith('GROW360 ·') ? 'GROW360 brief' : 'Marketing360 brief'} value={formData.primaryNeed}
+                  <textarea rows={5} required aria-label={isLife360 ? 'LIFE360 brief' : initialNeed?.startsWith('PROFESSION360 ·') ? 'PROFESSION360 brief' : initialNeed?.startsWith('INDUSTRY360 ·') ? 'INDUSTRY360 brief' : initialNeed?.startsWith('BUILD360 ·') ? 'BUILD360 brief' : initialNeed?.startsWith('SECURE360 ·') ? 'SECURE360 brief' : initialNeed?.startsWith('GROW360 ·') ? 'GROW360 brief' : initialNeed?.startsWith('AUTOMATE360 ·') ? 'AUTOMATE360 brief' : 'Marketing360 brief'} value={formData.primaryNeed}
                     onChange={e => setFormData({ ...formData, primaryNeed: e.target.value })}
                     className="w-full p-3 border rounded-lg text-sm text-[#0B1426]" />
                 ) : (<select
