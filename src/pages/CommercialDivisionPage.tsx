@@ -13,6 +13,8 @@ export function CommercialDivisionPage({ division, onReview, icons = defaultIcon
   icons?: readonly React.ElementType[];
 }) {
   const { code, slug, plans, capabilities, comparison, steps, faqs, examples } = division;
+  const quoteOnly = division.pricingMode === 'quotation';
+  const quoteLabel = 'By quotation';
   const route = '/' + slug;
   const meta = resolvePublicRouteMeta(route);
   const banner = getDivisionBanner(division.directorySlug);
@@ -35,7 +37,7 @@ export function CommercialDivisionPage({ division, onReview, icons = defaultIcon
   const plan = plans.find(item => item.id === selected) || plans[0];
   const request = (item?: CommercialPlan) => onReview([
     code, item ? item.name : 'Help me choose a package',
-    ...(item ? ['Introductory setup: ' + item.setup, 'Monthly management: ' + item.monthly] : []),
+    ...(item && !quoteOnly ? ['Introductory setup: ' + item.setup, 'Monthly management: ' + item.monthly] : []),
     division.projectLabel + ': ' + project, 'Timeline: ' + timing, 'Please provide a written scoped quotation'
   ].join(' · '));
   const move = (direction: number) => {
@@ -64,7 +66,7 @@ export function CommercialDivisionPage({ division, onReview, icons = defaultIcon
                 <a href={'#' + slug + '-packages'} className="inline-flex items-center gap-2 rounded-full bg-[#EBC88B] px-5 py-3 text-[#0B2037] font-bold hover:bg-[#F3DCA8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Explore packages <ArrowRight size={17} aria-hidden="true" /></a>
                 <button type="button" onClick={() => request()} className="rounded-full border border-[#EBC88B] px-5 py-3 font-semibold hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Discuss my requirements</button>
               </div>
-              <p className="mt-5 text-sm text-slate-300">Introductory setup from <strong className="text-white">{firstPlan.setup}</strong> · Management from {firstPlan.monthly}/month</p>
+              <p className="mt-5 text-sm text-slate-300">{quoteOnly ? 'Pricing by written quotation' : <>Introductory setup from <strong className="text-white">{firstPlan.setup}</strong> · Management from {firstPlan.monthly}/month</>}</p>
             </div>
             <div className="bg-[#132D47] p-4 sm:p-7 lg:p-9 flex flex-col justify-center gap-4">
               {banner && <img src={banner.src} width={banner.width} height={banner.height} alt={banner.alt} className="w-full h-auto rounded-xl border border-white/15" />}
@@ -80,7 +82,7 @@ export function CommercialDivisionPage({ division, onReview, icons = defaultIcon
           <div className="flex flex-wrap items-end justify-between gap-5">
             <div className="max-w-3xl">
               <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight">{division.packagesHeading}</h2>
-              <p className="mt-3 text-[#526176] leading-relaxed">Choose a package to match your business needs. Introductory one-time setup and recurring monthly management are shown separately.</p>
+              <p className="mt-3 text-[#526176] leading-relaxed">Choose a package to match your business needs. {quoteOnly ? 'Each package is priced to the agreed research scope.' : 'Introductory one-time setup and recurring monthly management are shown separately.'}</p>
             </div>
             <div className="flex gap-2 xl:hidden">
               <button onClick={() => move(-1)} type="button" aria-label="Previous package" className="rounded-full border border-[#D8DEE5] bg-white p-3 hover:border-[#A57C35] focus-visible:outline-2 focus-visible:outline-[#214E78]"><ArrowLeft size={19} aria-hidden="true" /></button>
@@ -96,11 +98,15 @@ export function CommercialDivisionPage({ division, onReview, icons = defaultIcon
               <div className="bg-[#102B46] px-4 py-5 text-white">
                 <p className="text-xs text-[#EBC88B] font-semibold">{item.title}</p>
                 <h3 className="mt-2 text-lg font-bold tracking-tight leading-snug">{item.name}</h3>
-                {item.regular && <p className="mt-4 text-xs text-slate-300">Regular setup: <span className="line-through">{item.regular}</span></p>}
-                <p className={item.regular ? "mt-2 text-[11px] uppercase tracking-wider text-slate-300" : "mt-5 text-[11px] uppercase tracking-wider text-slate-300"}>Introductory setup</p>
-                <p className="mt-1 text-2xl font-bold tracking-tight text-[#EBC88B] whitespace-nowrap">{item.setup}</p>
-                <p className="mt-2 text-sm">+ {item.monthly}/month</p>
-                <p className="text-xs text-slate-300 mt-1">{division.managementLabel}</p>
+                {quoteOnly ? (
+                  <p className="mt-5 text-xl font-bold text-[#EBC88B]">{quoteLabel}</p>
+                ) : <>
+                  {item.regular && <p className="mt-4 text-xs text-slate-300">Regular setup: <span className="line-through">{item.regular}</span></p>}
+                  <p className={item.regular ? "mt-2 text-[11px] uppercase tracking-wider text-slate-300" : "mt-5 text-[11px] uppercase tracking-wider text-slate-300"}>Introductory setup</p>
+                  <p className="mt-1 text-2xl font-bold tracking-tight text-[#EBC88B] whitespace-nowrap">{item.setup}</p>
+                  <p className="mt-2 text-sm">+ {item.monthly}/month</p>
+                  <p className="text-xs text-slate-300 mt-1">{division.managementLabel}</p>
+                </>}
               </div>
               <div className="p-4 flex flex-col flex-1">
                 <p className="text-sm font-medium leading-relaxed">{item.outcome}</p>
@@ -108,7 +114,7 @@ export function CommercialDivisionPage({ division, onReview, icons = defaultIcon
                 <ul className="mt-4 space-y-2.5 text-xs leading-relaxed text-[#384F62]">
                   {item.inclusions.map(feature => <li key={feature} className="flex gap-2"><Check size={15} className="shrink-0 text-[#79551E] mt-0.5" aria-hidden="true" /><span>{feature}</span></li>)}
                 </ul>
-                <div className="mt-4 pt-3 border-t border-[#E4DFD5] text-xs leading-relaxed text-[#526176]"><strong>Monthly support:</strong> {item.management}</div>
+                <div className="mt-4 pt-3 border-t border-[#E4DFD5] text-xs leading-relaxed text-[#526176]"><strong>{quoteOnly ? division.managementLabel : 'Monthly support'}:</strong> {item.management}</div>
                 <div className="mt-auto pt-5">
                   <button type="button" onClick={() => { setSelected(item.id); request(item); }} className="w-full rounded-lg bg-[#153955] text-white font-semibold text-xs px-3 py-3 hover:bg-[#214E78] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#214E78]">Request quotation</button>
                   <a href={'#' + slug + '-brief'} onClick={() => setSelected(item.id)} className="block text-center mt-2.5 text-xs font-semibold text-[#214E78] hover:underline">Discuss this package</a>
@@ -179,12 +185,12 @@ export function CommercialDivisionPage({ division, onReview, icons = defaultIcon
             <div className="mt-6 bg-[#F1ECE2] rounded-xl p-5">
               <p className="text-xs text-[#79551E] font-semibold">Selected package</p>
               <p className="mt-1 text-xl font-bold">{plan.name}</p>
-              <p className="mt-2 text-sm">{plan.setup} setup · {plan.monthly}/month</p>
+              <p className="mt-2 text-sm">{quoteOnly ? quoteLabel : <>{plan.setup} setup · {plan.monthly}/month</>}</p>
               <p className="mt-2 text-xs text-[#526176]">{plan.outcome}</p>
             </div>
           </div>
           <div className="grid gap-4">
-            <label className="grid min-w-0 gap-2 font-semibold text-sm">Package<select value={selected} onChange={e => setSelected(e.target.value)} className="w-full min-w-0 rounded-lg border border-[#D8DEE5] bg-white p-3 font-normal">{plans.map(item => <option key={item.id} value={item.id}>{item.name} — {item.setup}</option>)}</select></label>
+            <label className="grid min-w-0 gap-2 font-semibold text-sm">Package<select value={selected} onChange={e => setSelected(e.target.value)} className="w-full min-w-0 rounded-lg border border-[#D8DEE5] bg-white p-3 font-normal">{plans.map(item => <option key={item.id} value={item.id}>{item.name} — {quoteOnly ? quoteLabel : item.setup}</option>)}</select></label>
             <label className="grid min-w-0 gap-2 font-semibold text-sm">{division.projectLabel}<select value={project} onChange={e => setProject(e.target.value)} className="w-full min-w-0 rounded-lg border border-[#D8DEE5] bg-white p-3 font-normal">{division.projectOptions.map(item => <option key={item}>{item}</option>)}</select></label>
             <label className="grid min-w-0 gap-2 font-semibold text-sm">Preferred timeline<select value={timing} onChange={e => setTiming(e.target.value)} className="w-full min-w-0 rounded-lg border border-[#D8DEE5] bg-white p-3 font-normal">{division.timingOptions.map(item => <option key={item}>{item}</option>)}</select></label>
             <button type="button" onClick={() => request(plan)} className="rounded-lg bg-[#153955] px-5 py-3.5 font-bold text-white hover:bg-[#214E78] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#214E78]">Request a scoped quotation <ArrowRight size={17} className="inline ml-1" aria-hidden="true" /></button>

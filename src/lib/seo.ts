@@ -136,6 +136,7 @@ function isKnownCaseSensitiveRoute(cleanLower: string): boolean {
     cleanLower === '/marketing' ||
     cleanLower === '/industry360' ||
     cleanLower === '/profession360' ||
+    cleanLower === '/research360' ||
     cleanLower === '/automate360' ||
     cleanLower === '/grow360' ||
     cleanLower === '/secure360' ||
@@ -484,6 +485,23 @@ export function resolvePublicRouteMeta(
       schema: [{
         '@context': 'https://schema.org', '@type': 'Service', name: 'AUTOMATE360',
         serviceType: 'Scoped AI, customer communication and business process automation',
+        url: CANONICAL_ORIGIN + pathname,
+        areaServed: { '@type': 'State', name: 'Tamil Nadu' },
+        provider: { '@type': 'Organization', '@id': OFFICIAL_BRAND_IDENTITY.schemaIds.organization, name: 'UNIKORN360 Business Intelligence' }
+      }]
+    };
+  }
+
+  if (pathname === '/research360') {
+    return {
+      statusCode: 200, pathname,
+      title: 'RESEARCH360 | Market Research & Business Strategy | UNIKORN360',
+      description: 'Compare five RESEARCH360 packages for market research, competitor analysis, customer demand validation, feasibility studies and business strategy.',
+      canonicalUrl: CANONICAL_ORIGIN + pathname, robots: DEFAULT_INDEX_ROBOTS,
+      ogType: 'website', ogImage: DEFAULT_OG_IMAGE, isIndexable: true,
+      schema: [{
+        '@context': 'https://schema.org', '@type': 'Service', name: 'RESEARCH360',
+        serviceType: 'Market research, feasibility and business strategy',
         url: CANONICAL_ORIGIN + pathname,
         areaServed: { '@type': 'State', name: 'Tamil Nadu' },
         provider: { '@type': 'Organization', '@id': OFFICIAL_BRAND_IDENTITY.schemaIds.organization, name: 'UNIKORN360 Business Intelligence' }

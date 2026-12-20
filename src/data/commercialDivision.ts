@@ -3,9 +3,9 @@ export interface CommercialPlan {
   id: string;
   name: string;
   title: string;
-  setup: string;
+  setup?: string;
   regular?: string;
-  monthly: string;
+  monthly?: string;
   audience: string;
   outcome: string;
   inclusions: readonly string[];
@@ -21,6 +21,7 @@ export interface CommercialDivision {
   heroDescription: string;
   tamilDescription: string;
   tiles: readonly [string, string];
+  pricingMode?: 'quotation';
   priceNote: string;
   packagesHeading: string;
   serviceHeading: string;
