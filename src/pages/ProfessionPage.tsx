@@ -195,14 +195,15 @@ export function ProfessionPage({ onReview }: { onReview: (brief: string) => void
         <section className="mt-14 sm:mt-20 rounded-3xl bg-[#153955] p-6 sm:p-10 text-white">
           <div className="grid gap-8 lg:grid-cols-[1fr_1.15fr] items-start">
             <div>
-              <p className="text-xs uppercase tracking-[.18em] font-semibold text-[#EBC88B]">LIFE360 / Long-term service direction</p>
+              <p className="text-xs uppercase tracking-[.18em] font-semibold text-[#EBC88B]">LIFE360 / Personal administration</p>
               <h2 className="mt-3 text-3xl sm:text-4xl font-semibold tracking-tight">Professional dignity beyond the workplace.</h2>
-              <p className="mt-4 leading-relaxed text-slate-200">Expertise in one field does not mean you should have to navigate every administrative system alone. We envision technology that helps you understand procedures, organize documents, track applications and pursue lawful official channels.</p>
+              <p className="mt-4 leading-relaxed text-slate-200">Expertise in one field does not mean you should have to navigate every administrative system alone. LIFE360 helps you organize your personal administrative requirements, prepare records and understand lawful official channels, subject to an agreed scope.</p>
               <div className="mt-6 rounded-xl border border-white/15 p-4 bg-[#0B2942] space-y-3">
                 <p><strong className="text-[#EBC88B]">PROFESSION360:</strong> Technology for serving your clients.</p>
-                <p><strong className="text-[#EBC88B]">LIFE360:</strong> A proposed connected service direction for the person behind the professional.</p>
+                <p><strong className="text-[#EBC88B]">LIFE360:</strong> Personal administrative support for the person behind the professional.</p>
               </div>
               <p className="mt-4 text-xs text-slate-300 leading-relaxed">Not an offer to bypass official procedures, provide unofficial access, replace qualified advice or guarantee outcomes.</p>
+              <a href="/life360" className="inline-flex mt-5 items-center gap-2 bg-[#EBC88B] text-[#153955] px-5 py-3 rounded-full font-semibold hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">Explore LIFE360 <ArrowRight size={17} aria-hidden="true" /></a>
             </div>
             <div className="rounded-2xl overflow-hidden bg-white text-[#183957]">
               <div className="p-4 sm:p-5 border-b border-[#E4DFD5]">
