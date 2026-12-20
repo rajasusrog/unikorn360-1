@@ -206,6 +206,13 @@ export const DivisionPage: React.FC<DivisionPageProps> = ({
             </a>
           )}
 
+          {division.slug === 'business-setup-documentation' && (
+            <a href="/setup360" onClick={(e) => { e.preventDefault(); onNavigate('/setup360'); }}
+              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#153955] px-4 py-3 text-sm font-semibold text-white hover:bg-[#214E78] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#214E78]">
+              Explore SETUP360's five business establishment packages <ArrowRight size={16} aria-hidden="true" />
+            </a>
+          )}
+
           {division.slug === 'research-business-strategy' && (
             <a href="/research360" onClick={(e) => { e.preventDefault(); onNavigate('/research360'); }}
               className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#153955] px-4 py-3 text-sm font-semibold text-white hover:bg-[#214E78] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#214E78]">

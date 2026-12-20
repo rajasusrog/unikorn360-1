@@ -49,6 +49,7 @@ import { LifePage } from './pages/LifePage';
 import { BuildPage } from './pages/BuildPage';
 import { SecurePage } from './pages/SecurePage';
 import { GrowPage } from './pages/GrowPage';
+import { SetupPage } from './pages/SetupPage';
 import { ResearchPage } from './pages/ResearchPage';
 import { AutomatePage } from './pages/AutomatePage';
 import { CreatorLandingPage } from './pages/creators/CreatorLandingPage';
@@ -481,6 +482,10 @@ export default function App({ initialPath, initialSearch }: AppProps = {}) {
           onOpenReviewModal={handleOpenReviewModal}
         />
       );
+    }
+
+    if (currentPath === '/setup360') {
+      return <SetupPage onReview={handleOpenReviewModal} />;
     }
 
     if (currentPath === '/research360') {

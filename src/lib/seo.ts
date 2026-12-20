@@ -136,6 +136,7 @@ function isKnownCaseSensitiveRoute(cleanLower: string): boolean {
     cleanLower === '/marketing' ||
     cleanLower === '/industry360' ||
     cleanLower === '/profession360' ||
+    cleanLower === '/setup360' ||
     cleanLower === '/research360' ||
     cleanLower === '/automate360' ||
     cleanLower === '/grow360' ||
@@ -485,6 +486,23 @@ export function resolvePublicRouteMeta(
       schema: [{
         '@context': 'https://schema.org', '@type': 'Service', name: 'AUTOMATE360',
         serviceType: 'Scoped AI, customer communication and business process automation',
+        url: CANONICAL_ORIGIN + pathname,
+        areaServed: { '@type': 'State', name: 'Tamil Nadu' },
+        provider: { '@type': 'Organization', '@id': OFFICIAL_BRAND_IDENTITY.schemaIds.organization, name: 'UNIKORN360 Business Intelligence' }
+      }]
+    };
+  }
+
+  if (pathname === '/setup360') {
+    return {
+      statusCode: 200, pathname,
+      title: 'SETUP360 | Business Establishment & Launch Services | UNIKORN360',
+      description: 'Compare five SETUP360 packages for business planning, registration coordination, digital setup, operations and launch preparation.',
+      canonicalUrl: CANONICAL_ORIGIN + pathname, robots: DEFAULT_INDEX_ROBOTS,
+      ogType: 'website', ogImage: DEFAULT_OG_IMAGE, isIndexable: true,
+      schema: [{
+        '@context': 'https://schema.org', '@type': 'Service', name: 'SETUP360',
+        serviceType: 'Business establishment and launch coordination',
         url: CANONICAL_ORIGIN + pathname,
         areaServed: { '@type': 'State', name: 'Tamil Nadu' },
         provider: { '@type': 'Organization', '@id': OFFICIAL_BRAND_IDENTITY.schemaIds.organization, name: 'UNIKORN360 Business Intelligence' }
