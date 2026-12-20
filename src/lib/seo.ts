@@ -136,6 +136,7 @@ function isKnownCaseSensitiveRoute(cleanLower: string): boolean {
     cleanLower === '/marketing' ||
     cleanLower === '/industry360' ||
     cleanLower === '/profession360' ||
+    cleanLower === '/influence360' ||
     cleanLower === '/setup360' ||
     cleanLower === '/research360' ||
     cleanLower === '/automate360' ||
@@ -486,6 +487,23 @@ export function resolvePublicRouteMeta(
       schema: [{
         '@context': 'https://schema.org', '@type': 'Service', name: 'AUTOMATE360',
         serviceType: 'Scoped AI, customer communication and business process automation',
+        url: CANONICAL_ORIGIN + pathname,
+        areaServed: { '@type': 'State', name: 'Tamil Nadu' },
+        provider: { '@type': 'Organization', '@id': OFFICIAL_BRAND_IDENTITY.schemaIds.organization, name: 'UNIKORN360 Business Intelligence' }
+      }]
+    };
+  }
+
+  if (pathname === '/influence360') {
+    return {
+      statusCode: 200, pathname,
+      title: 'INFLUENCE360 | Creator & Influencer Marketing | UNIKORN360',
+      description: 'Compare five INFLUENCE360 packages for creator discovery, local and regional campaigns, brand ambassadors and enterprise creator partnerships.',
+      canonicalUrl: CANONICAL_ORIGIN + pathname, robots: DEFAULT_INDEX_ROBOTS,
+      ogType: 'website', ogImage: DEFAULT_OG_IMAGE, isIndexable: true,
+      schema: [{
+        '@context': 'https://schema.org', '@type': 'Service', name: 'INFLUENCE360',
+        serviceType: 'Creator discovery and influencer campaign coordination',
         url: CANONICAL_ORIGIN + pathname,
         areaServed: { '@type': 'State', name: 'Tamil Nadu' },
         provider: { '@type': 'Organization', '@id': OFFICIAL_BRAND_IDENTITY.schemaIds.organization, name: 'UNIKORN360 Business Intelligence' }

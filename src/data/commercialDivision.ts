@@ -22,6 +22,7 @@ export interface CommercialDivision {
   tamilDescription: string;
   tiles: readonly [string, string];
   pricingMode?: 'quotation';
+  initialFeeLabel?: string;
   optionalMonthlySupport?: boolean;
   priceNote: string;
   packagesHeading: string;
