@@ -25,7 +25,10 @@ export const WorkspaceSettingsPage: React.FC<WorkspaceSettingsPageProps> = ({ on
   });
 
   const [activeWsId, setActiveWsId] = useState<string>(workspaces[1]?.workspaceId || workspaces[0]?.workspaceId || '');
-  const [tab, setTab] = useState<'branding' | 'knowledge' | 'catalogue' | 'showroom' | 'whatsapp' | 'qualification' | 'team' | 'usage' | 'widget'>('branding');
+  const [tab, setTab] = useState<'branding' | 'knowledge' | 'catalogue' | 'showroom' | 'whatsapp' | 'qualification' | 'team' | 'usage' | 'subscription' | 'widget'>('branding');
+  const [closurePhrase, setClosurePhrase] = useState('');
+  const [exportStatus, setExportStatus] = useState<string | null>(null);
+  const [closureStatus, setClosureStatus] = useState<string | null>(null);
   const [waMode, setWaMode] = useState<'new_cloud_api' | 'coexistence_biz_app' | 'existing_cloud_api'>('new_cloud_api');
   const [waState, setWaState] = useState<string>('NOT_CONNECTED');
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
@@ -92,7 +95,7 @@ export const WorkspaceSettingsPage: React.FC<WorkspaceSettingsPageProps> = ({ on
         )}
 
         <nav className="flex flex-wrap gap-2">
-          {(['branding', 'knowledge', 'catalogue', 'showroom', 'whatsapp', 'qualification', 'team', 'usage', 'widget'] as const).map((t) => (
+          {(['branding', 'knowledge', 'catalogue', 'showroom', 'whatsapp', 'qualification', 'team', 'usage', 'subscription', 'widget'] as const).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
@@ -363,7 +366,85 @@ export const WorkspaceSettingsPage: React.FC<WorkspaceSettingsPageProps> = ({ on
             <p>AI Requests: {ws.usage.aiRequests} · Tokens: {ws.usage.aiTokens} · Spent: ₹{(ws.usage.aiEstimatedPaise / 100).toFixed(2)} / ₹{(ws.usage.dailyAiBudgetPaise / 100).toFixed(2)}</p>
             <p>Template Spend: ₹{(ws.usage.templateSpentPaise / 100).toFixed(2)} / ₹{(ws.usage.dailyTemplateBudgetPaise / 100).toFixed(2)}</p>
             <p>WhatsApp Channel: {ws.channels.whatsappConnected ? `Connected (${ws.channels.phoneNumberMasked})` : 'Not Connected'}</p>
-            <p className="text-slate-400 pt-2">Subscription entitlements & billing remain M14 scope (not yet active).</p>
+            <p className="text-slate-400 pt-2">See the Subscription tab for plan entitlements, invoices, export, and closure controls.</p>
+          </section>
+        )}
+
+        {tab === 'subscription' && (
+          <section className="rounded-xl border border-slate-800 bg-[#0B172A] p-5 space-y-4 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold text-amber-400">Subscription, Billing & Account Lifecycle</h2>
+                <p className="text-slate-400">Distribution Mode: {ws.distributionMode} · Plan Status: Pending / Draft (Local Fixture)</p>
+              </div>
+              <span className="px-2.5 py-1 rounded bg-slate-800 text-amber-300 font-semibold">Status: Pending Activation</span>
+            </div>
+
+            <div className="grid md:grid-cols-3 gap-3">
+              <div className="rounded border border-slate-800 bg-slate-900/60 p-3">
+                <p className="text-slate-400">Promotional Entitlement</p>
+                <p className="font-semibold text-slate-200">Not Active (Requires Founder Approval)</p>
+                <p className="text-slate-400 mt-1">Activation: — · Expiry: — · Remaining: —</p>
+              </div>
+              <div className="rounded border border-slate-800 bg-slate-900/60 p-3">
+                <p className="text-slate-400">AI & WhatsApp Expenditure</p>
+                <p className="font-semibold text-slate-200">AI: ₹{(ws.usage.aiEstimatedPaise / 100).toFixed(2)} / ₹{(ws.usage.dailyAiBudgetPaise / 100).toFixed(2)}</p>
+                <p className="text-slate-400 mt-1">Template: ₹{(ws.usage.templateSpentPaise / 100).toFixed(2)} / ₹{(ws.usage.dailyTemplateBudgetPaise / 100).toFixed(2)}</p>
+              </div>
+              <div className="rounded border border-slate-800 bg-slate-900/60 p-3">
+                <p className="text-slate-400">Billing & Renewal</p>
+                <p className="text-slate-300 mt-1">Invoices: 0 issued</p>
+                <button
+                  type="button"
+                  disabled
+                  className="mt-2 w-full py-1.5 rounded bg-slate-800 text-slate-500 cursor-not-allowed font-semibold"
+                >
+                  Online Payment Unavailable (No Live Provider)
+                </button>
+              </div>
+            </div>
+
+            <div className="grid md:grid-cols-2 gap-4 pt-2 border-t border-slate-800">
+              <div className="space-y-2">
+                <p className="font-bold text-slate-200">Workspace Data Export (Owner/Admin Only)</p>
+                <p className="text-slate-400">Exports business config, knowledge, services, conversations, enquiries, CRM, and billing records while stripping all provider secrets.</p>
+                <button
+                  type="button"
+                  onClick={() => setExportStatus(`Export bundle prepared for ${ws.workspaceId} (secrets excluded).`)}
+                  className="px-3 py-1.5 rounded bg-amber-500 text-slate-950 font-bold"
+                >
+                  Request Data Export
+                </button>
+                {exportStatus && <p className="text-emerald-300">{exportStatus}</p>}
+              </div>
+
+              <div className="space-y-2">
+                <p className="font-bold text-rose-300">Controlled Account Closure (Owner Only)</p>
+                <p className="text-slate-400">Type <code>CLOSE {ws.workspaceId}</code> to stage channel disconnection, credential revocation, and 90-day retention.</p>
+                <div className="flex gap-2">
+                  <input
+                    value={closurePhrase}
+                    onChange={(e) => setClosurePhrase(e.target.value)}
+                    placeholder={`CLOSE ${ws.workspaceId}`}
+                    className="flex-1 rounded bg-slate-900 border border-slate-700 px-2.5 py-1.5"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (closurePhrase.trim() === `CLOSE ${ws.workspaceId}`) {
+                        setClosureStatus('Closure staged: channels disconnected, credentials revoked, legal records retained.');
+                      } else {
+                        setClosureStatus(`Confirmation must match CLOSE ${ws.workspaceId}.`);
+                      }
+                    }}
+                    className="px-3 py-1.5 rounded bg-rose-900/80 text-rose-100 font-semibold"
+                  >
+                    Stage Closure
+                  </button>
+                </div>
+                {closureStatus && <p className="text-amber-200">{closureStatus}</p>}
+              </div>
+            </div>
           </section>
         )}
 

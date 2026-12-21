@@ -10,6 +10,13 @@ import {
   updateWorkspaceLifecycleInState,
   upsertChannelInState
 } from '../lib/superAdminStore';
+import {
+  SYNTHETIC_M14_PLANS,
+  WorkspaceSubscriptionRecord,
+  InvoiceRecord,
+  calculateRevenueBreakdown,
+  formatPaiseInr
+} from '../lib/superAdminSubscriptionStore';
 
 interface SuperAdminPageProps {
   onNavigate?: (path: string) => void;
@@ -72,7 +79,28 @@ export const SuperAdminPage: React.FC<SuperAdminPageProps> = ({
   currentUserId = 'platform-admin-local'
 }) => {
   const [state, setState] = useState<SuperAdminState>(initialState);
-  const [tab, setTab] = useState<'overview' | 'workspaces' | 'members' | 'channels' | 'usage'>('overview');
+  const [tab, setTab] = useState<'overview' | 'workspaces' | 'members' | 'channels' | 'usage' | 'subscriptions' | 'billing'>('overview');
+  const [plans] = useState(SYNTHETIC_M14_PLANS);
+  const [subscriptions, setSubscriptions] = useState<WorkspaceSubscriptionRecord[]>([
+    {
+      id: 'sub_u360_internal',
+      workspace_id: '00000000-0000-4000-8000-000000000360',
+      plan_code: 'INTERNAL_UNIKORN360',
+      plan_version: 1,
+      subscription_status: 'active_paid',
+      billing_interval: 'internal',
+      currency: 'INR',
+      contracted_amount_paise: 0,
+      activated_at: '2026-12-21T00:00:00Z',
+      expiry_date: null,
+      promo_granted: false,
+      promo_months: null,
+      order_reference: null
+    }
+  ]);
+  const [invoices, setInvoices] = useState<InvoiceRecord[]>([]);
+  const [assignPlanCode, setAssignPlanCode] = useState('BUILD360_BASIC');
+  const [assignOrderRef, setAssignOrderRef] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [slug, setSlug] = useState('');
   const [name, setName] = useState('');
@@ -135,7 +163,7 @@ export const SuperAdminPage: React.FC<SuperAdminPageProps> = ({
             <h1 className="text-2xl font-bold">Super Admin Workspace Console</h1>
           </div>
           <div className="flex flex-wrap gap-2">
-            {(['overview', 'workspaces', 'members', 'channels', 'usage'] as const).map((t) => (
+            {(['overview', 'workspaces', 'members', 'channels', 'usage', 'subscriptions', 'billing'] as const).map((t) => (
               <button
                 key={t}
                 onClick={() => setTab(t)}
@@ -215,8 +243,137 @@ export const SuperAdminPage: React.FC<SuperAdminPageProps> = ({
           </section>
         )}
 
+        {tab === 'subscriptions' && (
+          <section className="grid md:grid-cols-2 gap-6">
+            <div className="rounded-xl border border-slate-800 bg-[#0B172A] p-4 space-y-3">
+              <h2 className="text-sm font-bold text-amber-400">Assign Subscription / Promotional Entitlement</h2>
+              <p className="text-xs text-slate-400">Selected Workspace: {selectedWsId}</p>
+              <select value={assignPlanCode} onChange={(e) => setAssignPlanCode(e.target.value)} className="w-full rounded bg-slate-900 border border-slate-700 px-3 py-2 text-sm">
+                {plans.map((p) => (
+                  <option key={p.id} value={p.plan_code}>
+                    {p.name} ({p.is_commercial_approved ? 'Approved' : 'Draft / Inactive'})
+                  </option>
+                ))}
+              </select>
+              <input value={assignOrderRef} onChange={(e) => setAssignOrderRef(e.target.value)} placeholder="Order / Contract Reference (e.g. ORD-2026-001)" className="w-full rounded bg-slate-900 border border-slate-700 px-3 py-2 text-sm" />
+              <button
+                type="button"
+                onClick={() => {
+                  const chosen = plans.find((p) => p.plan_code === assignPlanCode) || plans[0];
+                  const nextSub: WorkspaceSubscriptionRecord = {
+                    id: `sub_${Date.now()}`,
+                    workspace_id: selectedWsId,
+                    plan_code: chosen.plan_code,
+                    plan_version: chosen.version,
+                    subscription_status: 'pending_activation',
+                    billing_interval: chosen.billing_interval,
+                    currency: chosen.currency,
+                    contracted_amount_paise: chosen.recurring_price_paise,
+                    activated_at: null,
+                    expiry_date: null,
+                    promo_granted: false,
+                    promo_months: chosen.promo_duration_months,
+                    order_reference: assignOrderRef || null
+                  };
+                  setSubscriptions((prev) => [...prev, nextSub]);
+                  if (chosen.recurring_price_paise > 0) {
+                    setInvoices((prev) => [
+                      ...prev,
+                      {
+                        id: `inv_${Date.now()}`,
+                        workspace_id: selectedWsId,
+                        invoice_number: `INV-SYNTH-${prev.length + 1}`,
+                        currency: 'INR',
+                        total_paise: chosen.recurring_price_paise,
+                        amount_paid_paise: 0,
+                        status: 'issued',
+                        issued_at: new Date().toISOString(),
+                        is_synthetic_test: true
+                      }
+                    ]);
+                  }
+                }}
+                className="w-full py-2 rounded bg-amber-500 text-slate-950 text-xs font-bold"
+              >
+                Assign Pending Subscription
+              </button>
+            </div>
+            <div className="rounded-xl border border-slate-800 bg-[#0B172A] p-4 space-y-2">
+              <h2 className="text-sm font-bold">Workspace Subscriptions ({subscriptions.length})</h2>
+              {subscriptions.map((s) => (
+                <div key={s.id} className="rounded border border-slate-800 bg-slate-900/60 p-3 text-xs space-y-1">
+                  <div className="flex justify-between">
+                    <span className="font-semibold">{s.plan_code} v{s.plan_version}</span>
+                    <span className="px-2 py-0.5 rounded bg-slate-800 text-amber-300">{s.subscription_status}</span>
+                  </div>
+                  <p className="text-slate-400">Interval: {s.billing_interval} · Contracted: {formatPaiseInr(s.contracted_amount_paise)}</p>
+                  <div className="flex gap-2 pt-1">
+                    <button type="button" onClick={() => setSubscriptions((prev) => prev.map((x) => x.id === s.id ? { ...x, subscription_status: 'suspended' } : x))} className="px-2 py-1 rounded bg-red-900/60 text-red-200">Suspend</button>
+                    <button type="button" onClick={() => setSubscriptions((prev) => prev.map((x) => x.id === s.id ? { ...x, subscription_status: 'active_paid' } : x))} className="px-2 py-1 rounded bg-emerald-900/60 text-emerald-200">Reactivate</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {tab === 'billing' && (() => {
+          const rev = calculateRevenueBreakdown(subscriptions, invoices, 102);
+          return (
+            <section className="space-y-4">
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                <div className="rounded-lg border border-slate-800 bg-[#0B172A] p-4">
+                  <p className="text-xs text-slate-400">Potential Revenue (Draft / Pending)</p>
+                  <p className="text-xl font-bold text-slate-200">{formatPaiseInr(rev.potentialPaise)}</p>
+                </div>
+                <div className="rounded-lg border border-slate-800 bg-[#0B172A] p-4">
+                  <p className="text-xs text-slate-400">Contracted Recurring</p>
+                  <p className="text-xl font-bold text-sky-300">{formatPaiseInr(rev.contractedRecurringPaise)}</p>
+                </div>
+                <div className="rounded-lg border border-slate-800 bg-[#0B172A] p-4">
+                  <p className="text-xs text-slate-400">Invoiced Revenue</p>
+                  <p className="text-xl font-bold text-amber-300">{formatPaiseInr(rev.invoicedPaise)}</p>
+                </div>
+                <div className="rounded-lg border border-slate-800 bg-[#0B172A] p-4">
+                  <p className="text-xs text-slate-400">Collected Payments (Verified Only)</p>
+                  <p className="text-xl font-bold text-emerald-400">{formatPaiseInr(rev.collectedPaymentsPaise)}</p>
+                </div>
+                <div className="rounded-lg border border-slate-800 bg-[#0B172A] p-4">
+                  <p className="text-xs text-slate-400">Outstanding Receivables</p>
+                  <p className="text-xl font-bold text-rose-300">{formatPaiseInr(rev.outstandingReceivablesPaise)}</p>
+                </div>
+                <div className="rounded-lg border border-slate-800 bg-[#0B172A] p-4">
+                  <p className="text-xs text-slate-400">Provider Expenditure</p>
+                  <p className="text-xl font-bold text-slate-300">{formatPaiseInr(rev.providerExpenditurePaise)}</p>
+                </div>
+              </div>
+              <div className="rounded-xl border border-slate-800 bg-[#0B172A] p-4 text-xs space-y-2">
+                <h2 className="text-sm font-bold">Invoices & Reconciliation ({invoices.length})</h2>
+                {invoices.length === 0 ? (
+                  <p className="text-slate-400">No invoices issued yet.</p>
+                ) : (
+                  invoices.map((inv) => (
+                    <div key={inv.id} className="flex justify-between items-center rounded border border-slate-800 p-2.5">
+                      <span>{inv.invoice_number} · {formatPaiseInr(inv.total_paise)} ({inv.status})</span>
+                      {inv.status !== 'paid' && (
+                        <button
+                          type="button"
+                          onClick={() => setInvoices((prev) => prev.map((x) => x.id === inv.id ? { ...x, status: 'paid', amount_paid_paise: x.total_paise } : x))}
+                          className="px-2.5 py-1 rounded bg-emerald-800 text-emerald-100"
+                        >
+                          Manual Reconcile Paid
+                        </button>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+            </section>
+          );
+        })()}
+
         <footer className="rounded-lg border border-slate-800 bg-slate-900/40 p-4 text-xs text-slate-400">
-          Note: Client self-serve configuration (`/workspace/settings`), billing/renewals, and live Meta Embedded Signup OAuth remain unavailable until M13-C/D.
+          Note: Live payment processing, real subscription activation, and hosted M15 acceptance remain disabled until founder authorization.
         </footer>
       </div>
     </main>
