@@ -21,8 +21,8 @@ import {
 async function runTests() {
   console.log('Running UNIKORN360 AI Website Receptionist verification suite...');
 
-  // 1. Verify all 10 required quick actions exist
-  assert.equal(RECEPTIONIST_QUICK_ACTIONS.length, 10, 'Must expose all 10 quick actions');
+  // 1. Verify all 14 approved quick actions exist (10 core + 4 commercial verticals)
+  assert.equal(RECEPTIONIST_QUICK_ACTIONS.length, 14, 'Must expose all 14 approved quick actions');
   const labels = RECEPTIONIST_QUICK_ACTIONS.map((a) => a.label);
   for (const requiredLabel of [
     'Website Development',
@@ -34,6 +34,10 @@ async function runTests() {
     'Business Documentation',
     'Business Consulting',
     'Explore Software Products',
+    'INFLUENCE360',
+    'INDUSTRY360',
+    'PROFESSION360',
+    'LIFE360',
     'Talk to Human'
   ]) {
     assert.ok(labels.includes(requiredLabel), `Missing quick action: ${requiredLabel}`);

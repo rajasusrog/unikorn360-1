@@ -50,7 +50,7 @@ export function MarketingPage({ onReview, onNavigate }: {
     </button>;
   })}</div>;
   return (
-    <div className="bg-[#FAF9F6] text-[#183957] pt-28 pb-24">
+    <main className="bg-[#FAF9F6] text-[#183957] pt-28 pb-24">
       <SEOHead title="Marketing360 | UNIKORN360 Business Intelligence" canonicalPath="/marketing"
         description="Explore brand, content, growth, research and automation services. Build a marketing brief for your business in Tamil Nadu." />
       <div className="max-w-6xl mx-auto px-5 md:px-10">
@@ -124,6 +124,6 @@ export function MarketingPage({ onReview, onNavigate }: {
           </aside>
         </section>
       </div>
-    </div>
+    </main>
   );
 }

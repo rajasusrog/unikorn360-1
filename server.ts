@@ -4526,6 +4526,39 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   return next();
 });
 
+if (process.env.NODE_ENV === 'test') {
+  const testDistPath = path.resolve(process.cwd(), 'dist');
+  app.get('*', (req: Request, res: Response) => {
+    if (req.path.startsWith('/api/')) {
+      return res.status(404).json({ error: 'API route not found' });
+    }
+    const routeMeta = resolvePublicRouteMeta(req.path);
+    const cleanRelPath = routeMeta.pathname.replace(/^\/+/, '');
+    const candidateHtmlPath =
+      routeMeta.pathname === '/'
+        ? path.resolve(testDistPath, 'index.html')
+        : path.resolve(testDistPath, cleanRelPath, 'index.html');
+
+    if (
+      routeMeta.statusCode === 200 &&
+      candidateHtmlPath.startsWith(testDistPath) &&
+      fs.existsSync(candidateHtmlPath)
+    ) {
+      if (!routeMeta.isIndexable) {
+        res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+      }
+      return res.status(200).sendFile(candidateHtmlPath);
+    }
+
+    const notFoundHtmlPath = path.resolve(testDistPath, '404.html');
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    if (fs.existsSync(notFoundHtmlPath)) {
+      return res.status(404).sendFile(notFoundHtmlPath);
+    }
+    return res.status(404).type('text/plain').send('404 Not Found');
+  });
+}
+
 export { app };
 
 // ====================================================================
