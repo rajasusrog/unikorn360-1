@@ -1,5 +1,6 @@
 import { receptionistService } from '../services/receptionistService';
 import { BUSINESS_INFO } from '../data/servicesData';
+import { isRegisteredTurnstileHost, TurnstileChallengeController } from './turnstile';
 import {
   parseInrEstimate,
   saveRecentQuoteSubmission,
@@ -90,12 +91,28 @@ export async function submitQuoteOrEnquiry(
         : `${composedDescription} — Website quotation request`;
 
     try {
+      let turnstileToken = input.turnstileToken;
+      if (!turnstileToken && typeof document !== 'undefined' && isRegisteredTurnstileHost()) {
+        const container = document.createElement('div');
+        container.style.position = 'fixed';
+        container.style.left = '-9999px';
+        container.style.top = '0';
+        document.body.appendChild(container);
+        const controller = new TurnstileChallengeController();
+        try {
+          turnstileToken = await controller.executeFreshChallenge(container);
+        } finally {
+          controller.destroy();
+          container.remove();
+        }
+      }
+
       const response = await receptionistService.submitEnquiry({
         sessionId: `web-${input.sourceSurface}`,
         sourceMode: 'live',
         detectedLanguage: 'en',
         pageUrl: input.pageUrl || '/',
-        turnstileToken: input.turnstileToken,
+        turnstileToken,
         enquiry: {
           customerName: trimmedName,
           businessName: trimmedBusiness,
