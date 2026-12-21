@@ -94,6 +94,27 @@ export async function onRequestPost(context: {
       env
     );
 
+    // Best-effort deduplicated operational notification (no customer PII in title/summary)
+    if (env.SUPABASE_URL && (env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY)) {
+      const privKey = String(env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY).trim();
+      const sbUrl = String(env.SUPABASE_URL).trim().replace(/\/$/, '');
+      await fetch(`${sbUrl}/rest/v1/inbox360_operational_notifications`, {
+        method: 'POST',
+        headers: {
+          apikey: privKey,
+          Authorization: `Bearer ${privKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          event_key: `enquiry:${saved.record.reference_code}`,
+          category: 'new_qualified_enquiry',
+          severity: 'info',
+          title: `New Qualified Enquiry (${saved.record.reference_code})`,
+          summary: `Service: ${validation.data.enquiry.serviceRequired} (${validation.data.detectedLanguage.toUpperCase()})`
+        })
+      }).catch(() => {});
+    }
+
     return jsonApiResponse(
       {
         success: true,

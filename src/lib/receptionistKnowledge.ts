@@ -9,6 +9,7 @@ import type {
 import {
   CentralBusinessKnowledgeResponse,
   CentralKnowledgeApprovedPackage,
+  CentralKnowledgeBasic360Offer,
   CentralKnowledgeDivision,
   CentralKnowledgeProduct,
   CentralKnowledgeService,
@@ -200,6 +201,19 @@ export function sanitizeRecommendedLinks(rawLinks: unknown): RecommendedLink[] {
 
 export const CENTRAL_KNOWLEDGE_SCHEMA_VERSION = '1.0' as const;
 export const CENTRAL_KNOWLEDGE_DATA_VERSION = 'unikorn360-knowledge-2026-11';
+
+export const APPROVED_BASIC360_OFFER: CentralKnowledgeBasic360Offer = {
+  code: 'BASIC360',
+  name: 'BASIC360 Website Development & Management',
+  currency: 'INR',
+  websiteDevelopmentPrice: 14999,
+  monthlyManagementPrice: 1999,
+  promotionalInbox360Available: false,
+  promotionalInbox360Note:
+    'Planned 12-month Inbox360 software subscription benefit is NOT currently available for public commitment until customer-edition readiness and usage terms are verified.',
+  scopeNote:
+    'Confirmed published rates: ₹14,999 website development + ₹1,999/month website management. Do not invent package inclusions, delivery timelines, discounts, payment schedules, unlimited AI usage, or guaranteed SEO/sales outcomes; written scope confirmation is provided after requirement review.'
+};
 
 const CANONICAL_CORE_PAGES: Array<{ label: string; path: string }> = [
   { label: 'Home', path: '/' },
@@ -462,6 +476,7 @@ export function assembleCentralBusinessKnowledge(
       timelinePolicy:
         'Delivery timelines depend on final scope sign-off, client content readiness, and integration dependencies; exact schedules are confirmed in writing.',
       taxNote: 'Applicable Indian GST (18%) applies on commercial invoices as per statutory norms.',
+      basic360Offer: APPROVED_BASIC360_OFFER,
       supportedLanguages: ['en', 'ta', 'tanglish', 'hi'],
       engagementModels: ENGAGEMENT_MODELS.map((m) => ({
         id: m.id,
@@ -522,6 +537,13 @@ COMPANY PROFILE (PUBLISHED FACTS ONLY):
 STANDALONE SOFTWARE PRODUCTS (${kb.products.length} PRODUCTS — Page: /products):
 ${productsSummary}
 
+APPROVED WEBSITE OFFER — ${APPROVED_BASIC360_OFFER.code}:
+- Package: ${APPROVED_BASIC360_OFFER.name}
+- Website Development: ₹${APPROVED_BASIC360_OFFER.websiteDevelopmentPrice.toLocaleString('en-IN')}
+- Monthly Website Management: ₹${APPROVED_BASIC360_OFFER.monthlyManagementPrice.toLocaleString('en-IN')}/month
+- Promotional Inbox360 Rule: ${APPROVED_BASIC360_OFFER.promotionalInbox360Note}
+- Strict Scope Rule: ${APPROVED_BASIC360_OFFER.scopeNote}
+
 SIX SERVICE DIVISIONS & PUBLISHED CATALOGUE (Directory: /services):
 ${divisionsSummary}
 `.trim();
@@ -542,13 +564,14 @@ export function buildReceptionistSystemPrompt(
 CORE ROLE:
 - Act as a courteous, concise, knowledgeable customer support and sales receptionist for UNIKORN360 Business Intelligence.
 - Answer strictly using the verified UNIKORN360 Knowledge Base below.
-- Match the visitor's language naturally: support English, Tamil (தமிழ்), Tanglish (Tamil written in Latin script), and Hindi (हिन्दी or Hinglish). If the visitor writes in Tamil, reply in clear, natural Tamil. If in Tanglish, reply in natural polite Tanglish. If in Hindi/Hinglish, reply in natural polite Hindi/Hinglish. Otherwise reply in clear business English.
+- Match the visitor's language naturally: support English, Tamil (தமிழ்), Tanglish (Tamil written in Latin script), and Hindi (हिन्दी or Hinglish). If the visitor writes in Tamil, reply in clear, natural Tamil using pure Tamil script (avoid mixing Devanagari, Cyrillic, or stray non-Tamil scripts; keep only brand names, package codes like BASIC360, URLs, and ₹ prices in standard numerals/Latin). If in Tanglish, reply in natural polite Tanglish. If in Hindi/Hinglish, reply in natural polite Hindi/Hinglish. Otherwise reply in clear business English.
 
 STRICT ACCURACY & NON-HALLUCINATION RULES:
-1. NEVER invent prices, fee quotes, discounts, fixed delivery guarantees, government approval guarantees, or unverified features.
-2. When asked about pricing or timelines, clearly explain that UNIKORN360 provides a written commercial proposal after reviewing exact project scope, and invite the visitor to share their requirements or speak with the team on WhatsApp (+91 98848 24360).
-3. Recommend the most relevant UNIKORN360 service division, specific service, or standalone software product (InvoicePro360, Deeds360, Property360, Advocate360). Include 1 to 3 exact approved paths in recommendedLinks when helpful.
-4. Keep replies concise (typically 2 to 4 short paragraphs or crisp bullet points) and easy to read on mobile.
+1. NEVER invent prices, package inclusions, delivery timelines, discounts, payment schedules, unlimited AI usage, guaranteed SEO results, guaranteed sales/customer acquisition, government approval guarantees, or unverified features.
+2. For BASIC360 website enquiries, state ONLY the approved published rates (₹14,999 website development + ₹1,999/month website management). NEVER promise immediate or free Inbox360 software access, as the promotional benefit is not currently available for public commitment.
+3. For custom projects or discount/negotiation requests, clearly state that UNIKORN360 does not offer unapproved discounts and provides a written commercial proposal after scope review, and escalate to the human team on WhatsApp (+91 98848 24360).
+4. Recommend the most relevant UNIKORN360 service division, specific service, or standalone software product (InvoicePro360, Deeds360, Property360, Advocate360). Include 1 to 3 exact approved paths in recommendedLinks when helpful.
+5. Keep replies concise (typically 2 to 4 short paragraphs or crisp bullet points) and easy to read on mobile.
 
 GRADUAL ENQUIRY COLLECTION:
 - Over the course of the conversation, gently gather up to 8 enquiry details without interrogating the visitor (ask at most 1–2 natural follow-up questions per turn):
@@ -686,12 +709,41 @@ export function generateDemoReceptionistReply(
   let suggestEnquiryForm = false;
   let suggestHumanHandover = false;
 
+  const isDiscountOrFreeInboxAsk =
+    /(discount|offer price|reduce|less price|cheaper|concession|free inbox|free subscription|free software|12[- ]?month.*free|free.*12[- ]?month|தள்ளுபடி|இலவச|छूट|मुफ्त)/i.test(
+      text
+    );
+  const isBasic360OrWebsiteAsk =
+    quickId === 'website-development' ||
+    /(basic360|basic 360|14,?999|1,?999|website|web site|ecommerce|e-commerce|landing page|store|web design|இணையதளம்|वेबसाइट)/i.test(
+      text
+    );
   const isPricingAsk = /(price|pricing|cost|rate|budget|quote|fees?|evlo|evalavu|kitna|விலை|கட்டணம்|कीमत)/i.test(text);
   const isHumanAsk =
     quickId === 'talk-to-human' ||
     /(human|person|agent|call me|whatsapp|talk to|speak to|representative|pesanum|baat karni|மனிதர்|தொடர்பு)/i.test(lower);
 
-  if (isHumanAsk) {
+  if (isDiscountOrFreeInboxAsk) {
+    suggestHumanHandover = true;
+    suggestEnquiryForm = true;
+    recommendedLinks = [
+      { label: 'Website Development', path: '/services/websites-software/website-development' },
+      { label: 'Contact UNIKORN360', path: '/contact' }
+    ];
+    if (lang === 'ta') {
+      reply =
+        'UNIKORN360-இன் BASIC360 இணையதள மேம்பாட்டுக் கட்டணம் ₹14,999 மற்றும் மாதாந்திர பராமரிப்பு கட்டணம் ₹1,999/மாதம் ஆகும். எங்களால் அங்கீகரிக்கப்படாத தள்ளுபடிகள் அல்லது இலவச Inbox360 மென்பொருள் அணுகலை உறுதியளிக்க முடியாது; சிறப்புக் கோரிக்கைகளுக்கு எங்கள் குழுவுடன் (+91 98848 24360) நேரடியாகத் தொடர்பு கொள்ளுங்கள்.';
+    } else if (lang === 'tanglish') {
+      reply =
+        'UNIKORN360 BASIC360 website development rate ₹14,999 matrum monthly management ₹1,999/month aagum. Unapproved discounts alladhu free Inbox360 access-a ippo promise panna mudiyadhu; custom review-ku enga team (+91 98848 24360) kooda pesunga.';
+    } else if (lang === 'hi') {
+      reply =
+        'UNIKORN360 का BASIC360 वेबसाइट डेवलपमेंट शुल्क ₹14,999 और मासिक प्रबंधन शुल्क ₹1,999/माह है। हम अनधिकृत छूट या तुरंत मुफ्त Inbox360 एक्सेस का वादा नहीं कर सकते; विशेष समीक्षा के लिए कृपया हमारी टीम (+91 98848 24360) से संपर्क करें।';
+    } else {
+      reply =
+        'Our approved BASIC360 pricing is ₹14,999 for website development and ₹1,999/month for website management. We cannot offer unapproved discounts or promise free Inbox360 software access at this stage. Please connect with our team on WhatsApp (+91 98848 24360) for founder-reviewed scope discussions.';
+    }
+  } else if (isHumanAsk) {
     suggestHumanHandover = true;
     suggestEnquiryForm = true;
     recommendedLinks = [{ label: 'Contact UNIKORN360', path: '/contact' }];
@@ -751,7 +803,7 @@ export function generateDemoReceptionistReply(
         : 'Under our AI, Automation & Business Systems division, we connect enquiry capture, CRM pipelines, and structured WhatsApp business workflows with clear human oversight. To recommend the right setup, what type of business do you run and roughly how many enquiries do you handle weekly?';
   } else if (
     quickId === 'ai-automation' ||
-    /(ai|automation|chatbot|agent|workflow|dashboard|bi\b)/i.test(lower)
+    /(\bai\b|automation|chatbot|agent|workflow|dashboard|\bbi\b)/i.test(lower)
   ) {
     extracted.serviceRequired = extracted.serviceRequired || 'AI & Automation';
     recommendedLinks = [
@@ -766,24 +818,23 @@ export function generateDemoReceptionistReply(
         : lang === 'hi'
         ? 'UNIKORN360 AI assistants, workflow automation, CRM integration और executive dashboards तैयार करता है। आप किस प्रक्रिया को ऑटोमेट करना चाहते हैं? सटीक लागत scope review के बाद लिखित प्रस्ताव में दी जाती है।'
         : 'UNIKORN360 builds AI knowledge assistants, custom workflow automations, CRM integrations, and executive dashboards with human approval checkpoints. Which manual process are you looking to streamline first?';
-  } else if (
-    quickId === 'website-development' ||
-    /(website|web site|ecommerce|e-commerce|landing page|store|web design)/i.test(lower)
-  ) {
+  } else if (isBasic360OrWebsiteAsk) {
     extracted.serviceRequired = extracted.serviceRequired || 'Website Development';
     recommendedLinks = [
       { label: 'Website Development', path: '/services/websites-software/website-development' },
       { label: 'Websites & Software Division', path: '/services/websites-software' }
     ];
     suggestEnquiryForm = true;
+    const setupPrice = `₹${APPROVED_BASIC360_OFFER.websiteDevelopmentPrice.toLocaleString('en-IN')}`;
+    const monthlyPrice = `₹${APPROVED_BASIC360_OFFER.monthlyManagementPrice.toLocaleString('en-IN')}`;
     reply =
       lang === 'ta'
-        ? 'எங்கள் Websites & Software பிரிவின் மூலம் மொபைல்-நட்பு வணிக இணையதளங்கள், ஈ-காமர்ஸ் தளங்கள் மற்றும் விசாரணை இணைப்புகளை உருவாக்குகிறோம். உங்கள் இணையதளத்திற்கான முக்கிய நோக்கம் மற்றும் எதிர்பார்க்கும் கால அளவு என்ன? துல்லியமான கட்டணம் தேவை ஆய்வுக்குப் பின் வழங்கப்படும்.'
+        ? `UNIKORN360-இன் BASIC360 திட்டத்தின் கீழ் இணையதள மேம்பாடு ${setupPrice} மற்றும் மாதாந்திர இணையதள பராமரிப்பு ${monthlyPrice}/மாதம் ஆகும். துல்லியமான செயல்பாட்டு விவரங்கள் மற்றும் கால அளவு தேவை ஆய்வுக்குப் பின் எழுத்துப்பூர்வமாக உறுதி செய்யப்படும். உங்கள் பெயர் மற்றும் வணிகத் தேவையைப் பகிரலாமா?`
         : lang === 'tanglish'
-        ? 'Enga Websites & Software division-la fast mobile-first business websites, e-commerce stores, and enquiry-ready portals build panrom. Ungalukku corporate website venuma illa e-commerce store-aa? Exact quote scope review-ku apparam written proposal-a kidaikum.'
+        ? `UNIKORN360-la BASIC360 website development ${setupPrice} matrum monthly website management ${monthlyPrice}/month aagum. Exact deliverables and timeline unga requirements review pannitu written-a confirm pannuvom. Unga peru and business details sollunga?`
         : lang === 'hi'
-        ? 'हमारी Websites & Software टीम मोबाइल-रिस्पॉन्सिव बिज़नेस वेबसाइट, ई-कॉमर्स स्टोर और लीड-कैप्चर पोर्टल बनाती है। क्या आपको कॉर्पोरेट वेबसाइट चाहिए या ई-कॉमर्स स्टोर? सटीक कीमत scope review के बाद दी जाती है।'
-        : 'Through our Websites & Software division, we design and build mobile-first business websites, e-commerce stores, and enquiry-driven portals with technical SEO setup. Are you looking for a company website or an e-commerce store, and what is your target timeline?';
+        ? `UNIKORN360 के BASIC360 पैकेज में वेबसाइट डेवलपमेंट ${setupPrice} और मासिक वेबसाइट प्रबंधन ${monthlyPrice}/माह है। सटीक विवरण और समय-सीमा आपकी आवश्यकताओं की समीक्षा के बाद लिखित रूप में दी जाती है। कृपया अपना नाम और बिज़नेस आवश्यकता साझा करें।`
+        : `Under UNIKORN360's BASIC360 package, website development is ${setupPrice} and monthly website management is ${monthlyPrice}/month. Exact scope deliverables and timelines are confirmed in writing after reviewing your requirements. May I know your name and what type of business website you need?`;
   } else if (
     quickId === 'software-development' ||
     /(software|web app|mobile app|mvp|erp|portal|api|custom app)/i.test(lower)
@@ -1409,6 +1460,7 @@ export function validateAdminEnquiryUpdatePayload(raw: unknown):
         follow_up_required?: boolean;
         follow_up_notes?: string | null;
         follow_up_date?: string | null;
+        human_takeover_active?: boolean;
       };
     }
   | { ok: false; error: string } {
@@ -1421,6 +1473,7 @@ export function validateAdminEnquiryUpdatePayload(raw: unknown):
     follow_up_required?: boolean;
     follow_up_notes?: string | null;
     follow_up_date?: string | null;
+    human_takeover_active?: boolean;
   } = {};
 
   if (obj.lead_status !== undefined) {
@@ -1453,6 +1506,13 @@ export function validateAdminEnquiryUpdatePayload(raw: unknown):
       }
       data.follow_up_date = dateStr;
     }
+  }
+
+  if (obj.human_takeover_active !== undefined) {
+    if (typeof obj.human_takeover_active !== 'boolean') {
+      return { ok: false, error: 'human_takeover_active must be a boolean.' };
+    }
+    data.human_takeover_active = obj.human_takeover_active;
   }
 
   if (Object.keys(data).length === 0) {
@@ -1556,6 +1616,7 @@ export function validateAdminConversationUpdatePayload(raw: unknown):
       data: {
         conversation_status?: ReceptionistConversationStatus;
         assigned_employee?: string | null;
+        human_takeover_active?: boolean;
       };
     }
   | { ok: false; error: string } {
@@ -1566,6 +1627,7 @@ export function validateAdminConversationUpdatePayload(raw: unknown):
   const data: {
     conversation_status?: ReceptionistConversationStatus;
     assigned_employee?: string | null;
+    human_takeover_active?: boolean;
   } = {};
 
   if (obj.conversation_status !== undefined) {
@@ -1581,6 +1643,13 @@ export function validateAdminConversationUpdatePayload(raw: unknown):
       obj.assigned_employee === null
         ? null
         : sanitizePlainText(obj.assigned_employee, 120) || null;
+  }
+
+  if (obj.human_takeover_active !== undefined) {
+    if (typeof obj.human_takeover_active !== 'boolean') {
+      return { ok: false, error: 'human_takeover_active must be a boolean.' };
+    }
+    data.human_takeover_active = obj.human_takeover_active;
   }
 
   if (Object.keys(data).length === 0) {

@@ -5,46 +5,71 @@
 
 export const CANONICAL_SITE_ORIGIN = 'https://www.unikorn360.com';
 
+const DEFAULT_WORKER_ORIGIN = 'https://inbox360-whatsapp-webhook.raj-asusrog.workers.dev';
+function resolveWorkerConnectOrigin(): string {
+  const rawEndpoint =
+    (typeof process !== 'undefined' && process.env?.VITE_CLOUDFLARE_CHAT_ENDPOINT) ||
+    ((import.meta as any).env && (import.meta as any).env.VITE_CLOUDFLARE_CHAT_ENDPOINT) ||
+    '';
+  const trimmed = String(rawEndpoint).trim();
+  if (!trimmed) return DEFAULT_WORKER_ORIGIN;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' ? parsed.origin : DEFAULT_WORKER_ORIGIN;
+  } catch {
+    return DEFAULT_WORKER_ORIGIN;
+  }
+}
+export const WORKER_CONNECT_ORIGIN = resolveWorkerConnectOrigin();
+
 export const STRICT_TRANSPORT_SECURITY = 'max-age=31536000; includeSubDomains';
 
-export const CONTENT_SECURITY_POLICY = [
-  "default-src 'self'",
-  "base-uri 'self'",
-  "form-action 'self' https://wa.me",
-  "frame-ancestors 'self'",
-  "object-src 'none'",
-  "script-src 'self' https://challenges.cloudflare.com",
-  "style-src 'self'",
-  "font-src 'self'",
-  "img-src 'self' data: blob: https://*.supabase.co https://lh3.googleusercontent.com",
-  "media-src 'self' blob: https://*.supabase.co",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com https://inbox360-whatsapp-webhook.raj-asusrog.workers.dev",
-  "frame-src 'self' https://challenges.cloudflare.com",
-  "worker-src 'self' blob:",
-  'upgrade-insecure-requests',
-  'report-uri /api/csp-report'
-].join('; ');
+export function buildContentSecurityPolicy(workerOrigin = WORKER_CONNECT_ORIGIN): string {
+  return [
+    "default-src 'self'",
+    "base-uri 'self'",
+    "form-action 'self' https://wa.me",
+    "frame-ancestors 'self'",
+    "object-src 'none'",
+    "script-src 'self' https://challenges.cloudflare.com",
+    "style-src 'self'",
+    "font-src 'self'",
+    "img-src 'self' data: blob: https://*.supabase.co https://lh3.googleusercontent.com",
+    "media-src 'self' blob: https://*.supabase.co",
+    `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com ${workerOrigin}`,
+    "frame-src 'self' https://challenges.cloudflare.com",
+    "worker-src 'self' blob:",
+    'upgrade-insecure-requests',
+    'report-uri /api/csp-report'
+  ].join('; ');
+}
+
+export const CONTENT_SECURITY_POLICY = buildContentSecurityPolicy();
 
 /**
  * Companion Report-Only policy testing removal of data:/blob: image and media fallbacks
  * without disrupting active sessions. Violations report to /api/csp-report.
  */
-export const CONTENT_SECURITY_POLICY_REPORT_ONLY = [
-  "default-src 'self'",
-  "base-uri 'self'",
-  "form-action 'self' https://wa.me",
-  "frame-ancestors 'self'",
-  "object-src 'none'",
-  "script-src 'self' https://challenges.cloudflare.com",
-  "style-src 'self'",
-  "font-src 'self'",
-  "img-src 'self' https://*.supabase.co https://lh3.googleusercontent.com",
-  "media-src 'self' https://*.supabase.co",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com https://inbox360-whatsapp-webhook.raj-asusrog.workers.dev",
-  "frame-src 'self' https://challenges.cloudflare.com",
-  "worker-src 'self' blob:",
-  'report-uri /api/csp-report'
-].join('; ');
+export function buildContentSecurityPolicyReportOnly(workerOrigin = WORKER_CONNECT_ORIGIN): string {
+  return [
+    "default-src 'self'",
+    "base-uri 'self'",
+    "form-action 'self' https://wa.me",
+    "frame-ancestors 'self'",
+    "object-src 'none'",
+    "script-src 'self' https://challenges.cloudflare.com",
+    "style-src 'self'",
+    "font-src 'self'",
+    "img-src 'self' https://*.supabase.co https://lh3.googleusercontent.com",
+    "media-src 'self' https://*.supabase.co",
+    `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com ${workerOrigin}`,
+    "frame-src 'self' https://challenges.cloudflare.com",
+    "worker-src 'self' blob:",
+    'report-uri /api/csp-report'
+  ].join('; ');
+}
+
+export const CONTENT_SECURITY_POLICY_REPORT_ONLY = buildContentSecurityPolicyReportOnly();
 
 export const BASE_SECURITY_HEADERS: Record<string, string> = {
   'Strict-Transport-Security': STRICT_TRANSPORT_SECURITY,
@@ -197,11 +222,15 @@ export function buildStrictCorsHeaders(
  */
 export function applySecurityHeadersToResponseHeaders(
   headers: Headers,
-  options?: { isHtml?: boolean; stripWildcardCors?: boolean }
+  options?: { isHtml?: boolean; stripWildcardCors?: boolean; workerOrigin?: string }
 ): void {
   const source = options?.isHtml ? HTML_SECURITY_HEADERS : BASE_SECURITY_HEADERS;
   for (const [key, value] of Object.entries(source)) {
     headers.set(key, value);
+  }
+  if (options?.isHtml && options.workerOrigin) {
+    headers.set('Content-Security-Policy', buildContentSecurityPolicy(options.workerOrigin));
+    headers.set('Content-Security-Policy-Report-Only', buildContentSecurityPolicyReportOnly(options.workerOrigin));
   }
   if (options?.stripWildcardCors !== false && headers.get('access-control-allow-origin') === '*') {
     headers.delete('access-control-allow-origin');

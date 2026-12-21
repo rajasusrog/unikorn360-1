@@ -3,10 +3,25 @@
  * Only uses the public Turnstile site key. Never contains any secret key.
  */
 
-export const CLOUDFLARE_TURNSTILE_SITE_KEY = '0x4AAAAAAGSQqxgKT3aGSBca';
+const CONFIGURED_TURNSTILE_SITE_KEY = (
+  (import.meta as any).env && import.meta.env.VITE_TURNSTILE_SITE_KEY
+    ? String(import.meta.env.VITE_TURNSTILE_SITE_KEY)
+    : ''
+).trim();
+export const CLOUDFLARE_TURNSTILE_SITE_KEY =
+  CONFIGURED_TURNSTILE_SITE_KEY || '0x4AAAAAAGSQqxgKT3aGSBca';
 export const CLOUDFLARE_TURNSTILE_SCRIPT_SRC =
   'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 export const TURNSTILE_PRODUCTION_HOSTS = ['unikorn360.com', 'www.unikorn360.com'] as const;
+
+const CONFIGURED_TURNSTILE_HOSTS = (
+  (import.meta as any).env && import.meta.env.VITE_TURNSTILE_ALLOWED_HOSTS
+    ? String(import.meta.env.VITE_TURNSTILE_ALLOWED_HOSTS)
+    : ''
+)
+  .split(',')
+  .map((h) => h.trim().toLowerCase())
+  .filter((h) => h && !h.includes('*'));
 
 export interface TurnstileRenderOptions {
   sitekey: string;
@@ -60,13 +75,21 @@ export class TurnstileVerificationError extends Error {
   }
 }
 
-export function isRegisteredTurnstileHost(hostname?: string): boolean {
+export function isRegisteredTurnstileHost(
+  hostname?: string,
+  extraAllowedHosts: readonly string[] = CONFIGURED_TURNSTILE_HOSTS
+): boolean {
   const host = (
     hostname ?? (typeof window !== 'undefined' ? window.location.hostname : '')
   )
     .toLowerCase()
     .trim();
-  return host === 'unikorn360.com' || host === 'www.unikorn360.com';
+  if (!host) return false;
+  if (host === 'unikorn360.com' || host === 'www.unikorn360.com') return true;
+  return extraAllowedHosts.some((allowed) => {
+    const clean = String(allowed || '').toLowerCase().trim();
+    return Boolean(clean) && !clean.includes('*') && clean === host;
+  });
 }
 
 export function formatTurnstileErrorMessage(rawErrorCode?: string): string {

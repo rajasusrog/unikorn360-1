@@ -204,7 +204,15 @@ export async function onRequest(context: PagesFunctionContext): Promise<Response
       const headers = new Headers(assetRes.headers);
       headers.set('Content-Type', 'text/html; charset=utf-8');
       headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
-      applySecurityHeadersToResponseHeaders(headers, { isHtml: true, stripWildcardCors: true });
+      applySecurityHeadersToResponseHeaders(headers, {
+        isHtml: true,
+        stripWildcardCors: true,
+        workerOrigin:
+          url.hostname === 'main.unikorn360-marketing-sandbox.pages.dev' ||
+          url.hostname.endsWith('.unikorn360-marketing-sandbox.pages.dev')
+            ? 'https://inbox360-whatsapp-webhook-staging.raj-asusrog.workers.dev'
+            : undefined
+      });
       if (!routeMeta.isIndexable || previewHost) {
         headers.set('X-Robots-Tag', 'noindex, nofollow');
       }
@@ -226,7 +234,15 @@ export async function onRequest(context: PagesFunctionContext): Promise<Response
   notFoundHeaders.set('Content-Type', 'text/html; charset=utf-8');
   notFoundHeaders.set('X-Robots-Tag', 'noindex, nofollow');
   notFoundHeaders.set('Cache-Control', 'no-store');
-  applySecurityHeadersToResponseHeaders(notFoundHeaders, { isHtml: true, stripWildcardCors: true });
+  applySecurityHeadersToResponseHeaders(notFoundHeaders, {
+    isHtml: true,
+    stripWildcardCors: true,
+    workerOrigin:
+      url.hostname === 'main.unikorn360-marketing-sandbox.pages.dev' ||
+      url.hostname.endsWith('.unikorn360-marketing-sandbox.pages.dev')
+        ? 'https://inbox360-whatsapp-webhook-staging.raj-asusrog.workers.dev'
+        : undefined
+  });
 
   if (notFoundRes.ok) {
     return new Response(method === 'HEAD' ? null : notFoundRes.body, {

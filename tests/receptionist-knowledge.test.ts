@@ -34,8 +34,8 @@ async function runKnowledgeTests() {
   assert.equal(baseline.products.length, 4, 'Must return all 4 standalone software products');
   assert.equal(baseline.counts.products, 4);
 
-  // Verify company profile & official contact details
-  assert.equal(baseline.company.brand, 'UNIKORN360 BUSINESS INTELLIGENCE');
+  // Verify company profile & official contact details (canonical brandIdentityData.ts)
+  assert.equal(baseline.company.brand, 'UNIKORN360 Business Intelligence');
   assert.equal(baseline.company.gstin, '33ANBPR6486P2Z7');
   assert.equal(baseline.company.website, 'https://www.unikorn360.com');
   assert.equal(baseline.company.whatsappDisplay, '+91 98848 24360');

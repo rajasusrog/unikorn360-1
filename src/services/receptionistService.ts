@@ -26,7 +26,13 @@ import {
   sanitizePlainText
 } from '../lib/receptionistKnowledge';
 
+const CONFIGURED_CHAT_ENDPOINT = (
+  (import.meta as any).env && import.meta.env.VITE_CLOUDFLARE_CHAT_ENDPOINT
+    ? String(import.meta.env.VITE_CLOUDFLARE_CHAT_ENDPOINT)
+    : ''
+).trim();
 export const CLOUDFLARE_CHAT_ENDPOINT =
+  import.meta.env.VITE_CLOUDFLARE_CHAT_ENDPOINT ||
   'https://inbox360-whatsapp-webhook.raj-asusrog.workers.dev/api/chat';
 
 const envObj: Record<string, string | undefined> =
@@ -249,9 +255,9 @@ export const receptionistService = {
       );
     }
 
-    // Production origin (www.unikorn360.com / unikorn360.com): call Cloudflare Worker directly via fetch()
+    // Route directly to configured governed Worker (VITE_CLOUDFLARE_CHAT_ENDPOINT) or production origin
     // and independently persist customer & assistant (or failure) turns to same-origin /api/receptionist/messages.
-    if (isProductionUnikornOrigin()) {
+    if (Boolean(CONFIGURED_CHAT_ENDPOINT) || isProductionUnikornOrigin()) {
       let conversationId: string | undefined;
       let customerSaved = false;
 
@@ -316,7 +322,8 @@ export const receptionistService = {
           role: turn.role,
           text: turn.content
         })),
-        turnstileToken
+        turnstileToken,
+        clientMessageId: customerMessageId
       };
 
       let res: Response;
@@ -594,6 +601,7 @@ export const receptionistService = {
     updates: {
       conversation_status?: ReceptionistConversationStatus;
       assigned_employee?: string | null;
+      human_takeover_active?: boolean;
     }
   ): Promise<ReceptionistConversationRecord> {
     const headers = await getAdminAuthHeaders();
@@ -616,5 +624,84 @@ export const receptionistService = {
     }
 
     return data.conversation as ReceptionistConversationRecord;
+  },
+
+  async sendAdminManualReply(
+    conversationId: string,
+    message: string
+  ): Promise<{ message: any; deliveryOutcome: 'sent' | 'failed' | 'pending' }> {
+    const headers = await getAdminAuthHeaders();
+    const res = await fetch(apiUrl('/api/admin/receptionist-conversations'), {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ conversationId, message })
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new ReceptionistClientError(
+        data?.error || 'Failed to send manual reply.',
+        res.status,
+        data?.code
+      );
+    }
+
+    return data as { message: any; deliveryOutcome: 'sent' | 'failed' | 'pending' };
+  },
+
+  async getAdminOperationalOverview(): Promise<{
+    expenditure: {
+      aiEnabled: boolean;
+      activeModel: string;
+      usageDate: string;
+      dailyBudgetPaise: number;
+      dailyCostPaise: number;
+      reservedCostPaise: number;
+      remainingDailyPaise: number;
+      monthlyBudgetPaise: number;
+    };
+    notifications: Array<{
+      id: string;
+      event_key: string;
+      category: string;
+      severity: string;
+      conversation_id: string | null;
+      title: string;
+      summary: string;
+      acknowledged: boolean;
+      created_at: string;
+    }>;
+  }> {
+    const headers = await getAdminAuthHeaders();
+    const res = await fetch(apiUrl('/api/admin/receptionist-conversations?view=operations'), {
+      method: 'GET',
+      headers
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new ReceptionistClientError(
+        data?.error || 'Failed to load AI expenditure and operational alerts.',
+        res.status,
+        data?.code
+      );
+    }
+    return data;
+  },
+
+  async acknowledgeOperationalNotification(notificationId: string): Promise<void> {
+    const headers = await getAdminAuthHeaders();
+    const res = await fetch(apiUrl('/api/admin/receptionist-conversations'), {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify({ acknowledgeNotificationId: notificationId })
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new ReceptionistClientError(
+        data?.error || 'Failed to acknowledge notification.',
+        res.status,
+        data?.code
+      );
+    }
   }
 };

@@ -39,6 +39,11 @@ const CONVERSATION_PUBLIC_COLUMNS = [
   'conversation_status',
   'assigned_employee',
   'enquiry_id',
+  'human_takeover_active',
+  'human_takeover_at',
+  'human_takeover_by',
+  'opted_out',
+  'opted_out_at',
   'created_at',
   'updated_at',
   'last_message_at'
@@ -126,6 +131,11 @@ function stripInternalConversationFields(
     conversation_status: row.conversation_status || 'active',
     assigned_employee: row.assigned_employee || null,
     enquiry_id: row.enquiry_id || null,
+    human_takeover_active: Boolean(row.human_takeover_active),
+    human_takeover_at: row.human_takeover_at || null,
+    human_takeover_by: row.human_takeover_by || null,
+    opted_out: Boolean(row.opted_out),
+    opted_out_at: row.opted_out_at || null,
     created_at: row.created_at,
     updated_at: row.updated_at,
     last_message_at: row.last_message_at,
@@ -1010,12 +1020,32 @@ export async function updateAdminConversation(
   updates: {
     conversation_status?: ReceptionistConversationStatus;
     assigned_employee?: string | null;
+    human_takeover_active?: boolean;
+    acting_employee?: string | null;
   },
   env: ReceptionistRuntimeEnv & { NODE_ENV?: string },
   fetchImpl: typeof fetch = fetch
 ): Promise<ReceptionistConversationRecord> {
   if (!UUID_REGEX.test(conversationId)) {
     throw new ReceptionistApiError('Invalid conversation ID format.', 400, 'VALIDATION_ERROR');
+  }
+
+  const nowIso = new Date().toISOString();
+  const dbUpdates: Record<string, unknown> = {
+    updated_at: nowIso
+  };
+  if (updates.conversation_status !== undefined) {
+    dbUpdates.conversation_status = updates.conversation_status;
+  }
+  if (updates.assigned_employee !== undefined) {
+    dbUpdates.assigned_employee = updates.assigned_employee;
+  }
+  if (updates.human_takeover_active !== undefined) {
+    dbUpdates.human_takeover_active = updates.human_takeover_active;
+    dbUpdates.human_takeover_at = updates.human_takeover_active ? nowIso : null;
+    dbUpdates.human_takeover_by = updates.human_takeover_active
+      ? updates.acting_employee || null
+      : null;
   }
 
   const cfg = resolveWorkerSupabaseConfig(env);
@@ -1033,7 +1063,14 @@ export async function updateAdminConversation(
     if (updates.assigned_employee !== undefined) {
       found.assigned_employee = updates.assigned_employee;
     }
-    found.updated_at = new Date().toISOString();
+    if (updates.human_takeover_active !== undefined) {
+      found.human_takeover_active = updates.human_takeover_active;
+      found.human_takeover_at = updates.human_takeover_active ? nowIso : null;
+      found.human_takeover_by = updates.human_takeover_active
+        ? updates.acting_employee || null
+        : null;
+    }
+    found.updated_at = nowIso;
     return stripInternalConversationFields(found);
   }
 
@@ -1045,10 +1082,7 @@ export async function updateAdminConversation(
         'Content-Type': 'application/json',
         Prefer: 'return=representation'
       }),
-      body: JSON.stringify({
-        ...updates,
-        updated_at: new Date().toISOString()
-      })
+      body: JSON.stringify(dbUpdates)
     }
   );
 
@@ -1063,7 +1097,14 @@ export async function updateAdminConversation(
       if (updates.assigned_employee !== undefined) {
         found.assigned_employee = updates.assigned_employee;
       }
-      found.updated_at = new Date().toISOString();
+      if (updates.human_takeover_active !== undefined) {
+        found.human_takeover_active = updates.human_takeover_active;
+        found.human_takeover_at = updates.human_takeover_active ? nowIso : null;
+        found.human_takeover_by = updates.human_takeover_active
+          ? updates.acting_employee || null
+          : null;
+      }
+      found.updated_at = nowIso;
       return stripInternalConversationFields(found);
     }
     throw new ReceptionistApiError('Failed to update conversation.', res.status || 500, 'UPDATE_FAILED');
@@ -1074,5 +1115,313 @@ export async function updateAdminConversation(
     throw new ReceptionistApiError('Conversation not found.', 404, 'NOT_FOUND');
   }
 
-  return stripInternalConversationFields(rows[0]);
+  const updatedConv = stripInternalConversationFields(rows[0]);
+  if (updates.human_takeover_active === true) {
+    await fetchImpl(`${cfg.url}/rest/v1/inbox360_operational_notifications`, {
+      method: 'POST',
+      headers: buildSupabasePrivilegedHeaders(cfg.privilegedKey, { 'Content-Type': 'application/json' }),
+      body: JSON.stringify({
+        event_key: `handover:${updatedConv.id}:${updatedConv.human_takeover_at || nowIso}`,
+        category: 'human_handover',
+        severity: 'warning',
+        conversation_id: updatedConv.id,
+        title: 'Human Handover Activated',
+        summary: `AI paused for ${updatedConv.source_channel} thread by ${updates.acting_employee || 'staff'}.`
+      })
+    }).catch(() => {});
+  }
+
+  return updatedConv;
+}
+
+export interface Inbox360OperationalOverview {
+  expenditure: {
+    aiEnabled: boolean;
+    activeModel: string;
+    usageDate: string;
+    dailyBudgetPaise: number;
+    dailyCostPaise: number;
+    reservedCostPaise: number;
+    remainingDailyPaise: number;
+    monthlyBudgetPaise: number;
+  };
+  notifications: Array<{
+    id: string;
+    event_key: string;
+    category: string;
+    severity: string;
+    conversation_id: string | null;
+    title: string;
+    summary: string;
+    acknowledged: boolean;
+    created_at: string;
+  }>;
+}
+
+export async function getAdminOperationalOverview(
+  env: ReceptionistRuntimeEnv & { NODE_ENV?: string },
+  fetchImpl: typeof fetch = fetch
+): Promise<Inbox360OperationalOverview> {
+  const istDate = new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
+  const cfg = resolveWorkerSupabaseConfig(env);
+  if (!cfg.isPrivilegedConfigured) {
+    return {
+      expenditure: {
+        aiEnabled: false,
+        activeModel: 'gemini-3.5-flash-lite',
+        usageDate: istDate,
+        dailyBudgetPaise: 5000,
+        dailyCostPaise: 0,
+        reservedCostPaise: 0,
+        remainingDailyPaise: 5000,
+        monthlyBudgetPaise: 50000
+      },
+      notifications: []
+    };
+  }
+
+  const headers = buildSupabasePrivilegedHeaders(cfg.privilegedKey);
+  const [policyRes, usageRes, notifRes] = await Promise.all([
+    fetchImpl(`${cfg.url}/rest/v1/inbox360_ai_spend_policy?select=*&id=eq.default&limit=1`, { method: 'GET', headers }),
+    fetchImpl(`${cfg.url}/rest/v1/inbox360_ai_usage_daily?select=*&usage_date=eq.${istDate}&limit=1`, { method: 'GET', headers }),
+    fetchImpl(`${cfg.url}/rest/v1/inbox360_operational_notifications?select=*&order=created_at.desc&limit=20`, { method: 'GET', headers })
+  ]);
+
+  const policyRows = policyRes.ok ? ((await policyRes.json().catch(() => [])) as Array<Record<string, unknown>>) : [];
+  const usageRows = usageRes.ok ? ((await usageRes.json().catch(() => [])) as Array<Record<string, unknown>>) : [];
+  const notifRows = notifRes.ok ? ((await notifRes.json().catch(() => [])) as Inbox360OperationalOverview['notifications']) : [];
+
+  const policy = policyRows[0] || {};
+  const usage = usageRows[0] || {};
+  const dailyBudgetPaise = Number(policy.daily_budget_paise ?? 5000);
+  const dailyCostPaise = Number(usage.estimated_cost_paise ?? 0);
+  const reservedCostPaise = Number(usage.reserved_cost_paise ?? 0);
+
+  return {
+    expenditure: {
+      aiEnabled: Boolean(policy.ai_enabled),
+      activeModel: String(policy.active_model || 'gemini-3.5-flash-lite'),
+      usageDate: istDate,
+      dailyBudgetPaise,
+      dailyCostPaise,
+      reservedCostPaise,
+      remainingDailyPaise: Math.max(0, dailyBudgetPaise - dailyCostPaise - reservedCostPaise),
+      monthlyBudgetPaise: Number(policy.monthly_budget_paise ?? 50000)
+    },
+    notifications: Array.isArray(notifRows) ? notifRows : []
+  };
+}
+
+export async function acknowledgeOperationalNotification(
+  notificationId: string,
+  actingEmployee: string,
+  env: ReceptionistRuntimeEnv,
+  fetchImpl: typeof fetch = fetch
+): Promise<{ acknowledged: boolean }> {
+  if (!UUID_REGEX.test(notificationId)) {
+    throw new ReceptionistApiError('Invalid notification ID.', 400, 'VALIDATION_ERROR');
+  }
+  const cfg = resolveWorkerSupabaseConfig(env);
+  if (!cfg.isPrivilegedConfigured) {
+    throw new ReceptionistApiError('Supabase credentials are not configured.', 503, 'STORAGE_UNAVAILABLE');
+  }
+  const res = await fetchImpl(
+    `${cfg.url}/rest/v1/inbox360_operational_notifications?id=eq.${encodeURIComponent(notificationId)}`,
+    {
+      method: 'PATCH',
+      headers: buildSupabasePrivilegedHeaders(cfg.privilegedKey, { 'Content-Type': 'application/json' }),
+      body: JSON.stringify({
+        acknowledged: true,
+        acknowledged_by: actingEmployee,
+        acknowledged_at: new Date().toISOString()
+      })
+    }
+  );
+  if (!res.ok) {
+    throw new ReceptionistApiError('Failed to acknowledge notification.', res.status || 500, 'UPDATE_FAILED');
+  }
+  return { acknowledged: true };
+}
+
+const DEFAULT_WORKER_WHATSAPP_SEND_URL =
+  'https://inbox360-whatsapp-webhook.raj-asusrog.workers.dev/api/whatsapp/send';
+
+export async function sendAdminManualReply(
+  input: {
+    conversationId: string;
+    messageContent: string;
+    actingEmployee: string;
+    clientMessageId?: string;
+  },
+  env: ReceptionistRuntimeEnv & { NODE_ENV?: string; WHATSAPP_SEND_UPSTREAM_URL?: string },
+  fetchImpl: typeof fetch = fetch
+): Promise<{ message: ReceptionistMessageRecord; deliveryOutcome: 'sent' | 'failed' | 'pending' }> {
+  if (!UUID_REGEX.test(input.conversationId)) {
+    throw new ReceptionistApiError('Invalid conversation ID format.', 400, 'VALIDATION_ERROR');
+  }
+  const cleanText = sanitizePlainText(input.messageContent, 4096);
+  if (!cleanText) {
+    throw new ReceptionistApiError('Reply message cannot be empty.', 400, 'VALIDATION_ERROR');
+  }
+
+  const cfg = resolveWorkerSupabaseConfig(env);
+  if (!cfg.isPrivilegedConfigured) {
+    throw new ReceptionistApiError('Supabase credentials are not configured.', 503, 'STORAGE_UNAVAILABLE');
+  }
+
+  const headers = buildSupabasePrivilegedHeaders(cfg.privilegedKey);
+  const convRes = await fetchImpl(
+    `${cfg.url}/rest/v1/receptionist_conversations?select=${CONVERSATION_PUBLIC_COLUMNS}&id=eq.${encodeURIComponent(input.conversationId)}&limit=1`,
+    { method: 'GET', headers }
+  );
+  if (!convRes.ok) {
+    throw new ReceptionistApiError('Failed to load conversation.', 500, 'STORAGE_UNAVAILABLE');
+  }
+  const convRows = (await convRes.json().catch(() => [])) as ReceptionistConversationRecord[];
+  const conv = convRows?.[0];
+  if (!conv) {
+    throw new ReceptionistApiError('Conversation not found.', 404, 'NOT_FOUND');
+  }
+  if (conv.opted_out) {
+    throw new ReceptionistApiError(
+      'Customer has opted out (STOP) and cannot receive outbound messages.',
+      403,
+      'CUSTOMER_OPTED_OUT'
+    );
+  }
+
+  const msgId = input.clientMessageId || `agt_${crypto.randomUUID()}`;
+  const isWhatsApp = conv.source_channel === 'whatsapp';
+  const initialStatus = isWhatsApp ? 'pending' : 'sent';
+
+  const insertRes = await fetchImpl(`${cfg.url}/rest/v1/receptionist_messages`, {
+    method: 'POST',
+    headers: buildSupabasePrivilegedHeaders(cfg.privilegedKey, {
+      'Content-Type': 'application/json',
+      Prefer: 'return=representation'
+    }),
+    body: JSON.stringify({
+      conversation_id: conv.id,
+      message_id: msgId,
+      sender_type: 'agent',
+      message_content: cleanText,
+      message_metadata: {
+        actingEmployee: input.actingEmployee,
+        channel: conv.source_channel
+      },
+      delivery_status: initialStatus
+    })
+  });
+
+  if (!insertRes.ok) {
+    throw new ReceptionistApiError('Failed to persist manual reply.', 500, 'STORAGE_UNAVAILABLE');
+  }
+  const insertedRows = (await insertRes.json().catch(() => [])) as ReceptionistMessageRecord[];
+  let savedMsg = insertedRows[0];
+
+  if (!isWhatsApp) {
+    return { message: savedMsg, deliveryOutcome: 'sent' };
+  }
+
+  const gatewaySecret = (env.RECEPTIONIST_GATEWAY_SECRET || '').trim();
+  if (!gatewaySecret) {
+    await fetchImpl(
+      `${cfg.url}/rest/v1/receptionist_messages?id=eq.${encodeURIComponent(savedMsg.id)}`,
+      {
+        method: 'PATCH',
+        headers,
+        body: JSON.stringify({
+          delivery_status: 'failed',
+          message_metadata: {
+            actingEmployee: input.actingEmployee,
+            errorCode: 'MISSING_GATEWAY_SECRET',
+            errorMessage: 'WhatsApp dispatch gateway secret is not configured.'
+          }
+        })
+      }
+    );
+    throw new ReceptionistApiError(
+      'WhatsApp dispatch gateway secret is not configured.',
+      503,
+      'OUTBOUND_DISABLED'
+    );
+  }
+
+  const waMatch = conv.session_id.match(/^rec-wa-[^-]+-(\d{8,16})$/);
+  const recipientPhone = waMatch?.[1] || (conv.customer_identifier || '').replace(/\D/g, '');
+  const sendUrl = (env.WHATSAPP_SEND_UPSTREAM_URL || '').trim() || DEFAULT_WORKER_WHATSAPP_SEND_URL;
+
+  const sendRes = await fetchImpl(sendUrl, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Unikorn-Gateway-Token': gatewaySecret
+    },
+    body: JSON.stringify({
+      recipientPhone,
+      text: cleanText,
+      optedOut: Boolean(conv.opted_out),
+      lastCustomerInboundAt: conv.last_message_at
+    })
+  });
+
+  const sendData = (await sendRes.json().catch(() => ({}))) as {
+    ok?: boolean;
+    providerMessageId?: string;
+    httpStatus?: number | null;
+    code?: string;
+    errorSubcode?: string | null;
+    errorDetails?: string | null;
+    fbtraceId?: string | null;
+    error?: string;
+  };
+
+  if (!sendRes.ok || !sendData.ok) {
+    const patchRes = await fetchImpl(
+      `${cfg.url}/rest/v1/receptionist_messages?id=eq.${encodeURIComponent(savedMsg.id)}&select=${MESSAGE_COLUMNS}`,
+      {
+        method: 'PATCH',
+        headers: buildSupabasePrivilegedHeaders(cfg.privilegedKey, {
+          'Content-Type': 'application/json',
+          Prefer: 'return=representation'
+        }),
+        body: JSON.stringify({
+          delivery_status: 'failed',
+          message_metadata: {
+            actingEmployee: input.actingEmployee,
+            httpStatus: sendData.httpStatus ?? sendRes.status,
+            errorCode: sendData.code || `HTTP_${sendRes.status}`,
+            errorSubcode: sendData.errorSubcode ?? null,
+            errorDetails: sendData.errorDetails ?? null,
+            fbtraceId: sendData.fbtraceId ?? null,
+            errorMessage: sendData.error || 'WhatsApp dispatch failed.'
+          }
+        })
+      }
+    );
+    const patched = patchRes.ok ? ((await patchRes.json().catch(() => [])) as ReceptionistMessageRecord[]) : [];
+    if (patched[0]) savedMsg = patched[0];
+    return { message: savedMsg, deliveryOutcome: 'failed' };
+  }
+
+  const okPatch = await fetchImpl(
+    `${cfg.url}/rest/v1/receptionist_messages?id=eq.${encodeURIComponent(savedMsg.id)}&select=${MESSAGE_COLUMNS}`,
+    {
+      method: 'PATCH',
+      headers: buildSupabasePrivilegedHeaders(cfg.privilegedKey, {
+        'Content-Type': 'application/json',
+        Prefer: 'return=representation'
+      }),
+      body: JSON.stringify({
+        delivery_status: 'sent',
+        message_metadata: {
+          actingEmployee: input.actingEmployee,
+          providerMessageId: sendData.providerMessageId || null
+        }
+      })
+    }
+  );
+  const okRows = okPatch.ok ? ((await okPatch.json().catch(() => [])) as ReceptionistMessageRecord[]) : [];
+  if (okRows[0]) savedMsg = okRows[0];
+  return { message: savedMsg, deliveryOutcome: 'sent' };
 }

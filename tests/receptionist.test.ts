@@ -129,6 +129,34 @@ async function runTests() {
     );
   };
 
+  // Missing WEBSITE_AI_ENABLED / EXPENDITURE_CONTROLS_ENABLED must fail closed before any upstream call
+  let calledWhenDisabled = false;
+  let threwDisabled = false;
+  try {
+    await handleReceptionistChat(
+      {
+        sessionId: 'test-session-disabled',
+        message: 'Tell me about InvoicePro360',
+        history: [],
+        mode: 'live',
+        currentPage: '/products',
+        turnstileToken: 'fresh-turnstile-token-disabled'
+      },
+      {},
+      async () => {
+        calledWhenDisabled = true;
+        return new Response('{}', { status: 200 });
+      }
+    );
+  } catch (err) {
+    threwDisabled =
+      err instanceof ReceptionistApiError &&
+      err.status === 503 &&
+      err.code === 'WEBSITE_AI_DISABLED';
+  }
+  assert.ok(threwDisabled, 'Live mode must fail closed when WEBSITE_AI_ENABLED/EXPENDITURE_CONTROLS_ENABLED are unset');
+  assert.equal(calledWhenDisabled, false);
+
   const liveSuccess = await handleReceptionistChat(
     {
       sessionId: 'test-session-live-1',
@@ -138,7 +166,7 @@ async function runTests() {
       currentPage: '/products',
       turnstileToken: 'fresh-turnstile-token-123'
     },
-    {},
+    { WEBSITE_AI_ENABLED: 'true', EXPENDITURE_CONTROLS_ENABLED: 'true' },
     mockSuccessFetch
   );
   assert.equal(capturedUrl, CLOUDFLARE_RECEPTIONIST_CHAT_URL);
@@ -153,6 +181,40 @@ async function runTests() {
   assert.equal(liveSuccess.model, 'gemini-3.8-flash');
   assert.ok(liveSuccess.reply.includes('InvoicePro360'));
   assert.ok(liveSuccess.recommendedLinks.some((l) => l.path === '/products/invoicepro360'));
+
+  // Enabling both flags + GEMINI_API_KEY must NEVER call generativelanguage.googleapis.com directly;
+  // and staging without RECEPTIONIST_CHAT_UPSTREAM_URL must fail closed (503 STAGING_UPSTREAM_NOT_CONFIGURED)
+  let directGeminiCalled = false;
+  let threwStagingNoUpstream = false;
+  try {
+    await handleReceptionistChat(
+      {
+        sessionId: 'test-session-staging-no-upstream',
+        message: 'BASIC360?',
+        history: [],
+        mode: 'live',
+        currentPage: '/',
+        turnstileToken: 'fresh-turnstile-token-stg'
+      },
+      {
+        ENVIRONMENT: 'staging',
+        WEBSITE_AI_ENABLED: 'true',
+        EXPENDITURE_CONTROLS_ENABLED: 'true',
+        GEMINI_API_KEY: 'synthetic_gemini_key'
+      },
+      async (input) => {
+        if (String(input).includes('generativelanguage.googleapis.com')) directGeminiCalled = true;
+        return new Response('{}', { status: 200 });
+      }
+    );
+  } catch (err) {
+    threwStagingNoUpstream =
+      err instanceof ReceptionistApiError &&
+      err.status === 503 &&
+      err.code === 'STAGING_UPSTREAM_NOT_CONFIGURED';
+  }
+  assert.equal(directGeminiCalled, false);
+  assert.ok(threwStagingNoUpstream, 'Staging without RECEPTIONIST_CHAT_UPSTREAM_URL must fail closed');
 
   // Upstream failure must throw explicit error and NEVER fabricate an AI response
   let threwOnUpstreamBusy = false;
@@ -174,7 +236,7 @@ async function runTests() {
         currentPage: '/products',
         turnstileToken: 'fresh-turnstile-token-456'
       },
-      {},
+      { WEBSITE_AI_ENABLED: 'true', EXPENDITURE_CONTROLS_ENABLED: 'true' },
       mockBusyFetch
     );
   } catch (err) {
@@ -200,7 +262,7 @@ async function runTests() {
         currentPage: '/',
         turnstileToken: 'fresh-turnstile-token-789'
       },
-      {},
+      { WEBSITE_AI_ENABLED: 'true', EXPENDITURE_CONTROLS_ENABLED: 'true' },
       mockNetworkFailFetch
     );
   } catch (err) {

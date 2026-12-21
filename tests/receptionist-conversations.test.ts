@@ -838,6 +838,10 @@ async function runSessionIsolationAndFailurePersistenceTests() {
 
   const originalFetch = globalThis.fetch;
   const originalWindow = (globalThis as any).window;
+  const prevWebAi = process.env.WEBSITE_AI_ENABLED;
+  const prevSpendCtrl = process.env.EXPENDITURE_CONTROLS_ENABLED;
+  process.env.WEBSITE_AI_ENABLED = 'true';
+  process.env.EXPENDITURE_CONTROLS_ENABLED = 'true';
 
   try {
     // Seed a historical pre-existing record sharing legacy rec-1de... ID across live and demo (Scenario I)
@@ -1104,6 +1108,10 @@ async function runSessionIsolationAndFailurePersistenceTests() {
     assert.equal(tabBLiveSummary.failed_count, 1, 'Tab B Live failed empty reply must show failed_count=1');
   } finally {
     globalThis.fetch = originalFetch;
+    if (prevWebAi === undefined) delete process.env.WEBSITE_AI_ENABLED;
+    else process.env.WEBSITE_AI_ENABLED = prevWebAi;
+    if (prevSpendCtrl === undefined) delete process.env.EXPENDITURE_CONTROLS_ENABLED;
+    else process.env.EXPENDITURE_CONTROLS_ENABLED = prevSpendCtrl;
     if (originalWindow === undefined) {
       delete (globalThis as any).window;
     } else {

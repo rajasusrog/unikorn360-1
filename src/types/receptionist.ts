@@ -153,6 +153,11 @@ export interface ReceptionistConversationRecord {
   conversation_status: ReceptionistConversationStatus;
   assigned_employee: string | null;
   enquiry_id: string | null;
+  human_takeover_active?: boolean;
+  human_takeover_at?: string | null;
+  human_takeover_by?: string | null;
+  opted_out?: boolean;
+  opted_out_at?: string | null;
   created_at: string;
   updated_at: string;
   last_message_at: string;
@@ -428,11 +433,23 @@ export interface CentralKnowledgeEngagementModel {
   bestFor: string;
 }
 
+export interface CentralKnowledgeBasic360Offer {
+  code: 'BASIC360';
+  name: string;
+  currency: 'INR';
+  websiteDevelopmentPrice: number;
+  monthlyManagementPrice: number;
+  promotionalInbox360Available: false;
+  promotionalInbox360Note: string;
+  scopeNote: string;
+}
+
 export interface CentralKnowledgeCommercialPolicies {
   pricingPolicy: string;
   unapprovedPricingRule: string;
   timelinePolicy: string;
   taxNote: string;
+  basic360Offer?: CentralKnowledgeBasic360Offer;
   supportedLanguages: ReceptionistLanguage[];
   engagementModels: CentralKnowledgeEngagementModel[];
   humanHandover: {

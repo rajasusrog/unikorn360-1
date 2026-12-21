@@ -239,6 +239,17 @@ async function runTests() {
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
 
+  // 7. Verify exact staging hostname support without wildcards
+  assert.equal(isRegisteredTurnstileHost('www.unikorn360.com', []), true);
+  assert.equal(
+    isRegisteredTurnstileHost('main.unikorn360-marketing-sandbox.pages.dev', ['main.unikorn360-marketing-sandbox.pages.dev']),
+    true
+  );
+  assert.equal(
+    isRegisteredTurnstileHost('evil.unikorn360-marketing-sandbox.pages.dev', ['main.unikorn360-marketing-sandbox.pages.dev', '*.pages.dev']),
+    false
+  );
+
   console.log('ALL TURNSTILE INTEGRATION TESTS PASSED!');
 }
 
