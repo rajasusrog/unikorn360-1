@@ -64,6 +64,9 @@ const LazyAdminLoginPage = lazy(() =>
 const LazySearchIntelligencePage = lazy(() =>
   import('./pages/admin/SearchIntelligencePage').then((m) => ({ default: m.SearchIntelligencePage }))
 );
+const LazySuperAdminPage = lazy(() =>
+  import('./pages/SuperAdminPage').then((m) => ({ default: m.SuperAdminPage }))
+);
 
 const RouteLoadingShell: React.FC<{ label: string; dark?: boolean }> = ({ label, dark = false }) => (
   <main
@@ -554,6 +557,18 @@ export default function App({ initialPath, initialSearch }: AppProps = {}) {
       return (
         <Suspense fallback={<RouteLoadingShell label="UNIKORN360 Search & Brand Intelligence" dark />}>
           <LazySearchIntelligencePage onNavigate={navigate} />
+        </Suspense>
+      );
+    }
+
+    // 6d. Inbox360 Platform Super Admin Console: /super-admin
+    if (currentPath === '/super-admin') {
+      if (typeof window === 'undefined') {
+        return <RouteLoadingShell label="Inbox360 Super Admin Console" dark />;
+      }
+      return (
+        <Suspense fallback={<RouteLoadingShell label="Inbox360 Super Admin Console" dark />}>
+          <LazySuperAdminPage onNavigate={navigate} />
         </Suspense>
       );
     }
