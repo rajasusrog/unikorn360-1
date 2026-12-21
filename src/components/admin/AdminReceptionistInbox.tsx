@@ -25,6 +25,7 @@ import {
 import { receptionistService } from '../../services/receptionistService';
 
 interface AdminReceptionistInboxProps {
+  whatsappFirst?: boolean;
   currentRole: 'superadmin' | 'admin' | 'evaluator';
 }
 
@@ -78,7 +79,7 @@ function getSenderBadgeLabel(senderType: ReceptionistSenderType, mode: 'live' | 
   }
 }
 
-export const AdminReceptionistInbox: React.FC<AdminReceptionistInboxProps> = ({ currentRole }) => {
+export const AdminReceptionistInbox: React.FC<AdminReceptionistInboxProps> = ({ currentRole, whatsappFirst = false }) => {
   const [conversations, setConversations] = useState<ReceptionistConversationRecord[]>([]);
   const [assignees, setAssignees] = useState<ReceptionistAdminAssigneeOption[]>([]);
   const [stats, setStats] = useState({
@@ -95,8 +96,8 @@ export const AdminReceptionistInbox: React.FC<AdminReceptionistInboxProps> = ({ 
 
   // Server-backed filter controls
   const [searchInput, setSearchInput] = useState('');
-  const [channelFilter, setChannelFilter] = useState<'all' | 'website' | 'whatsapp'>('all');
-  const [modeFilter, setModeFilter] = useState<'all' | 'live' | 'demo'>('all');
+  const [channelFilter, setChannelFilter] = useState<'all' | 'website' | 'whatsapp'>(whatsappFirst ? 'whatsapp' : 'all');
+  const [modeFilter, setModeFilter] = useState<'all' | 'live' | 'demo'>(whatsappFirst ? 'live' : 'all');
   const [statusFilter, setStatusFilter] = useState<'all' | ReceptionistConversationStatus>('all');
   const [languageFilter, setLanguageFilter] = useState<'all' | ReceptionistLanguage>('all');
 
@@ -148,6 +149,9 @@ export const AdminReceptionistInbox: React.FC<AdminReceptionistInboxProps> = ({ 
         language: languageFilter,
         search: searchInput
       });
+      if (whatsappFirst && data.storage !== 'supabase') {
+        throw new Error('Live conversation storage is unavailable.');
+      }
       setConversations(data.conversations);
       setAssignees(data.assignees || []);
       setStats(data.stats);
@@ -162,7 +166,7 @@ export const AdminReceptionistInbox: React.FC<AdminReceptionistInboxProps> = ({ 
     } finally {
       setLoading(false);
     }
-  }, [channelFilter, modeFilter, statusFilter, languageFilter, searchInput]);
+  }, [whatsappFirst, channelFilter, modeFilter, statusFilter, languageFilter, searchInput]);
 
   useEffect(() => {
     const timer = setTimeout(() => {

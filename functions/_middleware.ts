@@ -190,7 +190,8 @@ export async function onRequest(context: PagesFunctionContext): Promise<Response
   }
 
   // 4. Resolve authoritative route metadata and serve clean HTTP 200 (zero 308 trailing-slash bounces) or HTTP 404
-  const routeMeta = resolvePublicRouteMeta(pathname);
+  const inboxHost = host === 'inbox360.unikorn360.com';
+  const routeMeta = resolvePublicRouteMeta(inboxHost && pathname === '/' ? '/admin' : pathname);
 
   if (routeMeta.statusCode === 200) {
     const assetPath = routeMeta.pathname === '/' ? '/' : `${routeMeta.pathname}/`;
