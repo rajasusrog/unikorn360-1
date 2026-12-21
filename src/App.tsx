@@ -63,6 +63,9 @@ const LazyCreatorApplyPage = lazy(() =>
 const LazyCreatorSuccessPage = lazy(() =>
   import('./pages/creators/CreatorSuccessPage').then((m) => ({ default: m.CreatorSuccessPage }))
 );
+const LazyQuoteSuccessPage = lazy(() =>
+  import('./pages/QuoteSuccessPage').then((m) => ({ default: m.QuoteSuccessPage }))
+);
 const LazyCreatorStatusPage = lazy(() =>
   import('./pages/creators/CreatorStatusPage').then((m) => ({ default: m.CreatorStatusPage }))
 );
@@ -360,7 +363,7 @@ export default function App({ initialPath, initialSearch }: AppProps = {}) {
           />
 
           {/* Project enquiry */}
-          <ProjectEnquirySection />
+          <ProjectEnquirySection onNavigate={navigate} />
         </main>
       );
     }
@@ -550,6 +553,18 @@ export default function App({ initialPath, initialSearch }: AppProps = {}) {
       return (
         <Suspense fallback={<RouteLoadingShell label="UNIKORN360 Creator Application Confirmation" />}>
           <LazyCreatorSuccessPage onNavigate={navigate} search={currentSearch} />
+        </Suspense>
+      );
+    }
+
+    // 5b-ii. Quotation & Enquiry Confirmation: /quote-success
+    if (currentPath === '/quote-success') {
+      if (typeof window === 'undefined') {
+        return <RouteLoadingShell label="UNIKORN360 Quotation Confirmation" />;
+      }
+      return (
+        <Suspense fallback={<RouteLoadingShell label="UNIKORN360 Quotation Confirmation" />}>
+          <LazyQuoteSuccessPage onNavigate={navigate} />
         </Suspense>
       );
     }
@@ -795,12 +810,14 @@ export default function App({ initialPath, initialSearch }: AppProps = {}) {
         isOpen={reviewModalOpen}
         initialNeed={reviewModalInitialNeed}
         onClose={() => setReviewModalOpen(false)}
+        onNavigate={navigate}
       />
 
       <QuoteModal
         isOpen={quoteModalOpen}
         service={selectedQuoteService}
         onClose={() => setQuoteModalOpen(false)}
+        onNavigate={navigate}
       />
 
       <ServiceDetailModal

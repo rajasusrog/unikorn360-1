@@ -14,6 +14,7 @@ import { BUSINESS_INFO } from '../data/servicesData';
 import { WhatsAppSubmitButton } from './WhatsAppSubmitButton';
 import { WhatsAppMessagePreview } from './WhatsAppMessagePreview';
 import { loadBuyerEnquiryDraft, saveBuyerEnquiryDraft } from '../lib/enquiryDraft';
+import { submitQuoteOrEnquiry } from '../lib/quoteSubmission';
 
 export type QuoteModalTarget =
   | ServiceItem
@@ -28,6 +29,7 @@ interface QuoteModalProps {
   isOpen: boolean;
   service: QuoteModalTarget | null;
   onClose: () => void;
+  onNavigate?: (path: string) => void;
 }
 
 function isCatalogItem(obj: any): obj is ServiceCatalogItem {
@@ -43,7 +45,8 @@ function isCatalogWrapper(
 export const QuoteModal: React.FC<QuoteModalProps> = ({
   isOpen,
   service,
-  onClose
+  onClose,
+  onNavigate
 }) => {
   const initialDraft = loadBuyerEnquiryDraft();
   const [name, setName] = useState(() => initialDraft.name || '');
@@ -165,8 +168,11 @@ ${notes.trim() ? `• Requirements / Notes: ${notes.trim()}\n` : ''}
 Please share the scope of work and quotation details.`;
   };
 
-  const handlePrepareWhatsApp = (e: React.FormEvent) => {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handlePrepareWhatsApp = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setErrorMessage('');
 
     saveBuyerEnquiryDraft({
@@ -189,7 +195,35 @@ Please share the scope of work and quotation details.`;
       return;
     }
 
-    setPreparedMessage(buildWhatsAppMessage());
+    setIsSubmitting(true);
+    try {
+      const message = buildWhatsAppMessage();
+      await submitQuoteOrEnquiry({
+        sourceSurface: 'quote_modal',
+        pageUrl: typeof window !== 'undefined' ? window.location.pathname : '/',
+        customerName: name,
+        contactNumber: phone,
+        email,
+        businessName,
+        serviceRequired: normalized.title,
+        packageLabel: activePackage?.name || 'Standard / Custom Scope',
+        priceLabel: priceDisplay,
+        notes: [businessType ? `Sector: ${businessType}` : '', urgency ? `Timeline: ${urgency}` : '', notes.trim()]
+          .filter(Boolean)
+          .join(' | '),
+        whatsappMessage: message
+      });
+      setPreparedMessage(null);
+      onClose();
+      if (onNavigate) {
+        onNavigate('/quote-success');
+      } else if (typeof window !== 'undefined') {
+        window.history.pushState({}, '', '/quote-success');
+        window.dispatchEvent(new PopStateEvent('popstate'));
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleClose = () => {

@@ -148,6 +148,7 @@ function isKnownCaseSensitiveRoute(cleanLower: string): boolean {
     cleanLower === '/creators/apply' ||
     cleanLower === '/creators/success' ||
     cleanLower === '/creators/status' ||
+    cleanLower === '/quote-success' ||
     cleanLower === '/solutions' ||
     cleanLower === '/resources' ||
     cleanLower === '/about' ||
@@ -697,6 +698,21 @@ export function resolvePublicRouteMeta(
       title: 'Application Received — UNIKORN360 Creator Network',
       description: 'Your creator network application has been recorded.',
       canonicalUrl: `${CANONICAL_ORIGIN}/creators/success`,
+      robots: NOINDEX_ROBOTS,
+      ogType: 'website',
+      ogImage: DEFAULT_OG_IMAGE,
+      isIndexable: false,
+      schema: null
+    };
+  }
+
+  if (pathname === '/quote-success') {
+    return {
+      statusCode: 200,
+      pathname: '/quote-success',
+      title: 'Quotation Request Confirmed — UNIKORN360',
+      description: 'Confirmation page for submitted UNIKORN360 quotation and project enquiry requests.',
+      canonicalUrl: `${CANONICAL_ORIGIN}/quote-success`,
       robots: NOINDEX_ROBOTS,
       ogType: 'website',
       ogImage: DEFAULT_OG_IMAGE,
