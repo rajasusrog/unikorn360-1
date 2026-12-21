@@ -1081,7 +1081,7 @@ export const ReceptionistWidget: React.FC<ReceptionistWidgetProps> = ({
                   onClick={() => setShowQuickActions((prev) => !prev)}
                   className="w-full flex items-center justify-between text-xs font-semibold text-[#0B1426] cursor-pointer"
                 >
-                  <span>Quick Topics (10 Actions)</span>
+                  <span>Quick Topics ({RECEPTIONIST_QUICK_ACTIONS.length} Actions)</span>
                   {showQuickActions ? (
                     <ChevronUp className="w-4 h-4 text-[#526176]" />
                   ) : (

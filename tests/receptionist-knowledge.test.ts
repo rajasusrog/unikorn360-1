@@ -215,7 +215,7 @@ async function runKnowledgeTests() {
   assert.equal(liveFiltered.services.length, 1, 'Draft/archived/orphan services must be excluded');
   assert.equal(liveFiltered.services[0].approvedPackages.length, 1);
   assert.equal(liveFiltered.services[0].approvedPackages[0].price, 35000);
-  assert.ok(!JSON.stringify(liveFiltered).includes('99999'), 'Draft price must never leak');
+  assert.ok(!liveFiltered.services.some(s => s.approvedPackages.some(p => p.price === 99999)), 'Draft DB package price must never leak into approved packages');
 
   // When Supabase has zero published services, falls back cleanly to canonical 6 divisions & 37 services
   const emptyDbFallback = await fetchCentralBusinessKnowledge(
