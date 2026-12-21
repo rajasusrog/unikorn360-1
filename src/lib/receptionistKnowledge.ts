@@ -1,3 +1,4 @@
+import { COMMERCIAL_PAGES, COMMERCIAL_CATALOGUE_VERSION, commercialWorkerDescription, commercialPackagePrice, findCommercialPage } from '../data/commercialKnowledge';
 import { BUSINESS_INFO, ENGAGEMENT_MODELS } from '../data/servicesData';
 import { SEED_DIVISIONS, SEED_SERVICES } from '../data/seedData';
 import { UNIKORN_FOUR_PRODUCTS } from '../data/productsData';
@@ -6,7 +7,7 @@ import type {
   ServiceDivision,
   ServicePackage
 } from '../types/database';
-import {
+import type {
   CentralBusinessKnowledgeResponse,
   CentralKnowledgeApprovedPackage,
   CentralKnowledgeBasic360Offer,
@@ -45,49 +46,49 @@ export const RECEPTIONIST_QUICK_ACTIONS: ReceptionistQuickAction[] = [
   {
     id: 'website-development',
     label: 'Website Development',
-    prompt: 'I need help with Website Development for my business.',
+    prompt: 'I need help with BUILD360 Website Development for my business.',
     serviceLabel: 'Website Development'
   },
   {
     id: 'software-development',
     label: 'Software Development',
-    prompt: 'I am looking for Custom Software or Web Application Development.',
+    prompt: 'I am looking for BUILD360 Custom Software or Web Application Development.',
     serviceLabel: 'Custom Software Development'
   },
   {
     id: 'ai-automation',
     label: 'AI & Automation',
-    prompt: 'Tell me about your AI & Workflow Automation services.',
+    prompt: 'Tell me about AUTOMATE360 AI & Workflow Automation services.',
     serviceLabel: 'AI & Automation'
   },
   {
     id: 'whatsapp-automation',
     label: 'WhatsApp Automation',
-    prompt: 'How can UNIKORN360 help with WhatsApp Automation and CRM follow-ups?',
+    prompt: 'How can AUTOMATE360 help with WhatsApp Automation and CRM follow-ups?',
     serviceLabel: 'WhatsApp Automation'
   },
   {
     id: 'cybersecurity',
     label: 'Cybersecurity',
-    prompt: 'I want to know about Cybersecurity, application security audits, and maintenance.',
+    prompt: 'I want to know about SECURE360 cybersecurity, application security audits, and maintenance.',
     serviceLabel: 'Cybersecurity & Maintenance'
   },
   {
     id: 'digital-marketing',
     label: 'Digital Marketing',
-    prompt: 'What Digital Marketing, SEO, and Creator Campaign services do you offer?',
+    prompt: 'What GROW360 Digital Marketing and SEO services do you offer?',
     serviceLabel: 'Digital Marketing & Creator Campaigns'
   },
   {
     id: 'business-documentation',
     label: 'Business Documentation',
-    prompt: 'I need support with Business Setup, GST, DPR, or Business Documentation.',
+    prompt: 'I need SETUP360 support with Business Setup, GST, DPR, or Business Documentation.',
     serviceLabel: 'Business Setup & Documentation'
   },
   {
     id: 'business-consulting',
     label: 'Business Consulting',
-    prompt: 'Tell me about your Research, Feasibility, and Business Strategy Consulting.',
+    prompt: 'Tell me about RESEARCH360, feasibility and business strategy consulting.',
     serviceLabel: 'Research & Business Consulting'
   },
   {
@@ -96,6 +97,12 @@ export const RECEPTIONIST_QUICK_ACTIONS: ReceptionistQuickAction[] = [
     prompt: 'Show me UNIKORN360 standalone software products.',
     serviceLabel: 'UNIKORN360 Software Products'
   },
+  ...COMMERCIAL_PAGES.filter(p => ['INFLUENCE360', 'INDUSTRY360', 'PROFESSION360', 'LIFE360'].includes(p.code)).map(p => ({
+    id: 'commercial-' + p.code.toLowerCase(),
+    label: p.code,
+    prompt: 'Tell me about ' + p.code + ' — ' + p.name,
+    serviceLabel: p.code + ' — ' + p.name
+  })),
   {
     id: 'talk-to-human',
     label: 'Talk to Human',
@@ -118,6 +125,7 @@ export const RECEPTIONIST_SERVICE_OPTIONS: string[] = [
   'Deeds360 (Software Product)',
   'Property360 (Software Product)',
   'Advocate360 (Software Product)',
+  ...COMMERCIAL_PAGES.map(p => p.code + ' — ' + p.name),
   'Other / General Business Enquiry'
 ];
 
@@ -173,6 +181,7 @@ export const APPROVED_PUBLIC_LINKS: Map<string, RecommendedLink> = (() => {
     });
   }
 
+  for (const page of COMMERCIAL_PAGES) map.set(page.path, { label: page.code + ' — ' + page.name, path: page.path });
   return map;
 })();
 
@@ -200,7 +209,7 @@ export function sanitizeRecommendedLinks(rawLinks: unknown): RecommendedLink[] {
 }
 
 export const CENTRAL_KNOWLEDGE_SCHEMA_VERSION = '1.0' as const;
-export const CENTRAL_KNOWLEDGE_DATA_VERSION = 'unikorn360-knowledge-2026-11';
+export const CENTRAL_KNOWLEDGE_DATA_VERSION = 'unikorn360-knowledge-2026-12-commercial';
 
 export const APPROVED_BASIC360_OFFER: CentralKnowledgeBasic360Offer = {
   code: 'BASIC360',
@@ -343,6 +352,18 @@ export function assembleCentralBusinessKnowledge(
     };
   });
 
+  // Keep legacy service IDs and links intact. Append dedicated pages as a compatibility
+  // projection for deployed Inbox360/Reception360 readers of divisions[].shortDescription.
+  for (const [index, page] of COMMERCIAL_PAGES.entries()) {
+    divisions.push({
+      id: 'commercial-' + page.code.toLowerCase(), slug: page.code.toLowerCase(),
+      name: page.code, displayOrder: 100 + index,
+      shortDescription: commercialWorkerDescription(page),
+      fullDescription: page.summary, path: page.path, url: websiteOrigin + page.path,
+      publishedServiceCount: 0
+    });
+  }
+
   const services: CentralKnowledgeService[] = filteredServices.map((svc) => {
     const parent = divisionById.get(svc.division_id)!;
     const svcPath = `/services/${parent.slug}/${svc.slug}`;
@@ -425,7 +446,15 @@ export function assembleCentralBusinessKnowledge(
     counts: {
       divisions: divisions.length,
       services: services.length,
-      products: products.length
+      products: products.length,
+      commercialPages: COMMERCIAL_PAGES.length,
+      commercialPackages: COMMERCIAL_PAGES.reduce((sum, p) => sum + p.packages.length, 0)
+    },
+    commercialCatalogue: {
+      version: COMMERCIAL_CATALOGUE_VERSION,
+      pageCount: COMMERCIAL_PAGES.length,
+      packageCount: COMMERCIAL_PAGES.reduce((sum, page) => sum + page.packages.length, 0),
+      pages: COMMERCIAL_PAGES.map(page => ({ ...page, url: websiteOrigin + page.path }))
     },
     company: {
       brand: BUSINESS_INFO.brand,
@@ -472,7 +501,7 @@ export function assembleCentralBusinessKnowledge(
       pricingPolicy:
         'All custom projects, software deployments, and enterprise retainers are scoped after requirement review with an itemized written commercial proposal.',
       unapprovedPricingRule:
-        'Never quote unapproved pricing, estimated discounts, or unpublished package fees. Draft commercial packages are excluded until formally approved.',
+        'Never quote unpublished fees or discounts. Dedicated page prices marked indicative/preview are non-binding reference figures, not approved commitments; research is quotation-only. Confirm final scope, exclusions and fees in writing.',
       timelinePolicy:
         'Delivery timelines depend on final scope sign-off, client content readiness, and integration dependencies; exact schedules are confirmed in writing.',
       taxNote: 'Applicable Indian GST (18%) applies on commercial invoices as per statutory norms.',
@@ -516,6 +545,13 @@ export function buildUnikornKnowledgeContext(): string {
     })
     .join('\n\n');
 
+  const detailedCatalogue = kb.commercialCatalogue.pages.map(page =>
+    page.code + ' (' + page.path + '): ' + page.summary + '\n' +
+    page.packages.map(plan => plan.name + ': ' + commercialPackagePrice(page, plan) +
+      '; ' + plan.inclusions.join('; ')).join('\n') +
+    '\nPricing: ' + page.pricingNote + '\nSafeguards: ' + page.safeguards
+  ).join('\n\n');
+
   const productsSummary = kb.products
     .map(
       (p) =>
@@ -544,8 +580,11 @@ APPROVED WEBSITE OFFER — ${APPROVED_BASIC360_OFFER.code}:
 - Promotional Inbox360 Rule: ${APPROVED_BASIC360_OFFER.promotionalInbox360Note}
 - Strict Scope Rule: ${APPROVED_BASIC360_OFFER.scopeNote}
 
-SIX SERVICE DIVISIONS & PUBLISHED CATALOGUE (Directory: /services):
+LEGACY SERVICE DIRECTORY AND TEN DEDICATED COMMERCIAL PAGES (35 five-tier packages) (Directory: /services):
 ${divisionsSummary}
+
+DETAILED COMMERCIAL CATALOGUE (reference figures, never binding quotations):
+${detailedCatalogue}
 `.trim();
 }
 
@@ -723,7 +762,31 @@ export function generateDemoReceptionistReply(
     quickId === 'talk-to-human' ||
     /(human|person|agent|call me|whatsapp|talk to|speak to|representative|pesanum|baat karni|மனிதர்|தொடர்பு)/i.test(lower);
 
-  if (isDiscountOrFreeInboxAsk) {
+  const commercialPage = findCommercialPage(text);
+  // Named packages must use the dedicated page, not generic legacy website pricing.
+  // Keep the existing multilingual BASIC360 and discount/human safety paths.
+  const explicitTier = text.match(/\b(basic|standard|premium|ultra|elite)(?:360)?\b/i)?.[1]?.toLowerCase();
+  if (commercialPage && !isDiscountOrFreeInboxAsk && !/(talk to human|speak to|call me|representative)/i.test(text) && quickId !== 'talk-to-human' &&
+      !(commercialPage.code === 'BUILD360' && explicitTier === 'basic')) {
+    const plan = commercialPage.packages.find(p => p.id === explicitTier);
+    const details = plan
+      ? plan.name + ': ' + commercialPackagePrice(commercialPage, plan) + '\n' + plan.inclusions.join('; ')
+      : commercialPage.summary + '\n' + (commercialPage.packages.length ? commercialPage.packages.map(p => p.name + ': ' + commercialPackagePrice(commercialPage, p)).join('\n') : commercialPage.pricingNote);
+    const qualification = lang === 'ta' ? 'இறுதி கட்டணமும் பணியின் வரம்பும் எழுத்துப்பூர்வ மதிப்பீட்டில் உறுதி செய்யப்படும்.' :
+      lang === 'tanglish' ? 'Final scope and fees written quotation-la confirm pannuvom.' :
+      lang === 'hi' ? 'अंतिम शुल्क और कार्य का दायरा लिखित प्रस्ताव में तय होगा।' :
+      'Final scope and fees are confirmed in a written quotation.';
+    reply = details + '\n' + commercialPage.pricingNote + '\n' + commercialPage.safeguards + '\n' + qualification + '\nhttps://www.unikorn360.com' + commercialPage.path;
+    recommendedLinks = [{ label: commercialPage.code, path: commercialPage.path }];
+    suggestEnquiryForm = true;
+    suggestHumanHandover = commercialPage.pricingStatus === 'quotation';
+    extracted.serviceRequired = commercialPage.code + ' — ' + commercialPage.name;
+  } else if (isDiscountOrFreeInboxAsk && commercialPage && commercialPage.code !== 'BUILD360') {
+    suggestHumanHandover = true;
+    suggestEnquiryForm = true;
+    recommendedLinks = [{ label: commercialPage.code, path: commercialPage.path }, { label: 'Contact UNIKORN360', path: '/contact' }];
+    reply = commercialPage.code + ': We cannot promise unapproved discounts, free software or unverified benefits. Please request a written quotation from our team.';
+  } else if (isDiscountOrFreeInboxAsk) {
     suggestHumanHandover = true;
     suggestEnquiryForm = true;
     recommendedLinks = [
@@ -922,8 +985,12 @@ export function generateDemoReceptionistReply(
         'नमस्ते! UNIKORN360 Business Intelligence में आपका स्वागत है। हम वेबसाइट और सॉफ्टवेयर डेवलपमेंट, AI व WhatsApp ऑटोमेशन, साइबर सुरक्षा, डिजिटल मार्केटिंग, बिज़नेस कंसल्टिंग, डॉक्यूमेंटेशन और हमारे 4 सॉफ्टवेयर प्रोडक्ट्स में आपकी कैसे मदद कर सकते हैं?';
     } else {
       reply =
-        'Welcome to UNIKORN360 Business Intelligence. We help businesses across six service divisions — Websites & Software, Security & Maintenance, Marketing & Creator Campaigns, AI & Automation, Research & Strategy, and Business Setup & Documentation — plus four standalone software products. Which area would you like help with today?';
+        'Welcome to UNIKORN360 Business Intelligence. We help businesses across 10 dedicated commercial service pages and 35 five-tier packages, plus four standalone software products. Which area would you like help with today?';
     }
+  }
+
+  if (commercialPage && !recommendedLinks.some(link => link.path === commercialPage.path)) {
+    recommendedLinks = [{ label: commercialPage.code, path: commercialPage.path }, ...recommendedLinks].slice(0, 3);
   }
 
   return {
@@ -990,6 +1057,16 @@ export function inferReceptionistMetadataFromConversation(
       candidateLinks.push({ label: label || entry.label, path: entry.path });
     }
   };
+
+  const explicitPage = findCommercialPage(userMessage);
+  if (explicitPage) {
+    extractedFields.serviceRequired = extractedFields.serviceRequired || explicitPage.code + ' — ' + explicitPage.name;
+    pushApproved(explicitPage.path);
+  } else {
+    for (const page of COMMERCIAL_PAGES) {
+      if (combined.includes(page.path) || combined.includes(page.code.toLowerCase())) pushApproved(page.path);
+    }
+  }
 
   if (
     quickId === 'explore-software-products' ||

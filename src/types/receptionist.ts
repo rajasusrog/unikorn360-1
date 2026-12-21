@@ -1,3 +1,4 @@
+import type { CommercialKnowledgePage } from '../data/commercialKnowledge';
 import type {
   BillingPeriod,
   PriceType,
@@ -484,6 +485,14 @@ export interface CentralBusinessKnowledgeResponse {
     divisions: number;
     services: number;
     products: number;
+    commercialPages: number;
+    commercialPackages: number;
+  };
+  commercialCatalogue: {
+    version: string;
+    pageCount: number;
+    packageCount: number;
+    pages: (CommercialKnowledgePage & { url: string })[];
   };
   company: CentralKnowledgeCompany;
   divisions: CentralKnowledgeDivision[];

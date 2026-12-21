@@ -3,6 +3,7 @@ import {
   ArrowRight, BarChart3, Building2, Check, ClipboardCheck, Droplets,
   Factory, FileCheck2, Globe, HardHat, ShieldCheck, Workflow
 } from 'lucide-react';
+import { INDUSTRY360_PACKAGES as packages } from '../data/industry360';
 import { SEOHead } from '../components/SEOHead';
 import { resolvePublicRouteMeta } from '../lib/seo';
 
@@ -15,13 +16,7 @@ const capabilities = [
   { title: 'Data security & management reporting', icon: ShieldCheck, description: 'Set up appropriate access controls, backups, approval workflows and reporting for the factory’s own business information.', deliverable: 'Access and backup plan, management dashboard' }
 ];
 
-const packages = [
-  { name: 'ASSESS360', price: '₹4,999', purpose: 'Understand where to start', items: ['Business and process discovery', 'Existing document and systems inventory', 'Prioritized improvement roadmap'] },
-  { name: 'COMPLIANCE360', price: '₹9,999', purpose: 'Organize compliance administration', items: ['Structured document register', 'Renewal and task reminders', 'Evidence and follow-up checklist'] },
-  { name: 'RECOVERY360', price: '₹24,999', purpose: 'Coordinate corrective-action work', items: ['Gap and responsibility tracker', 'Evidence and progress workspace', 'Management readiness summary'] },
-  { name: 'MODERNIZE360', price: '₹49,999+', purpose: 'Digitize the factory’s workflows', items: ['Scoped production or inventory module', 'Business data and approval workflows', 'Management dashboard and training'] },
-  { name: 'ENTERPRISE360', price: 'Custom quote', purpose: 'Integrate larger or multi-unit needs', items: ['Multi-site discovery and architecture', 'Integration roadmap and access roles', 'Phased implementation proposal'] }
-];
+
 
 const stages = ['Operating normally', 'Improvement or audit preparation', 'Temporarily paused / recovery planning', 'New unit or expansion', 'Not sure yet'];
 const sectors = ['Not selected / discuss during consultation', 'Leather / tannery', 'Leather goods / footwear', 'Textiles / garments', 'Engineering / manufacturing', 'Other industrial business'];
