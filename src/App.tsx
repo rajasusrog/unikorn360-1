@@ -158,9 +158,12 @@ export default function App({ initialPath, initialSearch }: AppProps = {}) {
 
   const [selectedCategoryKey, setSelectedCategoryKey] = useState('bi-dashboards');
 
+  const [saasHydrated, setSaasHydrated] = useState(false);
+
   // Normalize any legacy or trailing-slash URL in browser history on initial load & popstate
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    setSaasHydrated(true);
 
     const rawUrl = `${window.location.pathname || '/'}${window.location.search || ''}`;
     const canonical = resolveCanonicalRedirect(rawUrl);
@@ -625,50 +628,35 @@ export default function App({ initialPath, initialSearch }: AppProps = {}) {
       );
     }
 
-    // 6d. Inbox360 Platform Super Admin Console: /super-admin
-    if (currentPath === '/super-admin') {
-      if (typeof window === 'undefined') {
-        return <RouteLoadingShell label="Inbox360 Super Admin Console" dark />;
+    // 6d–6g. Inbox360 SaaS Console & Workspace Routes (client-mounted after identical SSR shell to avoid React #418)
+    if (
+      currentPath === '/super-admin' ||
+      currentPath === '/workspace/settings' ||
+      currentPath === '/workspace/inbox' ||
+      currentPath === '/widget-demo'
+    ) {
+      const label =
+        currentPath === '/super-admin'
+          ? 'Inbox360 Super Admin Console'
+          : currentPath === '/workspace/settings'
+            ? 'Inbox360 Workspace Settings'
+            : currentPath === '/workspace/inbox'
+              ? 'Inbox360 Workspace Inbox'
+              : 'Inbox360 Widget Demo';
+      if (!saasHydrated) {
+        return <RouteLoadingShell label={label} dark />;
       }
       return (
-        <Suspense fallback={<RouteLoadingShell label="Inbox360 Super Admin Console" dark />}>
-          <LazySuperAdminPage onNavigate={navigate} />
-        </Suspense>
-      );
-    }
-
-    // 6e. Inbox360 Client Configuration Portal: /workspace/settings
-    if (currentPath === '/workspace/settings') {
-      if (typeof window === 'undefined') {
-        return <RouteLoadingShell label="Inbox360 Workspace Settings" dark />;
-      }
-      return (
-        <Suspense fallback={<RouteLoadingShell label="Inbox360 Workspace Settings" dark />}>
-          <LazyWorkspaceSettingsPage onNavigate={navigate} />
-        </Suspense>
-      );
-    }
-
-    // 6f. Inbox360 Client Employee Workspace: /workspace/inbox
-    if (currentPath === '/workspace/inbox') {
-      if (typeof window === 'undefined') {
-        return <RouteLoadingShell label="Inbox360 Workspace Inbox" dark />;
-      }
-      return (
-        <Suspense fallback={<RouteLoadingShell label="Inbox360 Workspace Inbox" dark />}>
-          <LazyWorkspaceInboxPage onNavigate={navigate} />
-        </Suspense>
-      );
-    }
-
-    // 6g. Inbox360 Multi-Tenant Widget Demo: /widget-demo
-    if (currentPath === '/widget-demo') {
-      if (typeof window === 'undefined') {
-        return <RouteLoadingShell label="Inbox360 Widget Demo" dark />;
-      }
-      return (
-        <Suspense fallback={<RouteLoadingShell label="Inbox360 Widget Demo" dark />}>
-          <LazyWidgetDemoPage onNavigate={navigate} />
+        <Suspense fallback={<RouteLoadingShell label={label} dark />}>
+          {currentPath === '/super-admin' ? (
+            <LazySuperAdminPage onNavigate={navigate} />
+          ) : currentPath === '/workspace/settings' ? (
+            <LazyWorkspaceSettingsPage onNavigate={navigate} />
+          ) : currentPath === '/workspace/inbox' ? (
+            <LazyWorkspaceInboxPage onNavigate={navigate} />
+          ) : (
+            <LazyWidgetDemoPage onNavigate={navigate} />
+          )}
         </Suspense>
       );
     }

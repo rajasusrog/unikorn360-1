@@ -77,17 +77,38 @@ export async function onRequestPost(context: { request: Request; env: Receptioni
   });
 
   if (action === 'request_export') {
+    const [wsRes, convRes, enqRes, subRes, invRes] = await Promise.all([
+      fetch(`${check.cfg.url}/rest/v1/inbox360_workspaces?select=id,slug,name,workspace_type,lifecycle_status,business_profile,knowledge_config,catalogue_config,workspace_settings&id=eq.${encodeURIComponent(wsId)}&limit=1`, { headers }),
+      fetch(`${check.cfg.url}/rest/v1/receptionist_conversations?select=*&workspace_id=eq.${encodeURIComponent(wsId)}&limit=200`, { headers }),
+      fetch(`${check.cfg.url}/rest/v1/receptionist_enquiries?select=*&workspace_id=eq.${encodeURIComponent(wsId)}&limit=200`, { headers }),
+      fetch(`${check.cfg.url}/rest/v1/inbox360_workspace_subscriptions?select=*&workspace_id=eq.${encodeURIComponent(wsId)}`, { headers }),
+      fetch(`${check.cfg.url}/rest/v1/inbox360_invoices?select=*&workspace_id=eq.${encodeURIComponent(wsId)}`, { headers })
+    ]);
+    const bundle = {
+      exportVersion: '1.0',
+      exportedAt: new Date().toISOString(),
+      workspaceId: wsId,
+      workspace: (wsRes.ok ? await wsRes.json().catch(() => []) : [])[0] || null,
+      conversations: convRes.ok ? await convRes.json().catch(() => []) : [],
+      enquiries: enqRes.ok ? await enqRes.json().catch(() => []) : [],
+      subscriptions: subRes.ok ? await subRes.json().catch(() => []) : [],
+      invoices: invRes.ok ? await invRes.json().catch(() => []) : []
+    };
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(bundle)));
+    const checksumSha256 = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+
     const expRes = await fetch(`${check.cfg.url}/rest/v1/inbox360_data_export_requests`, {
       method: 'POST',
       headers,
       body: JSON.stringify({
         workspace_id: wsId,
         requested_by: check.user.id,
-        status: 'ready'
+        status: 'ready',
+        checksum_sha256: checksumSha256
       })
     });
     if (!expRes.ok) return json({ error: 'Failed to create export request.' }, 400);
-    return json({ ok: true, exportRequest: (await expRes.json().catch(() => []))[0] || null }, 201);
+    return json({ ok: true, exportRequest: (await expRes.json().catch(() => []))[0] || null, checksumSha256, bundle }, 201);
   }
 
   if (action === 'request_closure') {
@@ -98,6 +119,30 @@ export async function onRequestPost(context: { request: Request; env: Receptioni
     if (!phrase.startsWith('CLOSE ')) {
       return json({ error: 'Confirmation phrase must match CLOSE <workspace_slug>.' }, 400);
     }
+    const nowIso = new Date().toISOString();
+    await Promise.all([
+      fetch(`${check.cfg.url}/rest/v1/inbox360_workspace_channels?workspace_id=eq.${encodeURIComponent(wsId)}`, {
+        method: 'PATCH',
+        headers,
+        body: JSON.stringify({ status: 'inactive', onboarding_state: 'DISCONNECTED', updated_at: nowIso })
+      }),
+      fetch(`${check.cfg.url}/rest/v1/inbox360_workspace_credentials?workspace_id=eq.${encodeURIComponent(wsId)}`, {
+        method: 'PATCH',
+        headers,
+        body: JSON.stringify({ status: 'revoked', revoked_at: nowIso, updated_at: nowIso })
+      }),
+      fetch(`${check.cfg.url}/rest/v1/inbox360_workspace_subscriptions?workspace_id=eq.${encodeURIComponent(wsId)}`, {
+        method: 'PATCH',
+        headers,
+        body: JSON.stringify({ subscription_status: 'closed', auto_renew_authorized: false, updated_at: nowIso })
+      }),
+      fetch(`${check.cfg.url}/rest/v1/inbox360_workspaces?id=eq.${encodeURIComponent(wsId)}`, {
+        method: 'PATCH',
+        headers,
+        body: JSON.stringify({ lifecycle_status: 'archived', updated_at: nowIso })
+      })
+    ]);
+
     const clsRes = await fetch(`${check.cfg.url}/rest/v1/inbox360_account_closure_requests`, {
       method: 'POST',
       headers,
@@ -105,7 +150,7 @@ export async function onRequestPost(context: { request: Request; env: Receptioni
         workspace_id: wsId,
         requested_by: check.user.id,
         confirmation_phrase: phrase,
-        status: 'requested'
+        status: 'closed'
       })
     });
     if (!clsRes.ok) return json({ error: 'Failed to record closure request.' }, 400);

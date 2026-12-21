@@ -211,7 +211,10 @@ export async function onRequest(context: PagesFunctionContext): Promise<Response
           url.hostname === 'main.unikorn360-marketing-sandbox.pages.dev' ||
           url.hostname.endsWith('.unikorn360-marketing-sandbox.pages.dev')
             ? 'https://inbox360-whatsapp-webhook-staging.raj-asusrog.workers.dev'
-            : undefined
+            : url.hostname === 'inbox360-saas-acceptance.pages.dev' ||
+                url.hostname.endsWith('.inbox360-saas-acceptance.pages.dev')
+              ? 'https://inbox360-saas-acceptance.raj-asusrog.workers.dev'
+              : undefined
       });
       if (!routeMeta.isIndexable || previewHost) {
         headers.set('X-Robots-Tag', 'noindex, nofollow');
@@ -241,7 +244,10 @@ export async function onRequest(context: PagesFunctionContext): Promise<Response
       url.hostname === 'main.unikorn360-marketing-sandbox.pages.dev' ||
       url.hostname.endsWith('.unikorn360-marketing-sandbox.pages.dev')
         ? 'https://inbox360-whatsapp-webhook-staging.raj-asusrog.workers.dev'
-        : undefined
+        : url.hostname === 'inbox360-saas-acceptance.pages.dev' ||
+            url.hostname.endsWith('.inbox360-saas-acceptance.pages.dev')
+          ? 'https://inbox360-saas-acceptance.raj-asusrog.workers.dev'
+          : undefined
   });
 
   if (notFoundRes.ok) {

@@ -122,6 +122,33 @@ export async function onRequestPost(context: { request: Request; env: Receptioni
     return json({ ok: true, subscription: created[0] }, 201);
   }
 
+  if (action === 'consume_synthetic_quota') {
+    const workspaceId = String(body?.workspace_id || '').trim();
+    const periodKey = String(body?.period_key || '').trim();
+    const metric = String(body?.metric || 'ai_requests').trim();
+    const limit = Math.max(0, Math.trunc(Number(body?.limit ?? 3)));
+    if (!workspaceId || !periodKey) {
+      return json({ error: 'workspace_id and period_key are required.' }, 400);
+    }
+    const rpcRes = await fetch(`${check.cfg.url}/rest/v1/rpc/inbox360_check_and_consume_quota`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        p_workspace_id: workspaceId,
+        p_period_key: periodKey,
+        p_metric: metric,
+        p_increment: 1,
+        p_limit: limit
+      })
+    });
+    const rows = (await rpcRes.json().catch(() => [])) as Array<{ allowed: boolean; current_used: number; quota_limit: number; reason: string }>;
+    if (!rpcRes.ok || !Array.isArray(rows) || !rows[0]) {
+      return json({ error: 'Quota RPC failed.' }, 502);
+    }
+    const row = rows[0];
+    return json({ ok: row.allowed, ...row }, row.allowed ? 200 : 429);
+  }
+
   return json({ error: 'Unsupported subscription action.' }, 400);
 }
 
