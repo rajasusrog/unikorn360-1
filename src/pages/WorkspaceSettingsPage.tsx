@@ -25,7 +25,9 @@ export const WorkspaceSettingsPage: React.FC<WorkspaceSettingsPageProps> = ({ on
   });
 
   const [activeWsId, setActiveWsId] = useState<string>(workspaces[1]?.workspaceId || workspaces[0]?.workspaceId || '');
-  const [tab, setTab] = useState<'branding' | 'knowledge' | 'catalogue' | 'showroom' | 'qualification' | 'team' | 'usage' | 'widget'>('branding');
+  const [tab, setTab] = useState<'branding' | 'knowledge' | 'catalogue' | 'showroom' | 'whatsapp' | 'qualification' | 'team' | 'usage' | 'widget'>('branding');
+  const [waMode, setWaMode] = useState<'new_cloud_api' | 'coexistence_biz_app' | 'existing_cloud_api'>('new_cloud_api');
+  const [waState, setWaState] = useState<string>('NOT_CONNECTED');
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
   const [previewInput, setPreviewInput] = useState('');
   const [previewReply, setPreviewReply] = useState<string | null>(null);
@@ -90,7 +92,7 @@ export const WorkspaceSettingsPage: React.FC<WorkspaceSettingsPageProps> = ({ on
         )}
 
         <nav className="flex flex-wrap gap-2">
-          {(['branding', 'knowledge', 'catalogue', 'showroom', 'qualification', 'team', 'usage', 'widget'] as const).map((t) => (
+          {(['branding', 'knowledge', 'catalogue', 'showroom', 'whatsapp', 'qualification', 'team', 'usage', 'widget'] as const).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
@@ -255,6 +257,71 @@ export const WorkspaceSettingsPage: React.FC<WorkspaceSettingsPageProps> = ({ on
                     {b.title}
                   </span>
                 ))}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {tab === 'whatsapp' && (
+          <section className="space-y-4 rounded-xl border border-slate-800 bg-[#0B172A] p-5 text-xs">
+            <div className="flex flex-wrap justify-between items-center gap-3 border-b border-slate-800 pb-3">
+              <div>
+                <h2 className="text-sm font-bold">WhatsApp Business Connection (Embedded Signup)</h2>
+                <p className="text-slate-400">Separate states: Configuration vs Provider Authorization vs Operational Activation</p>
+              </div>
+              <span className="px-2.5 py-1 rounded bg-slate-800 border border-slate-700 font-semibold text-amber-300">
+                State: {ws.channels.whatsappConnected ? 'CONNECTED' : waState}
+              </span>
+            </div>
+
+            <div className="grid md:grid-cols-2 gap-4">
+              <div className="space-y-3 rounded-lg border border-slate-800 bg-slate-900/60 p-4">
+                <p className="font-semibold text-amber-400">Onboarding Mode</p>
+                <select
+                  aria-label="WhatsApp Onboarding Mode"
+                  value={waMode}
+                  onChange={(e) => setWaMode(e.target.value as 'new_cloud_api' | 'coexistence_biz_app' | 'existing_cloud_api')}
+                  className="w-full rounded bg-slate-950 border border-slate-700 px-3 py-2 text-xs"
+                >
+                  <option value="new_cloud_api">New WhatsApp Business Cloud API Number</option>
+                  <option value="coexistence_biz_app">Existing WhatsApp Business Mobile App (Coexistence)</option>
+                  <option value="existing_cloud_api">Existing Eligible Cloud API Account</option>
+                </select>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    onClick={() => {
+                      setWaState('AUTHORIZATION_STARTED');
+                      setSaveNotice('Mock Embedded Signup session started (live Meta OAuth gated until M13-D approval).');
+                    }}
+                    className="px-3 py-2 rounded bg-amber-500 text-slate-950 font-bold"
+                  >
+                    Connect WhatsApp Business
+                  </button>
+                  <button
+                    onClick={() => setWaState('REAUTHORIZATION_REQUIRED')}
+                    className="px-3 py-2 rounded bg-slate-800"
+                  >
+                    Reconnect
+                  </button>
+                  <button
+                    onClick={() => {
+                      setWaState('DISCONNECTED');
+                      updateActive((c) => ({ ...c, channels: { ...c.channels, whatsappConnected: false } }), 'WhatsApp channel disconnected');
+                    }}
+                    className="px-3 py-2 rounded bg-red-900/60 text-red-200"
+                  >
+                    Disconnect
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-2 rounded-lg border border-slate-800 bg-slate-900/60 p-4">
+                <p className="font-semibold text-amber-400">Operational Readiness Checklist</p>
+                <p>• WABA & Phone Ownership: {ws.channels.whatsappConnected ? 'Verified' : 'Pending Embedded Signup'}</p>
+                <p>• Credential Vault: {ws.channels.whatsappConnected ? 'Encrypted & Active' : 'Not Provisioned'}</p>
+                <p>• Webhook Subscription: {ws.channels.whatsappConnected ? 'Subscribed' : 'Pending'}</p>
+                <p>• Per-WABA Templates & Flows: Draft Only (UNIKORN360 templates are never shared across client WABAs)</p>
+                <p className="text-slate-400 pt-1">Note: Coexistence ignores mobile echo loops; live Meta onboarding requires Tech Provider & App Review authorization.</p>
               </div>
             </div>
           </section>
