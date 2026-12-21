@@ -632,7 +632,9 @@ async function runSuite() {
       process.exitCode = 1;
     }
   } finally {
+    server.closeAllConnections?.();
     await new Promise<void>((resolve) => server.close(() => resolve()));
+    process.exit(process.exitCode || 0);
   }
 }
 

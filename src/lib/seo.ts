@@ -162,7 +162,11 @@ function isKnownCaseSensitiveRoute(cleanLower: string): boolean {
     cleanLower === '/security' ||
     cleanLower === '/admin' ||
     cleanLower === '/admin/login' ||
-    cleanLower === '/admin/search-intelligence'
+    cleanLower === '/admin/search-intelligence' ||
+    cleanLower === '/super-admin' ||
+    cleanLower === '/workspace/settings' ||
+    cleanLower === '/workspace/inbox' ||
+    cleanLower === '/widget-demo'
   ) {
     return true;
   }
@@ -724,7 +728,11 @@ export function resolvePublicRouteMeta(
   if (
     pathname === '/admin' ||
     pathname === '/admin/login' ||
-    pathname === '/admin/search-intelligence'
+    pathname === '/admin/search-intelligence' ||
+    pathname === '/super-admin' ||
+    pathname === '/workspace/settings' ||
+    pathname === '/workspace/inbox' ||
+    pathname === '/widget-demo'
   ) {
     return {
       statusCode: 200,

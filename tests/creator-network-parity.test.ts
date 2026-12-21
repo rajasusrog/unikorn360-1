@@ -845,6 +845,7 @@ async function runCreatorNetworkParityTests() {
   });
 
   console.log(`\nALL ${passed} CREATOR NETWORK PARITY, RELIABILITY & SECURITY TESTS PASSED.\n`);
+  process.exit(0);
 }
 
 runCreatorNetworkParityTests().catch((err) => {

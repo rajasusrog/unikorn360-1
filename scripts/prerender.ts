@@ -28,7 +28,11 @@ const UTILITY_PRERENDER_PATHS = [
   '/creators/status',
   '/admin',
   '/admin/login',
-  '/admin/search-intelligence'
+  '/admin/search-intelligence',
+  '/super-admin',
+  '/workspace/settings',
+  '/workspace/inbox',
+  '/widget-demo'
 ];
 
 function buildCloudflareRedirects(): string {
