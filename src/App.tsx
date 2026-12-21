@@ -67,6 +67,15 @@ const LazySearchIntelligencePage = lazy(() =>
 const LazySuperAdminPage = lazy(() =>
   import('./pages/SuperAdminPage').then((m) => ({ default: m.SuperAdminPage }))
 );
+const LazyWorkspaceSettingsPage = lazy(() =>
+  import('./pages/WorkspaceSettingsPage').then((m) => ({ default: m.WorkspaceSettingsPage }))
+);
+const LazyWorkspaceInboxPage = lazy(() =>
+  import('./pages/WorkspaceInboxPage').then((m) => ({ default: m.WorkspaceInboxPage }))
+);
+const LazyWidgetDemoPage = lazy(() =>
+  import('./pages/WidgetDemoPage').then((m) => ({ default: m.WidgetDemoPage }))
+);
 
 const RouteLoadingShell: React.FC<{ label: string; dark?: boolean }> = ({ label, dark = false }) => (
   <main
@@ -569,6 +578,42 @@ export default function App({ initialPath, initialSearch }: AppProps = {}) {
       return (
         <Suspense fallback={<RouteLoadingShell label="Inbox360 Super Admin Console" dark />}>
           <LazySuperAdminPage onNavigate={navigate} />
+        </Suspense>
+      );
+    }
+
+    // 6e. Inbox360 Client Configuration Portal: /workspace/settings
+    if (currentPath === '/workspace/settings') {
+      if (typeof window === 'undefined') {
+        return <RouteLoadingShell label="Inbox360 Workspace Settings" dark />;
+      }
+      return (
+        <Suspense fallback={<RouteLoadingShell label="Inbox360 Workspace Settings" dark />}>
+          <LazyWorkspaceSettingsPage onNavigate={navigate} />
+        </Suspense>
+      );
+    }
+
+    // 6f. Inbox360 Client Employee Workspace: /workspace/inbox
+    if (currentPath === '/workspace/inbox') {
+      if (typeof window === 'undefined') {
+        return <RouteLoadingShell label="Inbox360 Workspace Inbox" dark />;
+      }
+      return (
+        <Suspense fallback={<RouteLoadingShell label="Inbox360 Workspace Inbox" dark />}>
+          <LazyWorkspaceInboxPage onNavigate={navigate} />
+        </Suspense>
+      );
+    }
+
+    // 6g. Inbox360 Multi-Tenant Widget Demo: /widget-demo
+    if (currentPath === '/widget-demo') {
+      if (typeof window === 'undefined') {
+        return <RouteLoadingShell label="Inbox360 Widget Demo" dark />;
+      }
+      return (
+        <Suspense fallback={<RouteLoadingShell label="Inbox360 Widget Demo" dark />}>
+          <LazyWidgetDemoPage onNavigate={navigate} />
         </Suspense>
       );
     }

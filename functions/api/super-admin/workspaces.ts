@@ -80,3 +80,34 @@ export async function onRequestPost(context: { request: Request; env: Receptioni
   if (!rpcRes.ok) return json({ error: data?.message || 'Workspace provisioning failed.' }, 400);
   return json({ ok: true, result: data }, 201);
 }
+
+export async function onRequestPatch(context: { request: Request; env: ReceptionistRuntimeEnv }): Promise<Response> {
+  const check = await verifyPlatformAdmin(context.request, context.env);
+  if (check.ok === false) return json({ error: check.error }, check.status);
+
+  const body = (await context.request.json().catch(() => null)) as Record<string, unknown> | null;
+  const workspaceId = String(body?.workspace_id || '').trim();
+  const lifecycleStatus = String(body?.lifecycle_status || '').trim();
+  if (!workspaceId || !['provisioning', 'active', 'suspended', 'archived'].includes(lifecycleStatus)) {
+    return json({ error: 'Valid workspace_id and lifecycle_status are required.' }, 400);
+  }
+
+  const headers = buildSupabasePrivilegedHeaders(check.cfg.privilegedKey, { 'Content-Type': 'application/json', Prefer: 'return=representation' });
+  const updRes = await fetch(
+    `${check.cfg.url}/rest/v1/inbox360_workspaces?id=eq.${encodeURIComponent(workspaceId)}`,
+    { method: 'PATCH', headers, body: JSON.stringify({ lifecycle_status: lifecycleStatus, updated_at: new Date().toISOString() }) }
+  );
+  if (!updRes.ok) return json({ error: 'Failed to update workspace lifecycle.' }, 400);
+
+  await fetch(`${check.cfg.url}/rest/v1/inbox360_workspace_audit_logs`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      workspace_id: workspaceId,
+      actor_user_id: check.user.id,
+      action: 'workspace_lifecycle_updated',
+      details: { lifecycle_status: lifecycleStatus }
+    })
+  });
+  return json({ ok: true, workspace_id: workspaceId, lifecycle_status: lifecycleStatus });
+}
