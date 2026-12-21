@@ -1,7 +1,7 @@
 import {
   ReceptionistRuntimeEnv,
   resolveWorkerSupabaseConfig,
-  verifySupabaseAdminBearerToken
+  verifySupabaseUserBearerToken
 } from '../../../src/lib/receptionistServerCore';
 import { buildSupabasePrivilegedHeaders } from '../../../src/lib/supabaseRestAuth';
 
@@ -13,7 +13,7 @@ function json(body: unknown, status = 200): Response {
 }
 
 async function verifyWorkspaceAccess(request: Request, env: ReceptionistRuntimeEnv, requestedWorkspaceId: string | null) {
-  const auth = await verifySupabaseAdminBearerToken(request.headers.get('Authorization'), env);
+  const auth = await verifySupabaseUserBearerToken(request.headers.get('Authorization'), env);
   if (auth.ok === false) return auth;
 
   const cfg = resolveWorkerSupabaseConfig(env);

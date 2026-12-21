@@ -515,6 +515,53 @@ export async function updateEnquiryInSupabaseRest(
   return { ok: true, record: rows[0] };
 }
 
+export async function verifySupabaseUserBearerToken(
+  authHeader: string | null,
+  env: ReceptionistRuntimeEnv
+): Promise<
+  | { ok: true; user: { id: string; email: string } }
+  | { ok: false; status: number; error: string }
+> {
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return { ok: false, status: 401, error: 'Missing authentication token.' };
+  }
+  const token = authHeader.slice('Bearer '.length).trim();
+  if (!token) {
+    return { ok: false, status: 401, error: 'Empty authentication token.' };
+  }
+
+  const cfg = resolveWorkerSupabaseConfig(env);
+  if (!cfg.isAuthConfigured || !cfg.isPrivilegedConfigured) {
+    return { ok: false, status: 503, error: 'Supabase authentication is not configured.' };
+  }
+
+  let userAuthHeaders: Record<string, string>;
+  try {
+    userAuthHeaders = buildSupabaseUserAuthHeaders(cfg, token);
+  } catch {
+    return { ok: false, status: 401, error: 'Invalid or expired session.' };
+  }
+
+  const userRes = await fetch(`${cfg.url}/auth/v1/user`, {
+    method: 'GET',
+    headers: userAuthHeaders
+  });
+
+  if (!userRes.ok) {
+    return { ok: false, status: 401, error: 'Invalid or expired session.' };
+  }
+
+  const userData = (await userRes.json()) as { id?: string; email?: string };
+  if (!userData?.id || !UUID_REGEX.test(userData.id)) {
+    return { ok: false, status: 401, error: 'Unable to verify user identity.' };
+  }
+
+  return {
+    ok: true,
+    user: { id: userData.id, email: userData.email || '' }
+  };
+}
+
 export async function verifySupabaseAdminBearerToken(
   authHeader: string | null,
   env: ReceptionistRuntimeEnv
