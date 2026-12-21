@@ -178,6 +178,55 @@ export const DivisionPage: React.FC<DivisionPageProps> = ({
             onNavigate={onNavigate}
           />
 
+          {division.slug === 'websites-software' && (
+            <a href="/build360" onClick={(e) => { e.preventDefault(); onNavigate('/build360'); }}
+              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#153955] px-4 py-3 text-sm font-semibold text-white hover:bg-[#214E78] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#214E78]">
+              Explore BUILD360's five website &amp; software packages <ArrowRight size={16} aria-hidden="true" />
+            </a>
+          )}
+
+          {division.slug === 'security-maintenance' && (
+            <a href="/secure360" onClick={(e) => { e.preventDefault(); onNavigate('/secure360'); }}
+              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#153955] px-4 py-3 text-sm font-semibold text-white hover:bg-[#214E78] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#214E78]">
+              Explore SECURE360's five security &amp; maintenance packages <ArrowRight size={16} aria-hidden="true" />
+            </a>
+          )}
+
+          {division.slug === 'marketing-creator-campaigns' && (
+            <a href="/grow360" onClick={(e) => { e.preventDefault(); onNavigate('/grow360'); }}
+              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#153955] px-4 py-3 text-sm font-semibold text-white hover:bg-[#214E78] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#214E78]">
+              Explore GROW360's five digital marketing &amp; growth packages <ArrowRight size={16} aria-hidden="true" />
+            </a>
+          )}
+
+          {division.slug === 'ai-automation-business-systems' && (
+            <a href="/automate360" onClick={(e) => { e.preventDefault(); onNavigate('/automate360'); }}
+              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#153955] px-4 py-3 text-sm font-semibold text-white hover:bg-[#214E78] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#214E78]">
+              Explore AUTOMATE360's five AI &amp; business automation packages <ArrowRight size={16} aria-hidden="true" />
+            </a>
+          )}
+
+          {division.slug === 'marketing-creator-campaigns' && (
+            <a href="/influence360" onClick={(e) => { e.preventDefault(); onNavigate('/influence360'); }}
+              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#153955] px-4 py-3 text-sm font-semibold text-white hover:bg-[#214E78] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#214E78]">
+              Explore INFLUENCE360's five creator marketing packages <ArrowRight size={16} aria-hidden="true" />
+            </a>
+          )}
+
+          {division.slug === 'business-setup-documentation' && (
+            <a href="/setup360" onClick={(e) => { e.preventDefault(); onNavigate('/setup360'); }}
+              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#153955] px-4 py-3 text-sm font-semibold text-white hover:bg-[#214E78] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#214E78]">
+              Explore SETUP360's five business establishment packages <ArrowRight size={16} aria-hidden="true" />
+            </a>
+          )}
+
+          {division.slug === 'research-business-strategy' && (
+            <a href="/research360" onClick={(e) => { e.preventDefault(); onNavigate('/research360'); }}
+              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#153955] px-4 py-3 text-sm font-semibold text-white hover:bg-[#214E78] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#214E78]">
+              Explore RESEARCH360's five research &amp; strategy packages <ArrowRight size={16} aria-hidden="true" />
+            </a>
+          )}
+
           {/* Division Conceptual Banner (Beneath breadcrumbs, natural 16:9 / 3:1 ratio, max-w 1200px) */}
           {(() => {
             const banner = getDivisionBanner(division.slug);

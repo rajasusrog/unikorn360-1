@@ -129,6 +129,47 @@ export const ServicesDirectoryPage: React.FC<ServicesDirectoryPageProps> = ({
               We organize business capabilities across six customer-focused divisions. From high-speed web platforms and security reviews to workflow automation, strategic market research, and statutory documentation, explore solutions built around your business goals.
             </p>
 
+            <a href="/build360" onClick={(e) => { e.preventDefault(); onNavigate('/build360'); }}
+              className="mt-6 mr-3 inline-flex items-center gap-2 border border-[#D8DEE5] rounded-lg px-4 py-3 bg-white text-[#214E78] font-semibold text-sm hover:border-[#A57C35] focus:outline-none focus:ring-2 focus:ring-[#214E78]">
+              BUILD360 — Five website &amp; software packages <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+            </a>
+            <a href="/secure360" onClick={(e) => { e.preventDefault(); onNavigate('/secure360'); }}
+              className="mt-6 mr-3 inline-flex items-center gap-2 border border-[#D8DEE5] rounded-lg px-4 py-3 bg-white text-[#214E78] font-semibold text-sm hover:border-[#A57C35] focus:outline-none focus:ring-2 focus:ring-[#214E78]">
+              SECURE360 — Five security &amp; maintenance packages <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+            </a>
+            <a href="/grow360" onClick={(e) => { e.preventDefault(); onNavigate('/grow360'); }}
+              className="mt-6 mr-3 inline-flex items-center gap-2 border border-[#D8DEE5] rounded-lg px-4 py-3 bg-white text-[#214E78] font-semibold text-sm hover:border-[#A57C35] focus:outline-none focus:ring-2 focus:ring-[#214E78]">
+              GROW360 — Five digital marketing &amp; growth packages <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+            </a>
+            <a href="/automate360" onClick={(e) => { e.preventDefault(); onNavigate('/automate360'); }}
+              className="mt-6 mr-3 inline-flex items-center gap-2 border border-[#D8DEE5] rounded-lg px-4 py-3 bg-white text-[#214E78] font-semibold text-sm hover:border-[#A57C35] focus:outline-none focus:ring-2 focus:ring-[#214E78]">
+              AUTOMATE360 — Five AI &amp; automation packages <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+            </a>
+            <a href="/influence360" onClick={(e) => { e.preventDefault(); onNavigate('/influence360'); }}
+              className="mt-6 mr-3 inline-flex items-center gap-2 border border-[#D8DEE5] rounded-lg px-4 py-3 bg-white text-[#214E78] font-semibold text-sm hover:border-[#A57C35] focus:outline-none focus:ring-2 focus:ring-[#214E78]">
+              INFLUENCE360 — Five creator marketing packages <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+            </a>
+            <a href="/setup360" onClick={(e) => { e.preventDefault(); onNavigate('/setup360'); }}
+              className="mt-6 mr-3 inline-flex items-center gap-2 border border-[#D8DEE5] rounded-lg px-4 py-3 bg-white text-[#214E78] font-semibold text-sm hover:border-[#A57C35] focus:outline-none focus:ring-2 focus:ring-[#214E78]">
+              SETUP360 — Five business establishment packages <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+            </a>
+            <a href="/research360" onClick={(e) => { e.preventDefault(); onNavigate('/research360'); }}
+              className="mt-6 mr-3 inline-flex items-center gap-2 border border-[#D8DEE5] rounded-lg px-4 py-3 bg-white text-[#214E78] font-semibold text-sm hover:border-[#A57C35] focus:outline-none focus:ring-2 focus:ring-[#214E78]">
+              RESEARCH360 — Five research &amp; strategy packages <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+            </a>
+            <a href="/life360" onClick={(e) => { e.preventDefault(); onNavigate('/life360'); }}
+              className="mt-6 mr-3 inline-flex items-center gap-2 border border-[#D8DEE5] rounded-lg px-4 py-3 bg-white text-[#214E78] font-semibold text-sm hover:border-[#A57C35] focus:outline-none focus:ring-2 focus:ring-[#214E78]">
+              LIFE360 — Personal administration &amp; document support <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+            </a>
+            <a href="/profession360" onClick={(e) => { e.preventDefault(); onNavigate('/profession360'); }}
+              className="mt-6 mr-3 inline-flex items-center gap-2 border border-[#D8DEE5] rounded-lg px-4 py-3 bg-white text-[#214E78] font-semibold text-sm hover:border-[#A57C35] focus:outline-none focus:ring-2 focus:ring-[#214E78]">
+              PROFESSION360 — Digital practice solutions <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+            </a>
+            <a href="/industry360" onClick={(e) => { e.preventDefault(); onNavigate('/industry360'); }}
+              className="mt-6 inline-flex items-center gap-2 border border-[#D8DEE5] rounded-lg px-4 py-3 bg-white text-[#214E78] font-semibold text-sm hover:border-[#A57C35] focus:outline-none focus:ring-2 focus:ring-[#214E78]">
+              INDUSTRY360 — Solutions for factories and industrial businesses <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+            </a>
+
             {/* Quick Stats Banner */}
             <div className="mt-8 flex flex-wrap items-center gap-6 pt-6 border-t border-[#D8DEE5] text-xs text-[#505B66]">
               <div className="flex items-center gap-2">

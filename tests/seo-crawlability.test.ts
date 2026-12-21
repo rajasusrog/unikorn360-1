@@ -128,7 +128,7 @@ async function runSuite() {
         assert.ok(res.body.includes('https://invoicepro360.unikorn360.com/'));
       }),
 
-      record('3. /sitemap.xml includes all 74 canonical indexable URLs and zero legacy/admin URLs', async () => {
+      record('3. /sitemap.xml includes all canonical indexable URLs and zero legacy/admin URLs', async () => {
         const res = await rawHttpRequest(baseUrl, '/sitemap.xml');
         assert.strictEqual(res.status, 200);
         assert.ok(String(res.headers['content-type']).includes('application/xml'));
@@ -139,6 +139,17 @@ async function runSuite() {
           1 +
           1 +
           UNIKORN_FOUR_PRODUCTS.length +
+          1 + // /marketing
+          1 + // /industry360
+          1 + // /profession360
+          1 + // /influence360
+          1 + // /setup360
+          1 + // /research360
+          1 + // /automate360
+          1 + // /grow360
+          1 + // /secure360
+          1 + // /build360
+          1 + // /life360
           1 +
           1 +
           Object.keys(SOLUTIONS_DATA).length +
@@ -152,6 +163,85 @@ async function runSuite() {
           7; // /faq, /privacy-policy, /terms, /disclaimer, /cookie-policy, /refund-policy, /security
         assert.strictEqual(locs.length, expectedCount, `Expected ${expectedCount} sitemap URLs, got ${locs.length}`);
         assert.ok(locs.includes(`${CANONICAL_ORIGIN}/brand/official-identity`), 'Sitemap missing /brand/official-identity');
+        assert.equal(locs.filter(loc => loc === `${CANONICAL_ORIGIN}/industry360`).length, 1, 'Sitemap must include exactly one INDUSTRY360 canonical URL');
+        const industry = await rawHttpRequest(baseUrl, '/industry360');
+        assert.equal(industry.status, 200, 'INDUSTRY360 must return HTTP 200');
+        assert.ok(industry.body.includes('Stronger factories.'), 'INDUSTRY360 must render its own page');
+        assert.equal(locs.filter(loc => loc === `${CANONICAL_ORIGIN}/profession360`).length, 1, 'Sitemap must include exactly one PROFESSION360 canonical page');
+        const profession = await rawHttpRequest(baseUrl, '/profession360');
+        assert.equal(profession.status, 200, 'PROFESSION360 must return HTTP 200');
+        for (const code of ['CA360', 'ADVOCATE360', 'HEALTH360', 'DENTAL360', 'PHYSIO360', 'ARCHITECT360', 'ENGINEER360', 'CONSULTANT360', 'TUTOR360', 'REALTY360', 'FINANCE360', 'VET360', 'DESIGNER360', 'PHOTO360', 'FITNESS360', 'THERAPIST360', 'CS360', 'CMA360', 'SURVEYOR360', 'RECRUITER360']) {
+          assert.ok(profession.body.includes(code), 'Missing professional vertical: ' + code);
+        }
+        assert.ok(profession.body.includes('₹14,999') && profession.body.includes('₹3,99,999'), 'PROFESSION360 must render introductory package pricing');
+        assert.equal(locs.filter(loc => loc === `${CANONICAL_ORIGIN}/automate360`).length, 1, 'Sitemap must include exactly one AUTOMATE360 canonical page');
+        const automate = await rawHttpRequest(baseUrl, '/automate360');
+        assert.equal(automate.status, 200, 'AUTOMATE360 must return HTTP 200');
+        for (const [id, name, regular, setup, monthly] of [
+          ['basic', 'AUTOMATE360 BASIC', '₹14,999', '₹9,999', '₹1,999'],
+          ['standard', 'AUTOMATE360 STANDARD', '₹34,999', '₹24,999', '₹4,999'],
+          ['premium', 'AUTOMATE360 PREMIUM', '₹74,999', '₹49,999', '₹9,999'],
+          ['ultra', 'AUTOMATE360 ULTRA', '₹1,49,999', '₹99,999', '₹24,999'],
+          ['elite', 'AUTOMATE360 ELITE', '₹2,99,999+', '₹1,99,999+', '₹49,999+']
+        ]) {
+          assert.ok(automate.body.includes('id="' + id + '"'), 'Missing AUTOMATE360 package anchor: ' + id);
+          assert.ok(automate.body.includes(name) && automate.body.includes(regular) && automate.body.includes(setup) && automate.body.includes(monthly), 'Missing AUTOMATE360 package and pricing: ' + name);
+        }
+        for (const term of ['Automation maturity levels', 'UNIKORN360 product ecosystem', 'Responsible automation by design', 'Human takeover', 'Inbox360', 'Reception360', 'production readiness', 'expenditure controls']) {
+          assert.ok(automate.body.includes(term), 'AUTOMATE360 missing commercial detail: ' + term);
+        }
+        assert.ok(automate.body.includes('Compare the five packages'), 'AUTOMATE360 comparison table missing');
+        assert.equal(locs.filter(loc => loc === `${CANONICAL_ORIGIN}/grow360`).length, 1, 'Sitemap must include exactly one GROW360 canonical page');
+        const grow = await rawHttpRequest(baseUrl, '/grow360');
+        assert.equal(grow.status, 200, 'GROW360 must return HTTP 200');
+        for (const [id, name, regular, setup, monthly] of [
+          ['basic', 'GROW360 BASIC', '₹7,499', '₹4,999', '₹4,999'],
+          ['standard', 'GROW360 STANDARD', '₹14,999', '₹9,999', '₹9,999'],
+          ['premium', 'GROW360 PREMIUM', '₹29,999', '₹19,999', '₹19,999'],
+          ['ultra', 'GROW360 ULTRA', '₹59,999', '₹39,999', '₹39,999'],
+          ['elite', 'GROW360 ELITE', '₹1,19,999', '₹79,999', '₹79,999']
+        ]) {
+          assert.ok(grow.body.includes('id="' + id + '"'), 'Missing GROW360 package anchor: ' + id);
+          assert.ok(grow.body.includes(name) && grow.body.includes(regular) && grow.body.includes(setup) && grow.body.includes(monthly), 'Missing GROW360 package and pricing: ' + name);
+        }
+        for (const term of ['8 social media creatives/month', '16 social media creatives/month', '24 social media creatives/month', '40 social media creatives/month', 'Suggested advertising budgets', '₹15,000–₹30,000/mo', '₹40,000–₹75,000/mo', '₹1,00,000+/mo', 'Measure what matters']) {
+          assert.ok(grow.body.includes(term), 'GROW360 missing commercial detail: ' + term);
+        }
+        assert.ok(grow.body.includes('Compare the five packages'), 'GROW360 comparison table missing');
+        assert.equal(locs.filter(loc => loc === `${CANONICAL_ORIGIN}/secure360`).length, 1, 'Sitemap must include exactly one SECURE360 canonical page');
+        const secure = await rawHttpRequest(baseUrl, '/secure360');
+        assert.equal(secure.status, 200, 'SECURE360 must return HTTP 200');
+        for (const [id, name, regular, setup, monthly] of [
+          ['basic', 'SECURE360 BASIC', '₹7,499', '₹4,999', '₹999'],
+          ['standard', 'SECURE360 STANDARD', '₹14,999', '₹9,999', '₹1,999'],
+          ['premium', 'SECURE360 PREMIUM', '₹34,999', '₹24,999', '₹4,999'],
+          ['ultra', 'SECURE360 ULTRA', '₹74,999', '₹49,999', '₹9,999'],
+          ['elite', 'SECURE360 ELITE', '₹1,49,999+', '₹99,999+', '₹24,999+']
+        ]) {
+          assert.ok(secure.body.includes('id="' + id + '"'), 'Missing SECURE360 package anchor: ' + id);
+          assert.ok(secure.body.includes(name) && secure.body.includes(regular) && secure.body.includes(setup) && secure.body.includes(monthly), 'Missing SECURE360 package and pricing: ' + name);
+        }
+        assert.ok(secure.body.includes('Compare the five packages'), 'SECURE360 comparison table missing');
+        assert.equal(locs.filter(loc => loc === `${CANONICAL_ORIGIN}/build360`).length, 1, 'Sitemap must include exactly one BUILD360 canonical page');
+        const build = await rawHttpRequest(baseUrl, '/build360');
+        assert.equal(build.status, 200, 'BUILD360 must return HTTP 200');
+        for (const [id, name, setup, monthly] of [
+          ['basic', 'BASIC360', '₹14,999', '₹1,999'],
+          ['standard', 'STANDARD360', '₹29,999', '₹5,999'],
+          ['premium', 'PREMIUM360', '₹59,999', '₹14,999'],
+          ['ultra', 'ULTRA360', '₹1,49,999', '₹34,999'],
+          ['elite', 'ELITE360', '₹3,99,999', '₹79,999']
+        ]) {
+          assert.ok(build.body.includes('id="' + id + '"'), 'Missing BUILD360 package anchor: ' + id);
+          assert.ok(build.body.includes(name) && build.body.includes(setup) && build.body.includes(monthly), 'Missing BUILD360 package and pricing: ' + name);
+        }
+        assert.ok(build.body.includes('Compare the five packages'), 'BUILD360 comparison table missing');
+        assert.equal(locs.filter(loc => loc === `${CANONICAL_ORIGIN}/life360`).length, 1, 'Sitemap must include exactly one LIFE360 canonical page');
+        const life = await rawHttpRequest(baseUrl, '/life360');
+        assert.equal(life.status, 200, 'LIFE360 must return HTTP 200');
+        for (const term of ['Identity &amp; civil records', 'Property records &amp; land information', 'Legal matters &amp; advocate coordination', 'Personal tax &amp; compliance paperwork', 'Government applications, benefits &amp; grievances']) {
+          assert.ok(life.body.includes(term), 'LIFE360 missing service area: ' + term);
+        }
 
         for (const loc of locs) {
           assert.ok(loc.startsWith(`${CANONICAL_ORIGIN}`), `Non-canonical loc: ${loc}`);
@@ -392,12 +482,64 @@ async function runSuite() {
           assert.ok(body.includes('<h1'), `Missing <h1> on ${p}`);
         }
 
+        const research = await runEdge(`${CANONICAL_ORIGIN}/research360`);
+        assert.equal(research.status, 200);
+        const researchHtml = await research.text();
+        assert.ok(researchHtml.includes(`rel="canonical" href="${CANONICAL_ORIGIN}/research360"`));
+        for (const id of ['basic', 'standard', 'premium', 'ultra', 'elite']) {
+          const card = researchHtml.match(new RegExp(`<article[^>]*id="${id}"[^>]*>([\\s\\S]*?)</article>`))?.[1];
+          assert.ok(card?.includes(`RESEARCH360 ${id.toUpperCase()}`) && card.includes('By quotation'), `Missing RESEARCH360 ${id} tier or quotation pricing`);
+        }
+        for (const term of ['Compare the five packages', 'Request a scoped quotation', 'Frequently asked questions', 'How is RESEARCH360 priced?']) {
+          assert.ok(researchHtml.includes(term), 'RESEARCH360 missing SSR content: ' + term);
+        }
+
+        const setup = await runEdge(`${CANONICAL_ORIGIN}/setup360`);
+        assert.equal(setup.status, 200);
+        const setupHtml = await setup.text();
+        assert.ok(setupHtml.includes(`rel="canonical" href="${CANONICAL_ORIGIN}/setup360"`));
+        for (const [id, regular, intro, monthly] of [
+          ['basic', '₹4,999', '₹2,999', '₹999'],
+          ['standard', '₹11,999', '₹7,999', '₹1,999'],
+          ['premium', '₹29,999', '₹19,999', '₹4,999'],
+          ['ultra', '₹74,999', '₹49,999', '₹9,999'],
+          ['elite', '₹1,49,999+', '₹99,999+', '₹24,999+']
+        ]) {
+          const card = setupHtml.match(new RegExp(`<article[^>]*id="${id}"[^>]*>([\\s\\S]*?)</article>`))?.[1] ?? '';
+          for (const term of [`SETUP360 ${id.toUpperCase()}`, regular, intro, monthly, 'Optional business support']) {
+            assert.ok(card.includes(term), `SETUP360 ${id} is missing ${term}`);
+          }
+        }
+
+        const influence = await runEdge(`${CANONICAL_ORIGIN}/influence360`);
+        assert.equal(influence.status, 200);
+        const influenceHtml = await influence.text();
+        assert.ok(influenceHtml.includes(`rel="canonical" href="${CANONICAL_ORIGIN}/influence360"`));
+        for (const [id, regular, intro, monthly] of [
+          ['basic', '₹7,499', '₹4,999', '₹1,999'],
+          ['standard', '₹19,999', '₹14,999', '₹4,999'],
+          ['premium', '₹39,999', '₹29,999', '₹9,999'],
+          ['ultra', '₹99,999', '₹74,999', '₹24,999'],
+          ['elite', '₹1,99,999+', '₹1,49,999+', '₹49,999+']
+        ]) {
+          const card = influenceHtml.match(new RegExp(`<article[^>]*id="${id}"[^>]*>([\\s\\S]*?)</article>`))?.[1] ?? '';
+          for (const term of [`INFLUENCE360 ${id.toUpperCase()}`, regular, intro, monthly, 'Optional ongoing creator management']) {
+            assert.ok(card.includes(term), `INFLUENCE360 ${id} is missing ${term}`);
+          }
+        }
+
         // robots.txt & sitemap.xml pass through cleanly
         const robotsRes = await runEdge('https://www.unikorn360.com/robots.txt');
         assert.strictEqual(robotsRes.status, 200);
         assert.ok((await robotsRes.text()).includes('Sitemap: https://www.unikorn360.com/sitemap.xml'));
 
         const sitemapRes = await runEdge('https://www.unikorn360.com/sitemap.xml');
+        const sitemapXml = await sitemapRes.clone().text();
+        const researchUrls = [...sitemapXml.matchAll(/<loc>([^<]+)<\/loc>/g)]
+          .filter(match => match[1] === `${CANONICAL_ORIGIN}/research360`);
+        assert.equal(researchUrls.length, 1);
+        assert.equal(sitemapXml.split(`<loc>${CANONICAL_ORIGIN}/setup360</loc>`).length - 1, 1);
+        assert.equal(sitemapXml.split(`<loc>${CANONICAL_ORIGIN}/influence360</loc>`).length - 1, 1);
         assert.strictEqual(sitemapRes.status, 200);
         assert.ok((await sitemapRes.text()).includes('<urlset'));
 

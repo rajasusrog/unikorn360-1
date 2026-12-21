@@ -20,7 +20,7 @@ async function runM03Tests() {
   assert.equal(kb.commercialPolicies.basic360Offer?.monthlyManagementPrice, 1999);
 
   // J: Existing business knowledge & service catalogue preservation
-  assert.equal(kb.divisions.length, 6);
+  assert.equal(kb.divisions.length, 16);
   assert.equal(kb.services.length, 37);
   assert.equal(kb.products.length, 4);
 

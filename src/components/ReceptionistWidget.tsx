@@ -73,7 +73,7 @@ function createWelcomeMessage(mode: ReceptionistMode): ReceptionistChatMessage {
     id: `welcome-${mode}-${Date.now()}`,
     role: 'assistant',
     content:
-      'Welcome to UNIKORN360 Business Intelligence. I can guide you across our 6 service divisions, 4 standalone software products, or help capture your project enquiry — in English, தமிழ், Tanglish, or हिन्दी. How can we assist your business today?',
+      'Welcome to UNIKORN360 Business Intelligence. I can guide you across our 10 dedicated service pages, 35 commercial packages and 4 standalone software products, or help capture your project enquiry — in English, தமிழ், Tanglish, or हिन्दी. How can we assist your business today?',
     timestamp: new Date().toISOString(),
     mode,
     language: 'en'
@@ -1081,7 +1081,7 @@ export const ReceptionistWidget: React.FC<ReceptionistWidgetProps> = ({
                   onClick={() => setShowQuickActions((prev) => !prev)}
                   className="w-full flex items-center justify-between text-xs font-semibold text-[#0B1426] cursor-pointer"
                 >
-                  <span>Quick Topics (10 Actions)</span>
+                  <span>Quick Topics ({RECEPTIONIST_QUICK_ACTIONS.length} Actions)</span>
                   {showQuickActions ? (
                     <ChevronUp className="w-4 h-4 text-[#526176]" />
                   ) : (

@@ -267,6 +267,31 @@ export const Footer: React.FC<FooterProps> = ({
               </li>
               <li className="pt-2 border-t border-[#E4DFD5]">
                 <a
+                  href="/marketing"
+                  onClick={(e) => { e.preventDefault(); handleNav('/marketing'); }}
+                  className="hover:text-[#0B1426] font-semibold text-[#0B1426] block"
+                >Marketing360</a></li>
+              <li><a href="/build360" onClick={(e) => { e.preventDefault(); handleNav('/build360'); }}
+                className="hover:text-[#0B1426] font-semibold text-[#0B1426] block">BUILD360</a></li>
+              <li><a href="/secure360" onClick={(e) => { e.preventDefault(); handleNav('/secure360'); }}
+                className="hover:text-[#0B1426] font-semibold text-[#0B1426] block">SECURE360</a></li>
+              <li><a href="/grow360" onClick={(e) => { e.preventDefault(); handleNav('/grow360'); }}
+                className="hover:text-[#0B1426] font-semibold text-[#0B1426] block">GROW360</a></li>
+              <li><a href="/automate360" onClick={(e) => { e.preventDefault(); handleNav('/automate360'); }}
+                className="hover:text-[#0B1426] font-semibold text-[#0B1426] block">AUTOMATE360</a></li>
+              <li><a href="/influence360" onClick={(e) => { e.preventDefault(); handleNav('/influence360'); }}
+                className="hover:text-[#0B1426] font-semibold text-[#0B1426] block">INFLUENCE360</a></li>
+              <li><a href="/setup360" onClick={(e) => { e.preventDefault(); handleNav('/setup360'); }}
+                className="hover:text-[#0B1426] font-semibold text-[#0B1426] block">SETUP360</a></li>
+              <li><a href="/research360" onClick={(e) => { e.preventDefault(); handleNav('/research360'); }}
+                className="hover:text-[#0B1426] font-semibold text-[#0B1426] block">RESEARCH360</a></li>
+              <li><a href="/life360" onClick={(e) => { e.preventDefault(); handleNav('/life360'); }}
+                className="hover:text-[#0B1426] font-semibold text-[#0B1426] block">LIFE360</a></li>
+              <li><a href="/profession360" onClick={(e) => { e.preventDefault(); handleNav('/profession360'); }}
+                className="hover:text-[#0B1426] font-semibold text-[#0B1426] block">PROFESSION360</a></li>
+              <li><a href="/industry360" onClick={(e) => { e.preventDefault(); handleNav('/industry360'); }}
+                className="hover:text-[#0B1426] font-semibold text-[#0B1426] block">INDUSTRY360</a></li>
+              <li><a
                   href="/creators"
                   onClick={(e) => { e.preventDefault(); handleNav('/creators'); }}
                   className="hover:text-[#0B1426] font-semibold text-[#0B1426] block"

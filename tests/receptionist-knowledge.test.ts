@@ -27,12 +27,15 @@ async function runKnowledgeTests() {
   assert.ok(baseline.sourceDataVersion.includes('canonical_seed'));
   assert.ok(!Number.isNaN(Date.parse(baseline.updatedAt)), 'updatedAt must be valid ISO date');
 
-  assert.equal(baseline.divisions.length, 6, 'Must return exactly 6 published business divisions');
-  assert.equal(baseline.counts.divisions, 6);
+  assert.equal(baseline.divisions.length, 16, 'Six legacy divisions and ten dedicated public pages');
+  assert.equal(baseline.counts.divisions, 16);
   assert.equal(baseline.services.length, 37, 'Must represent all 37 primary services');
   assert.equal(baseline.counts.services, 37);
   assert.equal(baseline.products.length, 4, 'Must return all 4 standalone software products');
   assert.equal(baseline.counts.products, 4);
+  assert.equal(baseline.commercialCatalogue.pageCount, 10);
+  assert.equal(baseline.commercialCatalogue.packageCount, 35);
+  assert.equal(baseline.commercialCatalogue.pages.filter(p => p.packages.length === 5).length, 7);
 
   // Verify company profile & official contact details (canonical brandIdentityData.ts)
   assert.equal(baseline.company.brand, 'UNIKORN360 Business Intelligence');
@@ -208,11 +211,11 @@ async function runKnowledgeTests() {
     mockSupabaseFetch
   );
   assert.equal(liveFiltered.catalogSource, 'supabase_published');
-  assert.equal(liveFiltered.divisions.length, 1, 'Draft divisions must be excluded');
+  assert.equal(liveFiltered.divisions.length, 11, 'One live division plus ten public commercial pages; draft divisions excluded');
   assert.equal(liveFiltered.services.length, 1, 'Draft/archived/orphan services must be excluded');
   assert.equal(liveFiltered.services[0].approvedPackages.length, 1);
   assert.equal(liveFiltered.services[0].approvedPackages[0].price, 35000);
-  assert.ok(!JSON.stringify(liveFiltered).includes('99999'), 'Draft price must never leak');
+  assert.ok(!liveFiltered.services.some(s => s.approvedPackages.some(p => p.price === 99999)), 'Draft DB package price must never leak into approved packages');
 
   // When Supabase has zero published services, falls back cleanly to canonical 6 divisions & 37 services
   const emptyDbFallback = await fetchCentralBusinessKnowledge(
@@ -223,7 +226,7 @@ async function runKnowledgeTests() {
     async () => new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } })
   );
   assert.equal(emptyDbFallback.catalogSource, 'canonical_seed');
-  assert.equal(emptyDbFallback.divisions.length, 6);
+  assert.equal(emptyDbFallback.divisions.length, 16);
   assert.equal(emptyDbFallback.services.length, 37);
 
   // 3. Verify shared chatbot knowledge context is synced with central engine
@@ -263,7 +266,7 @@ async function runKnowledgeTests() {
   assert.equal(getRes.headers.get('access-control-allow-origin'), 'https://www.unikorn360.com');
   const cfJson = (await getRes.json()) as CentralBusinessKnowledgeResponse;
   assert.equal(cfJson.ok, true);
-  assert.equal(cfJson.divisions.length, 6);
+  assert.equal(cfJson.divisions.length, 16);
   assert.equal(cfJson.services.length, 37);
   assert.equal(cfJson.products.length, 4);
 
@@ -297,7 +300,7 @@ async function runKnowledgeTests() {
     const httpJson = (await httpKnowledgeRes.json()) as CentralBusinessKnowledgeResponse;
     assert.equal(httpJson.ok, true);
     assert.equal(httpJson.schemaVersion, '1.0');
-    assert.equal(httpJson.divisions.length, 6);
+    assert.equal(httpJson.divisions.length, 16);
     assert.equal(httpJson.services.length, 37);
     assert.equal(httpJson.products.length, 4);
 

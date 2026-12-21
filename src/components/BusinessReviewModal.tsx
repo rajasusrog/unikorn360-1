@@ -27,6 +27,8 @@ export const BusinessReviewModal: React.FC<BusinessReviewModalProps> = ({
   onClose,
   initialNeed = ''
 }) => {
+  const isLife360 = initialNeed.startsWith('LIFE360 ·');
+  const isStructuredBrief = isLife360 || initialNeed.startsWith('Marketing360 ·') || initialNeed.startsWith('INDUSTRY360 ·') || initialNeed.startsWith('PROFESSION360 ·') || initialNeed.startsWith('BUILD360 ·') || initialNeed.startsWith('SECURE360 ·') || initialNeed.startsWith('GROW360 ·') || initialNeed.startsWith('AUTOMATE360 ·') || initialNeed.startsWith('RESEARCH360 ·') || initialNeed.startsWith('SETUP360 ·') || initialNeed.startsWith('INFLUENCE360 ·');
   const initialDraft = loadBuyerEnquiryDraft();
   const [formData, setFormData] = useState<ReviewRequestForm>({
     fullName: initialDraft.name || '',
@@ -48,7 +50,7 @@ export const BusinessReviewModal: React.FC<BusinessReviewModalProps> = ({
 
   React.useEffect(() => {
     if (initialNeed) {
-      setFormData(prev => ({ ...prev, primaryNeed: initialNeed }));
+      setFormData(prev => ({ ...prev, primaryNeed: initialNeed, ...(initialNeed.startsWith('LIFE360 ·') ? { location: '' } : {}) }));
     }
   }, [initialNeed]);
 
@@ -56,14 +58,14 @@ export const BusinessReviewModal: React.FC<BusinessReviewModalProps> = ({
 
   const buildWhatsAppMessage = () => {
     return `Hello Unikorn360,
-I would like to discuss a project / schedule an assessment consultation:
+${isLife360 ? 'I would like to discuss a LIFE360 personal administrative requirement:' : 'I would like to discuss a project / schedule an assessment consultation:'}
 • Name: ${formData.fullName.trim()}
 • Phone: ${formData.phone.trim()}
-${formData.email.trim() ? `• Email: ${formData.email.trim()}\n` : ''}${formData.businessName.trim() ? `• Business Name: ${formData.businessName.trim()}\n` : ''}${formData.location.trim() ? `• Location: ${formData.location.trim()}\n` : ''}• Business Sector: ${formData.businessType}
+${formData.email.trim() ? `• Email: ${formData.email.trim()}\n` : ''}${!isLife360 && formData.businessName.trim() ? `• Business Name: ${formData.businessName.trim()}\n` : ''}${formData.location.trim() ? `• Location: ${formData.location.trim()}\n` : ''}${isStructuredBrief ? '' : `• Business Sector: ${formData.businessType}\n`}
 • Topic / Requirement: ${formData.primaryNeed}
 • Preferred Mode: ${formData.meetingMode === 'office' ? 'In-Person (Registered Office: Vaniyambadi)' : formData.meetingMode === 'phone' ? 'Phone Call' : 'Online / Video Call'}
-• Current Setup: ${formData.currentSituation}
-${formData.notes.trim() ? `• Notes: ${formData.notes.trim()}\n` : ''}
+${isStructuredBrief ? '' : `• Current Setup: ${formData.currentSituation}`}
+${!isLife360 && formData.notes.trim() ? `• Notes: ${formData.notes.trim()}\n` : ''}
 Please let me know a suitable time to discuss.`;
   };
 
@@ -75,8 +77,7 @@ Please let me know a suitable time to discuss.`;
       name: formData.fullName,
       phone: formData.phone,
       email: formData.email,
-      businessName: formData.businessName,
-      notes: formData.notes
+      ...(!isLife360 ? { businessName: formData.businessName, notes: formData.notes } : {})
     });
 
     if (!formData.fullName.trim()) {
@@ -125,10 +126,10 @@ Please let me know a suitable time to discuss.`;
             <span>No Cost</span>
           </div>
           <h3 id="review-modal-title" className="text-2xl sm:text-3xl font-bold text-[#0B1426]">
-            Discuss Your Project with Unikorn360
+            {isLife360 ? 'Discuss Your Personal Requirement' : 'Discuss Your Project with Unikorn360'}
           </h3>
           <p className="text-xs sm:text-sm text-[#526176] mt-1.5 leading-relaxed">
-            Share what you need to build or streamline. We evaluate your requirements, outline viable technical architectures, and provide a pre-scoped proposal.
+            {isLife360 ? 'Share the broad administrative support you need. Do not include confidential documents, identity numbers, account information, OTPs or case details in this initial enquiry.' : 'Share what you need to build or streamline. We evaluate your requirements, outline viable technical architectures, and provide a pre-scoped proposal.'}
           </p>
         </div>
 
@@ -183,8 +184,8 @@ Please let me know a suitable time to discuss.`;
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div>
+            <div className={'grid grid-cols-1 gap-4 ' + (isLife360 ? 'sm:grid-cols-2' : 'sm:grid-cols-3')}>
+              {!isLife360 && <div>
                 <label className="text-xs font-semibold text-[#0B1426] block mb-1">
                   Business / Enterprise
                 </label>
@@ -198,7 +199,7 @@ Please let me know a suitable time to discuss.`;
                   }}
                   className="w-full p-2.5 bg-white border border-[#E4DFD5] rounded-lg text-xs text-[#0B1426] placeholder-[#526176]/60 focus:outline-none focus:border-[#0B1426]"
                 />
-              </div>
+              </div>}
 
               <div>
                 <label className="text-xs font-semibold text-[#0B1426] block mb-1">
@@ -233,9 +234,13 @@ Please let me know a suitable time to discuss.`;
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="text-xs font-semibold text-[#0B1426] block mb-1">
-                  Primary Project Requirement
+                  {isLife360 ? 'Personal enquiry brief' : 'Primary Project Requirement'}
                 </label>
-                <select
+                {isStructuredBrief ? (
+                  <textarea rows={5} required aria-label={isLife360 ? 'LIFE360 brief' : initialNeed?.startsWith('PROFESSION360 ·') ? 'PROFESSION360 brief' : initialNeed?.startsWith('INDUSTRY360 ·') ? 'INDUSTRY360 brief' : initialNeed?.startsWith('BUILD360 ·') ? 'BUILD360 brief' : initialNeed?.startsWith('SECURE360 ·') ? 'SECURE360 brief' : initialNeed?.startsWith('GROW360 ·') ? 'GROW360 brief' : initialNeed?.startsWith('AUTOMATE360 ·') ? 'AUTOMATE360 brief' : initialNeed?.startsWith('RESEARCH360 ·') ? 'RESEARCH360 brief' : initialNeed?.startsWith('SETUP360 ·') ? 'SETUP360 brief' : initialNeed?.startsWith('INFLUENCE360 ·') ? 'INFLUENCE360 brief' : 'Marketing360 brief'} value={formData.primaryNeed}
+                    onChange={e => setFormData({ ...formData, primaryNeed: e.target.value })}
+                    className="w-full p-3 border rounded-lg text-sm text-[#0B1426]" />
+                ) : (<select
                   value={formData.primaryNeed}
                   onChange={(e) => setFormData({ ...formData, primaryNeed: e.target.value })}
                   className="w-full p-2.5 bg-white border border-[#E4DFD5] rounded-lg text-xs text-[#0B1426] focus:outline-none focus:border-[#0B1426]"
@@ -248,7 +253,7 @@ Please let me know a suitable time to discuss.`;
                   <option value="Cybersecurity Audit & Hardening">Cybersecurity Audit &amp; Hardening</option>
                   <option value="Performance Marketing & Brand Growth">Performance Marketing &amp; Brand Growth</option>
                   <option value="Business Operations & SOP Consulting">Business Operations &amp; Consulting</option>
-                </select>
+                </select>)}
               </div>
 
               <div>
@@ -267,7 +272,7 @@ Please let me know a suitable time to discuss.`;
               </div>
             </div>
 
-            <div>
+            {!isLife360 && <div>
               <label className="text-xs font-semibold text-[#0B1426] block mb-1">
                 Project Context / Specific Questions
               </label>
@@ -281,7 +286,7 @@ Please let me know a suitable time to discuss.`;
                 }}
                 className="w-full p-2.5 bg-white border border-[#E4DFD5] rounded-lg text-xs text-[#0B1426] placeholder-[#526176]/60 focus:outline-none focus:border-[#0B1426]"
               />
-            </div>
+            </div>}
 
             <div className="pt-2">
               <WhatsAppSubmitButton

@@ -102,6 +102,83 @@ export function getSitemapEntries(options: GenerateSitemapOptions = {}): Sitemap
   // 3. Remaining Canonical Core Hub Pages (/creators canonical; /creator-network redirects to /creators)
   entries.push(
     {
+      loc: `${baseUrl}/marketing`,
+      lastmod: optionalDefaultDate,
+      changefreq: 'monthly',
+      priority: '0.85',
+      section: 'Core Hub Pages'
+    },
+    {
+      loc: `${baseUrl}/automate360`,
+      lastmod: optionalDefaultDate,
+      changefreq: 'monthly',
+      priority: '0.9',
+      section: 'Core Hub Pages'
+    },
+    {
+      loc: `${baseUrl}/influence360`,
+      lastmod: optionalDefaultDate,
+      changefreq: 'monthly',
+      priority: '0.9',
+      section: 'Core Hub Pages'
+    },
+    {
+      loc: `${baseUrl}/setup360`,
+      lastmod: optionalDefaultDate,
+      changefreq: 'monthly',
+      priority: '0.9',
+      section: 'Core Hub Pages'
+    },
+    {
+      loc: `${baseUrl}/research360`,
+      lastmod: optionalDefaultDate,
+      changefreq: 'monthly',
+      priority: '0.9',
+      section: 'Core Hub Pages'
+    },
+    {
+      loc: `${baseUrl}/grow360`,
+      lastmod: optionalDefaultDate,
+      changefreq: 'monthly',
+      priority: '0.9',
+      section: 'Core Hub Pages'
+    },
+    {
+      loc: `${baseUrl}/secure360`,
+      lastmod: optionalDefaultDate,
+      changefreq: 'monthly',
+      priority: '0.9',
+      section: 'Core Hub Pages'
+    },
+    {
+      loc: `${baseUrl}/build360`,
+      lastmod: optionalDefaultDate,
+      changefreq: 'monthly',
+      priority: '0.9',
+      section: 'Core Hub Pages'
+    },
+    {
+      loc: `${baseUrl}/life360`,
+      lastmod: optionalDefaultDate,
+      changefreq: 'monthly',
+      priority: '0.85',
+      section: 'Core Hub Pages'
+    },
+    {
+      loc: `${baseUrl}/profession360`,
+      lastmod: optionalDefaultDate,
+      changefreq: 'monthly',
+      priority: '0.85',
+      section: 'Core Hub Pages'
+    },
+    {
+      loc: `${baseUrl}/industry360`,
+      lastmod: optionalDefaultDate,
+      changefreq: 'monthly',
+      priority: '0.85',
+      section: 'Core Hub Pages'
+    },
+    {
       loc: `${baseUrl}/creators`,
       lastmod: optionalDefaultDate,
       changefreq: 'monthly',

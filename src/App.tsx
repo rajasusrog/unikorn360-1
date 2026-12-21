@@ -42,6 +42,17 @@ import { DivisionPage } from './pages/DivisionPage';
 import { ServiceDetailPage } from './pages/ServiceDetailPage';
 import { ProductsPage } from './pages/ProductsPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
+import { MarketingPage } from './pages/marketing/MarketingPage';
+import { IndustryPage } from './pages/IndustryPage';
+import { ProfessionPage } from './pages/ProfessionPage';
+import { LifePage } from './pages/LifePage';
+import { BuildPage } from './pages/BuildPage';
+import { SecurePage } from './pages/SecurePage';
+import { GrowPage } from './pages/GrowPage';
+import { InfluencePage } from './pages/InfluencePage';
+import { SetupPage } from './pages/SetupPage';
+import { ResearchPage } from './pages/ResearchPage';
+import { AutomatePage } from './pages/AutomatePage';
 import { CreatorLandingPage } from './pages/creators/CreatorLandingPage';
 import { OurProductsSection } from './components/OurProductsSection';
 
@@ -484,6 +495,50 @@ export default function App({ initialPath, initialSearch }: AppProps = {}) {
           onOpenReviewModal={handleOpenReviewModal}
         />
       );
+    }
+
+    if (currentPath === '/influence360') {
+      return <InfluencePage onReview={handleOpenReviewModal} />;
+    }
+
+    if (currentPath === '/setup360') {
+      return <SetupPage onReview={handleOpenReviewModal} />;
+    }
+
+    if (currentPath === '/research360') {
+      return <ResearchPage onReview={handleOpenReviewModal} />;
+    }
+
+    if (currentPath === '/automate360') {
+      return <AutomatePage onReview={handleOpenReviewModal} />;
+    }
+
+    if (currentPath === '/grow360') {
+      return <GrowPage onReview={handleOpenReviewModal} />;
+    }
+
+    if (currentPath === '/secure360') {
+      return <SecurePage onReview={handleOpenReviewModal} />;
+    }
+
+    if (currentPath === '/build360') {
+      return <BuildPage onReview={handleOpenReviewModal} />;
+    }
+
+    if (currentPath === '/life360') {
+      return <LifePage onReview={handleOpenReviewModal} />;
+    }
+
+    if (currentPath === '/profession360') {
+      return <ProfessionPage onReview={handleOpenReviewModal} />;
+    }
+
+    if (currentPath === '/industry360') {
+      return <IndustryPage onReview={handleOpenReviewModal} />;
+    }
+
+    if (currentPath === '/marketing') {
+      return <MarketingPage onNavigate={navigate} onReview={handleOpenReviewModal} />;
     }
 
     // 5. Creator Network Routes

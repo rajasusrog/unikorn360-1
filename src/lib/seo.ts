@@ -133,6 +133,17 @@ function isKnownCaseSensitiveRoute(cleanLower: string): boolean {
     cleanLower === '/' ||
     cleanLower === '/services' ||
     cleanLower === '/products' ||
+    cleanLower === '/marketing' ||
+    cleanLower === '/industry360' ||
+    cleanLower === '/profession360' ||
+    cleanLower === '/influence360' ||
+    cleanLower === '/setup360' ||
+    cleanLower === '/research360' ||
+    cleanLower === '/automate360' ||
+    cleanLower === '/grow360' ||
+    cleanLower === '/secure360' ||
+    cleanLower === '/build360' ||
+    cleanLower === '/life360' ||
     cleanLower === '/creators' ||
     cleanLower === '/creators/apply' ||
     cleanLower === '/creators/success' ||
@@ -464,6 +475,188 @@ export function resolvePublicRouteMeta(
         }
       };
     }
+  }
+
+  if (pathname === '/automate360') {
+    return {
+      statusCode: 200, pathname,
+      title: 'AUTOMATE360 | AI, WhatsApp & Business Process Automation | UNIKORN360',
+      description: 'Compare five AUTOMATE360 AI and automation packages, from interactive WhatsApp enquiries and human handover to CRM, AI receptionist integration, departmental workflows and governed enterprise automation.',
+      canonicalUrl: CANONICAL_ORIGIN + pathname, robots: DEFAULT_INDEX_ROBOTS,
+      ogType: 'website', ogImage: DEFAULT_OG_IMAGE, isIndexable: true,
+      schema: [{
+        '@context': 'https://schema.org', '@type': 'Service', name: 'AUTOMATE360',
+        serviceType: 'Scoped AI, customer communication and business process automation',
+        url: CANONICAL_ORIGIN + pathname,
+        areaServed: { '@type': 'State', name: 'Tamil Nadu' },
+        provider: { '@type': 'Organization', '@id': OFFICIAL_BRAND_IDENTITY.schemaIds.organization, name: 'UNIKORN360 Business Intelligence' }
+      }]
+    };
+  }
+
+  if (pathname === '/influence360') {
+    return {
+      statusCode: 200, pathname,
+      title: 'INFLUENCE360 | Creator & Influencer Marketing | UNIKORN360',
+      description: 'Compare five INFLUENCE360 packages for creator discovery, local and regional campaigns, brand ambassadors and enterprise creator partnerships.',
+      canonicalUrl: CANONICAL_ORIGIN + pathname, robots: DEFAULT_INDEX_ROBOTS,
+      ogType: 'website', ogImage: DEFAULT_OG_IMAGE, isIndexable: true,
+      schema: [{
+        '@context': 'https://schema.org', '@type': 'Service', name: 'INFLUENCE360',
+        serviceType: 'Creator discovery and influencer campaign coordination',
+        url: CANONICAL_ORIGIN + pathname,
+        areaServed: { '@type': 'State', name: 'Tamil Nadu' },
+        provider: { '@type': 'Organization', '@id': OFFICIAL_BRAND_IDENTITY.schemaIds.organization, name: 'UNIKORN360 Business Intelligence' }
+      }]
+    };
+  }
+
+  if (pathname === '/setup360') {
+    return {
+      statusCode: 200, pathname,
+      title: 'SETUP360 | Business Establishment & Launch Services | UNIKORN360',
+      description: 'Compare five SETUP360 packages for business planning, registration coordination, digital setup, operations and launch preparation.',
+      canonicalUrl: CANONICAL_ORIGIN + pathname, robots: DEFAULT_INDEX_ROBOTS,
+      ogType: 'website', ogImage: DEFAULT_OG_IMAGE, isIndexable: true,
+      schema: [{
+        '@context': 'https://schema.org', '@type': 'Service', name: 'SETUP360',
+        serviceType: 'Business establishment and launch coordination',
+        url: CANONICAL_ORIGIN + pathname,
+        areaServed: { '@type': 'State', name: 'Tamil Nadu' },
+        provider: { '@type': 'Organization', '@id': OFFICIAL_BRAND_IDENTITY.schemaIds.organization, name: 'UNIKORN360 Business Intelligence' }
+      }]
+    };
+  }
+
+  if (pathname === '/research360') {
+    return {
+      statusCode: 200, pathname,
+      title: 'RESEARCH360 | Market Research & Business Strategy | UNIKORN360',
+      description: 'Compare five RESEARCH360 packages for market research, competitor analysis, customer demand validation, feasibility studies and business strategy.',
+      canonicalUrl: CANONICAL_ORIGIN + pathname, robots: DEFAULT_INDEX_ROBOTS,
+      ogType: 'website', ogImage: DEFAULT_OG_IMAGE, isIndexable: true,
+      schema: [{
+        '@context': 'https://schema.org', '@type': 'Service', name: 'RESEARCH360',
+        serviceType: 'Market research, feasibility and business strategy',
+        url: CANONICAL_ORIGIN + pathname,
+        areaServed: { '@type': 'State', name: 'Tamil Nadu' },
+        provider: { '@type': 'Organization', '@id': OFFICIAL_BRAND_IDENTITY.schemaIds.organization, name: 'UNIKORN360 Business Intelligence' }
+      }]
+    };
+  }
+
+  if (pathname === '/grow360') {
+    return {
+      statusCode: 200, pathname,
+      title: 'GROW360 | Digital Marketing, SEO & Lead Generation | UNIKORN360',
+      description: 'Explore five GROW360 digital marketing packages covering SEO, local visibility, social content, Meta and Google Ads management, lead generation, conversion measurement and marketing automation.',
+      canonicalUrl: CANONICAL_ORIGIN + pathname, robots: DEFAULT_INDEX_ROBOTS,
+      ogType: 'website', ogImage: DEFAULT_OG_IMAGE, isIndexable: true,
+      schema: [{
+        '@context': 'https://schema.org', '@type': 'Service', name: 'GROW360',
+        serviceType: 'Digital marketing, customer acquisition and campaign management',
+        url: CANONICAL_ORIGIN + pathname,
+        areaServed: { '@type': 'State', name: 'Tamil Nadu' },
+        provider: { '@type': 'Organization', '@id': OFFICIAL_BRAND_IDENTITY.schemaIds.organization, name: 'UNIKORN360 Business Intelligence' }
+      }]
+    };
+  }
+
+  if (pathname === '/secure360') {
+    return {
+      statusCode: 200, pathname,
+      title: 'SECURE360 | Cybersecurity, Website Security & Maintenance | UNIKORN360',
+      description: 'Compare five scoped SECURE360 security and maintenance packages for authorized website, application, API and cloud assessments, hardening, backup, monitoring and recovery readiness.',
+      canonicalUrl: CANONICAL_ORIGIN + pathname, robots: DEFAULT_INDEX_ROBOTS,
+      ogType: 'website', ogImage: DEFAULT_OG_IMAGE, isIndexable: true,
+      schema: [{
+        '@context': 'https://schema.org', '@type': 'Service', name: 'SECURE360',
+        serviceType: 'Authorized cybersecurity assessment, digital asset protection and maintenance',
+        url: CANONICAL_ORIGIN + pathname,
+        areaServed: { '@type': 'State', name: 'Tamil Nadu' },
+        provider: { '@type': 'Organization', '@id': OFFICIAL_BRAND_IDENTITY.schemaIds.organization, name: 'UNIKORN360 Business Intelligence' }
+      }]
+    };
+  }
+
+  if (pathname === '/build360') {
+    return {
+      statusCode: 200, pathname,
+      title: 'BUILD360 | Websites, Software & Digital Business Packages | UNIKORN360',
+      description: 'Explore BASIC360, STANDARD360, PREMIUM360, ULTRA360 and ELITE360 website and software packages. Compare introductory setup prices, monthly management and scoped digital business solutions.',
+      canonicalUrl: CANONICAL_ORIGIN + pathname, robots: DEFAULT_INDEX_ROBOTS,
+      ogType: 'website', ogImage: DEFAULT_OG_IMAGE, isIndexable: true,
+      schema: [{
+        '@context': 'https://schema.org', '@type': 'Service', name: 'BUILD360',
+        serviceType: 'Website development, software engineering and digital business infrastructure',
+        url: CANONICAL_ORIGIN + pathname,
+        areaServed: { '@type': 'State', name: 'Tamil Nadu' },
+        provider: { '@type': 'Organization', '@id': OFFICIAL_BRAND_IDENTITY.schemaIds.organization, name: 'UNIKORN360 Business Intelligence' }
+      }]
+    };
+  }
+
+  if (pathname === '/life360') {
+    return {
+      statusCode: 200, pathname,
+      title: 'LIFE360 | Personal Administration, Property & Document Support | UNIKORN360',
+      description: 'Organize personal documents, land records, legal and taxation paperwork, government applications and civic service requests with scoped administrative support in Tamil Nadu.',
+      canonicalUrl: CANONICAL_ORIGIN + pathname, robots: DEFAULT_INDEX_ROBOTS,
+      ogType: 'website', ogImage: DEFAULT_OG_IMAGE, isIndexable: true,
+      schema: [{
+        '@context': 'https://schema.org', '@type': 'Service', name: 'LIFE360',
+        serviceType: 'Personal administration and authorized document coordination support',
+        url: CANONICAL_ORIGIN + pathname,
+        areaServed: { '@type': 'State', name: 'Tamil Nadu' },
+        provider: { '@type': 'Organization', '@id': OFFICIAL_BRAND_IDENTITY.schemaIds.organization, name: 'UNIKORN360 Business Intelligence' }
+      }]
+    };
+  }
+
+  if (pathname === '/profession360') {
+    return {
+      statusCode: 200, pathname,
+      title: 'PROFESSION360 | Digital Practice Solutions for Professionals | UNIKORN360',
+      description: 'Explore profession-specific digital practice services for accountants, advocates, healthcare, architects and 16 more professional verticals, with five scoped package levels.',
+      canonicalUrl: CANONICAL_ORIGIN + pathname, robots: DEFAULT_INDEX_ROBOTS,
+      ogType: 'website', ogImage: DEFAULT_OG_IMAGE, isIndexable: true,
+      schema: [{
+        '@context': 'https://schema.org', '@type': 'Service', name: 'PROFESSION360',
+        serviceType: 'Professional practice technology and administrative workflow support',
+        url: CANONICAL_ORIGIN + pathname,
+        areaServed: { '@type': 'State', name: 'Tamil Nadu' },
+        provider: { '@type': 'Organization', '@id': OFFICIAL_BRAND_IDENTITY.schemaIds.organization, name: 'UNIKORN360 Business Intelligence' }
+      }]
+    };
+  }
+
+  if (pathname === '/industry360') {
+    return {
+      statusCode: 200, pathname,
+      title: 'INDUSTRY360 | Industrial Business Systems & Modernization | UNIKORN360',
+      description: 'Industrial documentation support, corrective-action tracking, operations software and modernization for leather and manufacturing businesses in Tamil Nadu.',
+      canonicalUrl: CANONICAL_ORIGIN + pathname, robots: DEFAULT_INDEX_ROBOTS,
+      ogType: 'website', ogImage: DEFAULT_OG_IMAGE, isIndexable: true,
+      schema: [{
+        '@context': 'https://schema.org', '@type': 'Service',
+        name: 'INDUSTRY360',
+        serviceType: 'Industrial business technology and documentation support',
+        url: CANONICAL_ORIGIN + pathname,
+        areaServed: { '@type': 'State', name: 'Tamil Nadu' },
+        provider: { '@type': 'Organization', '@id': OFFICIAL_BRAND_IDENTITY.schemaIds.organization, name: 'UNIKORN360 Business Intelligence' }
+      }]
+    };
+  }
+
+  if (pathname === '/marketing') {
+    return {
+      statusCode: 200, pathname, title: 'Marketing360 | UNIKORN360 Business Intelligence',
+      description: 'Explore brand, content, growth, research and automation services. Build a marketing brief for your business in Tamil Nadu.',
+      canonicalUrl: CANONICAL_ORIGIN + pathname, robots: DEFAULT_INDEX_ROBOTS,
+      ogType: 'website', ogImage: DEFAULT_OG_IMAGE, isIndexable: true,
+      schema: [{ '@context': 'https://schema.org', '@type': 'Service', name: 'Marketing360',
+        provider: { '@type': 'Organization', name: 'UNIKORN360 Business Intelligence' } }]
+    };
   }
 
   // 5. Creator Network Routes
