@@ -9,8 +9,13 @@ import { BUSINESS_INFO } from '../data/servicesData';
 import { WhatsAppSubmitButton } from './WhatsAppSubmitButton';
 import { WhatsAppMessagePreview } from './WhatsAppMessagePreview';
 import { loadBuyerEnquiryDraft, saveBuyerEnquiryDraft } from '../lib/enquiryDraft';
+import { submitQuoteOrEnquiry } from '../lib/quoteSubmission';
 
-export const ProjectEnquirySection: React.FC = () => {
+interface ProjectEnquirySectionProps {
+  onNavigate?: (path: string) => void;
+}
+
+export const ProjectEnquirySection: React.FC<ProjectEnquirySectionProps> = ({ onNavigate }) => {
   const initialDraft = loadBuyerEnquiryDraft();
   const [name, setName] = useState(() => initialDraft.name || '');
   const [phone, setPhone] = useState(() => initialDraft.phone || '');
@@ -32,8 +37,11 @@ ${notes.trim() ? `• Project Details: ${notes.trim()}\n` : ''}
 Please let me know a suitable time to connect.`;
   };
 
-  const handlePrepareWhatsApp = (e: React.FormEvent) => {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handlePrepareWhatsApp = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setErrorMessage('');
 
     saveBuyerEnquiryDraft({ name, phone, email, businessName, notes });
@@ -49,7 +57,30 @@ Please let me know a suitable time to connect.`;
       return;
     }
 
-    setPreparedMessage(buildWhatsAppMessage());
+    setIsSubmitting(true);
+    try {
+      const message = buildWhatsAppMessage();
+      await submitQuoteOrEnquiry({
+        sourceSurface: 'project_enquiry_section',
+        pageUrl: typeof window !== 'undefined' ? window.location.pathname : '/',
+        customerName: name,
+        contactNumber: phone,
+        email,
+        businessName,
+        serviceRequired: requirement,
+        notes,
+        whatsappMessage: message
+      });
+      setPreparedMessage(null);
+      if (onNavigate) {
+        onNavigate('/quote-success');
+      } else if (typeof window !== 'undefined') {
+        window.history.pushState({}, '', '/quote-success');
+        window.dispatchEvent(new PopStateEvent('popstate'));
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (

@@ -15,17 +15,20 @@ import { BUSINESS_INFO } from '../data/servicesData';
 import { WhatsAppSubmitButton } from './WhatsAppSubmitButton';
 import { WhatsAppMessagePreview } from './WhatsAppMessagePreview';
 import { loadBuyerEnquiryDraft, saveBuyerEnquiryDraft } from '../lib/enquiryDraft';
+import { submitQuoteOrEnquiry } from '../lib/quoteSubmission';
 
 interface BusinessReviewModalProps {
   isOpen: boolean;
   onClose: () => void;
   initialNeed?: string;
+  onNavigate?: (path: string) => void;
 }
 
 export const BusinessReviewModal: React.FC<BusinessReviewModalProps> = ({
   isOpen,
   onClose,
-  initialNeed = ''
+  initialNeed = '',
+  onNavigate
 }) => {
   const isLife360 = initialNeed.startsWith('LIFE360 ·');
   const isStructuredBrief = isLife360 || initialNeed.startsWith('Marketing360 ·') || initialNeed.startsWith('INDUSTRY360 ·') || initialNeed.startsWith('PROFESSION360 ·') || initialNeed.startsWith('BUILD360 ·') || initialNeed.startsWith('SECURE360 ·') || initialNeed.startsWith('GROW360 ·') || initialNeed.startsWith('AUTOMATE360 ·') || initialNeed.startsWith('RESEARCH360 ·') || initialNeed.startsWith('SETUP360 ·') || initialNeed.startsWith('INFLUENCE360 ·');
@@ -47,6 +50,7 @@ export const BusinessReviewModal: React.FC<BusinessReviewModalProps> = ({
 
   const [errorMessage, setErrorMessage] = useState('');
   const [preparedMessage, setPreparedMessage] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   React.useEffect(() => {
     if (initialNeed) {
@@ -69,8 +73,9 @@ ${!isLife360 && formData.notes.trim() ? `• Notes: ${formData.notes.trim()}\n` 
 Please let me know a suitable time to discuss.`;
   };
 
-  const handlePrepareWhatsApp = (e: React.FormEvent) => {
+  const handlePrepareWhatsApp = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setErrorMessage('');
 
     saveBuyerEnquiryDraft({
@@ -91,7 +96,31 @@ Please let me know a suitable time to discuss.`;
       return;
     }
 
-    setPreparedMessage(buildWhatsAppMessage());
+    setIsSubmitting(true);
+    try {
+      const message = buildWhatsAppMessage();
+      await submitQuoteOrEnquiry({
+        sourceSurface: 'business_review_modal',
+        pageUrl: typeof window !== 'undefined' ? window.location.pathname : '/',
+        customerName: formData.fullName,
+        contactNumber: formData.phone,
+        email: formData.email,
+        businessName: isLife360 ? '' : formData.businessName,
+        serviceRequired: formData.primaryNeed || 'Initial Project Discussion',
+        notes: isLife360 ? '' : formData.notes,
+        whatsappMessage: message
+      });
+      setPreparedMessage(null);
+      onClose();
+      if (onNavigate) {
+        onNavigate('/quote-success');
+      } else if (typeof window !== 'undefined') {
+        window.history.pushState({}, '', '/quote-success');
+        window.dispatchEvent(new PopStateEvent('popstate'));
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleClose = () => {

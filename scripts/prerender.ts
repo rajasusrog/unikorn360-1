@@ -26,6 +26,7 @@ const UTILITY_PRERENDER_PATHS = [
   '/creators/apply',
   '/creators/success',
   '/creators/status',
+  '/quote-success',
   '/admin',
   '/admin/login',
   '/admin/search-intelligence'

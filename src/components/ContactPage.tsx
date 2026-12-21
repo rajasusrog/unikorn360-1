@@ -12,6 +12,7 @@ import { BUSINESS_INFO } from '../data/servicesData';
 import { WhatsAppSubmitButton } from './WhatsAppSubmitButton';
 import { WhatsAppMessagePreview } from './WhatsAppMessagePreview';
 import { loadBuyerEnquiryDraft, saveBuyerEnquiryDraft } from '../lib/enquiryDraft';
+import { submitQuoteOrEnquiry } from '../lib/quoteSubmission';
 
 interface ContactPageProps {
   onNavigate: (path: string) => void;
@@ -32,6 +33,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate }) => {
 
   const [errorMessage, setErrorMessage] = useState('');
   const [preparedMessage, setPreparedMessage] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const buildWhatsAppMessage = () => {
     return `Hello UNIKORN360,
@@ -44,8 +46,9 @@ ${form.notes.trim() ? `• Requirements / Notes: ${form.notes.trim()}\n` : ''}
 Please let me know how we can connect.`;
   };
 
-  const handlePrepareWhatsApp = (e: React.FormEvent) => {
+  const handlePrepareWhatsApp = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setErrorMessage('');
 
     saveBuyerEnquiryDraft({
@@ -67,7 +70,31 @@ Please let me know how we can connect.`;
       return;
     }
 
-    setPreparedMessage(buildWhatsAppMessage());
+    setIsSubmitting(true);
+    try {
+      const message = buildWhatsAppMessage();
+      await submitQuoteOrEnquiry({
+        sourceSurface: 'contact_page',
+        pageUrl: typeof window !== 'undefined' ? window.location.pathname : '/contact',
+        customerName: form.fullName,
+        contactNumber: form.phone,
+        email: form.email,
+        businessName: form.businessName,
+        serviceRequired: form.primaryNeed,
+        notes: [
+          form.location.trim() ? `Location: ${form.location.trim()}` : '',
+          `Mode: ${form.meetingMode}`,
+          form.notes.trim()
+        ]
+          .filter(Boolean)
+          .join(' | '),
+        whatsappMessage: message
+      });
+      setPreparedMessage(null);
+      onNavigate('/quote-success');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const schema = {

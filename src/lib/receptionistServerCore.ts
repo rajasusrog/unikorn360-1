@@ -36,6 +36,8 @@ export interface ReceptionistRuntimeEnv {
   RECEPTIONIST_GATEWAY_SECRET?: string;
   KNOWLEDGE_API_TOKEN?: string;
   RECEPTIONIST_CHAT_UPSTREAM_URL?: string;
+  RECEPTION360_ENQUIRY_WEBHOOK_URL?: string;
+  RECEPTION360_ENQUIRY_WEBHOOK_TOKEN?: string;
   WEBSITE_AI_ENABLED?: string;
   EXPENDITURE_CONTROLS_ENABLED?: string;
   ENVIRONMENT?: string;
@@ -627,4 +629,81 @@ export function buildInMemoryEnquiryRecord(
     created_at: now,
     updated_at: now
   };
+}
+
+/**
+ * Optionally forwards persisted website enquiries/quotations to an external
+ * Reception360 webhook endpoint when `RECEPTION360_ENQUIRY_WEBHOOK_URL` is configured.
+ * Best-effort and non-blocking so Inbox360 persistence never fails if downstream is unreachable.
+ */
+export async function forwardEnquiryToReception360IfConfigured(
+  record: Pick<
+    ReceptionistEnquiryRecord,
+    | 'id'
+    | 'reference_code'
+    | 'session_id'
+    | 'source_mode'
+    | 'detected_language'
+    | 'page_url'
+    | 'customer_name'
+    | 'business_name'
+    | 'contact_number'
+    | 'email'
+    | 'service_required'
+    | 'project_description'
+    | 'budget_range'
+    | 'expected_timeline'
+    | 'created_at'
+  >,
+  env: ReceptionistRuntimeEnv
+): Promise<{ forwarded: boolean; status?: number }> {
+  const targetUrl = sanitizePlainText(env.RECEPTION360_ENQUIRY_WEBHOOK_URL, 500);
+  if (!targetUrl || !/^https?:\/\//i.test(targetUrl)) {
+    return { forwarded: false };
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 3000);
+  try {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json'
+    };
+    const token = sanitizePlainText(env.RECEPTION360_ENQUIRY_WEBHOOK_TOKEN, 500);
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+
+    const res = await fetch(targetUrl, {
+      method: 'POST',
+      headers,
+      signal: controller.signal,
+      body: JSON.stringify({
+        source: 'unikorn360_website',
+        event: 'website_quote_enquiry_submitted',
+        enquiry: {
+          id: record.id,
+          referenceCode: record.reference_code,
+          sessionId: record.session_id,
+          sourceMode: record.source_mode,
+          detectedLanguage: record.detected_language,
+          pageUrl: record.page_url,
+          customerName: record.customer_name,
+          businessName: record.business_name,
+          contactNumber: record.contact_number,
+          email: record.email,
+          serviceRequired: record.service_required,
+          projectDescription: record.project_description,
+          budgetRange: record.budget_range,
+          expectedTimeline: record.expected_timeline,
+          createdAt: record.created_at
+        }
+      })
+    });
+
+    return { forwarded: res.ok, status: res.status };
+  } catch {
+    return { forwarded: false };
+  } finally {
+    clearTimeout(timer);
+  }
 }

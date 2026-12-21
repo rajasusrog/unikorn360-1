@@ -27,6 +27,7 @@ import {
   buildReceptionistWhatsAppUrl,
   detectMessageLanguage
 } from '../lib/receptionistKnowledge';
+import { saveRecentQuoteSubmission, parseInrEstimate } from '../lib/quoteAnalytics';
 import {
   EMPTY_ENQUIRY_DRAFT,
   ReceptionistChatMessage,
@@ -638,6 +639,24 @@ export const ReceptionistWidget: React.FC<ReceptionistWidgetProps> = ({
         customerName: enquiryDraft.customerName.trim()
       });
       setShowEnquiryForm(false);
+
+      saveRecentQuoteSubmission({
+        submissionId: result.enquiryId || result.referenceCode,
+        referenceCode: result.referenceCode,
+        sourceSurface: 'receptionist_widget',
+        serviceLabel: enquiryDraft.serviceRequired.trim(),
+        priceLabel: enquiryDraft.budgetRange.trim() || undefined,
+        estimatedValueInr: parseInrEstimate(enquiryDraft.budgetRange.trim()),
+        storage: result.storage,
+        persistedToInbox360: result.storage === 'supabase' || result.storage === 'preview_memory',
+        conversionEligible: result.storage === 'supabase',
+        whatsappUrl: buildReceptionistWhatsAppUrl(
+          `Hello UNIKORN360, following up on my enquiry reference ${result.referenceCode} for ${enquiryDraft.serviceRequired.trim()}.`
+        ),
+        createdAt: result.createdAt || new Date().toISOString()
+      });
+      setWidgetState('minimized');
+      onNavigate('/quote-success');
 
       const receiptId = generateSessionRandomId('receipt');
       setMessagesByMode((prev) => ({

@@ -31,6 +31,7 @@ import {
   buildInMemoryEnquiryRecord,
   computeEnquiryStats,
   fetchCentralBusinessKnowledge,
+  forwardEnquiryToReception360IfConfigured,
   handleReceptionistChat,
   insertEnquiryIntoSupabaseRest,
   listEnquiriesFromSupabaseRest,
@@ -4184,6 +4185,8 @@ app.post('/api/receptionist/enquiry', async (req: Request, res: Response) => {
         },
         process.env
       );
+
+      await forwardEnquiryToReception360IfConfigured(saved.record, process.env);
 
       return res.status(201).json({
         success: true,

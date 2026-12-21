@@ -2,6 +2,7 @@ import { isHoneypotTriggered } from '../../../src/lib/securityPolicy';
 import { validateEnquirySubmissionPayload } from '../../../src/lib/receptionistKnowledge';
 import { linkEnquiryToConversation } from '../../../src/lib/receptionistConversationStore';
 import {
+  forwardEnquiryToReception360IfConfigured,
   insertEnquiryIntoSupabaseRest,
   ReceptionistRuntimeEnv
 } from '../../../src/lib/receptionistServerCore';
@@ -93,6 +94,8 @@ export async function onRequestPost(context: {
       },
       env
     );
+
+    await forwardEnquiryToReception360IfConfigured(saved.record, env);
 
     // Best-effort deduplicated operational notification (no customer PII in title/summary)
     if (env.SUPABASE_URL && (env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY)) {
