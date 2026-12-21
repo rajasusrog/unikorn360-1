@@ -61,12 +61,15 @@ async function fetchStaticAssetFollowingInternalRedirects(
   targetUrl: string,
   requestHeaders: Headers
 ): Promise<Response> {
+  const cleanHeaders = new Headers(requestHeaders);
+  cleanHeaders.delete('if-none-match');
+  cleanHeaders.delete('if-modified-since');
   let currentUrl = targetUrl;
   for (let hop = 0; hop < 3; hop += 1) {
     const res = await assets.fetch(
       new Request(currentUrl, {
         method: 'GET',
-        headers: requestHeaders,
+        headers: cleanHeaders,
         redirect: 'manual'
       })
     );
@@ -80,7 +83,7 @@ async function fetchStaticAssetFollowingInternalRedirects(
     }
     return res;
   }
-  return assets.fetch(new Request(currentUrl, { method: 'GET', headers: requestHeaders }));
+  return assets.fetch(new Request(currentUrl, { method: 'GET', headers: cleanHeaders }));
 }
 
 export async function onRequest(context: PagesFunctionContext): Promise<Response> {
