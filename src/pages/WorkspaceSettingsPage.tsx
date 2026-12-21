@@ -293,8 +293,45 @@ export const WorkspaceSettingsPage: React.FC<WorkspaceSettingsPageProps> = ({ on
                 <div className="flex flex-wrap gap-2">
                   <button
                     onClick={() => {
-                      setWaState('AUTHORIZATION_STARTED');
-                      setSaveNotice('Mock Embedded Signup session started (live Meta OAuth gated until M13-D approval).');
+                      const allowedMetaOrigins = new Set(['https://www.facebook.com', 'https://web.facebook.com', 'https://business.facebook.com']);
+                      const metaConfigId = (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_META_EMBEDDED_SIGNUP_CONFIG_ID || '';
+                      const fbSdk = (window as unknown as { FB?: { login?: (cb: (resp: { authResponse?: { code?: string } }) => void, opts: Record<string, unknown>) => void } }).FB;
+                      const onMetaMessage = (ev: MessageEvent) => {
+                        if (!allowedMetaOrigins.has(ev.origin)) return;
+                        try {
+                          const payload = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data;
+                          if (payload?.type === 'WA_EMBEDDED_SIGNUP' && payload?.event) {
+                            setWaState('AUTHORIZATION_RECEIVED');
+                          }
+                        } catch {}
+                      };
+                      window.addEventListener('message', onMetaMessage, { once: true });
+                      if (fbSdk?.login && metaConfigId) {
+                        setWaState('AUTHORIZATION_STARTED');
+                        fbSdk.login(
+                          (resp) => {
+                            if (resp?.authResponse?.code) {
+                              setWaState('AUTHORIZATION_RECEIVED');
+                              setSaveNotice('Authorization code received; submitting to /api/workspace/whatsapp-onboarding.');
+                            } else {
+                              setWaState('FAILED');
+                            }
+                          },
+                          {
+                            config_id: metaConfigId,
+                            response_type: 'code',
+                            override_default_response_type: true,
+                            extras: {
+                              setup: {},
+                              featureType: waMode === 'coexistence_biz_app' ? 'whatsapp_business_app_onboarding' : undefined,
+                              sessionInfoVersion: '3'
+                            }
+                          }
+                        );
+                      } else {
+                        setWaState('AUTHORIZATION_STARTED');
+                        setSaveNotice('Embedded Signup launcher wired (live Meta FB.login gated until VITE_META_EMBEDDED_SIGNUP_CONFIG_ID & founder approval).');
+                      }
                     }}
                     className="px-3 py-2 rounded bg-amber-500 text-slate-950 font-bold"
                   >

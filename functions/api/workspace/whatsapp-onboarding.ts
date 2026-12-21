@@ -55,6 +55,30 @@ export async function onRequestPost(context: { request: Request; env: Receptioni
   const check = await verifyWorkspaceAdmin(context.request, context.env, body?.workspace_id ? String(body.workspace_id) : null);
   if (check.ok === false) return json({ error: check.error }, check.status);
 
+  const action = String(body?.action || 'initiate').trim();
+  const headers = buildSupabasePrivilegedHeaders(check.cfg.privilegedKey, { 'Content-Type': 'application/json', Prefer: 'return=representation' });
+
+  if (action === 'complete') {
+    if (String((context.env as Record<string, unknown>)?.META_EMBEDDED_SIGNUP_LIVE_ENABLED || '').trim().toLowerCase() !== 'true') {
+      return json({ error: 'Live Meta Embedded Signup token exchange is disabled until founder authorization.', code: 'LIVE_META_OAUTH_DISABLED' }, 503);
+    }
+    const stateToken = String(body?.state_token || '').trim();
+    const authCode = String(body?.auth_code || '').trim();
+    if (!stateToken || !authCode) {
+      return json({ error: 'state_token and auth_code are required.' }, 400);
+    }
+    const sessRes = await fetch(
+      `${check.cfg.url}/rest/v1/inbox360_whatsapp_onboarding_sessions?state_token=eq.${encodeURIComponent(stateToken)}&workspace_id=eq.${encodeURIComponent(check.workspaceId)}&limit=1`,
+      { method: 'GET', headers }
+    );
+    const sessRows = (await sessRes.json().catch(() => [])) as Array<Record<string, unknown>>;
+    const sess = sessRows[0];
+    if (!sess) return json({ error: 'Onboarding state token not found.' }, 404);
+    if (sess.consumed_at) return json({ error: 'Onboarding state token already consumed.', code: 'REPLAYED_ONBOARDING_STATE' }, 409);
+    if (Date.parse(String(sess.expires_at)) < Date.now()) return json({ error: 'Onboarding state token expired.', code: 'EXPIRED_ONBOARDING_STATE' }, 410);
+    return json({ ok: true, onboardingState: 'AUTHORIZATION_RECEIVED', message: 'Validated state; ready for Worker vaulting.' }, 200);
+  }
+
   const mode = String(body?.onboarding_mode || 'new_cloud_api');
   if (!['new_cloud_api', 'coexistence_biz_app', 'existing_cloud_api'].includes(mode)) {
     return json({ error: 'Unsupported onboarding mode.' }, 400);
@@ -63,7 +87,6 @@ export async function onRequestPost(context: { request: Request; env: Receptioni
   // Server-generated single-use expiring state token (never execute live Meta OAuth without separate authorization)
   const stateToken = `onb_${crypto.randomUUID().replace(/-/g, '')}`;
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
-  const headers = buildSupabasePrivilegedHeaders(check.cfg.privilegedKey, { 'Content-Type': 'application/json', Prefer: 'return=representation' });
   const insRes = await fetch(`${check.cfg.url}/rest/v1/inbox360_whatsapp_onboarding_sessions`, {
     method: 'POST',
     headers,

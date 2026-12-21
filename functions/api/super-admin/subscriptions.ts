@@ -123,14 +123,11 @@ export async function onRequestPost(context: { request: Request; env: Receptioni
   }
 
   if (action === 'consume_synthetic_quota') {
-    const reqHost = new URL(context.request.url).hostname.toLowerCase();
-    const envName = String((context.env as Record<string, unknown>)?.ENVIRONMENT || '').trim().toLowerCase();
-    const isAcceptanceHost =
-      envName === 'saas_acceptance' ||
-      reqHost === 'inbox360-saas-acceptance.pages.dev' ||
-      reqHost.endsWith('.inbox360-saas-acceptance.pages.dev');
-    if (!isAcceptanceHost) {
-      return json({ error: 'Synthetic test actions are forbidden outside the isolated acceptance environment.', code: 'SYNTHETIC_ACTION_FORBIDDEN' }, 403);
+    const envRecord = (context.env || {}) as Record<string, unknown>;
+    const envName = String(envRecord.ENVIRONMENT || '').trim().toLowerCase();
+    const syntheticFlag = String(envRecord.ALLOW_SYNTHETIC_ACCEPTANCE_TESTS || '').trim().toLowerCase();
+    if (envName !== 'saas_acceptance' || syntheticFlag !== 'true') {
+      return json({ error: 'Synthetic test actions require explicit acceptance environment configuration.', code: 'SYNTHETIC_ACTION_FORBIDDEN' }, 403);
     }
     const workspaceId = String(body?.workspace_id || '').trim();
     const periodKey = String(body?.period_key || '').trim();
