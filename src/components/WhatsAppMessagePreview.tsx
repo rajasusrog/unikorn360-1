@@ -1,11 +1,13 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   CheckCircle2,
   Copy,
   Check,
   ExternalLink,
   ArrowLeft,
-  MessageSquare
+  MessageSquare,
+  AlertCircle,
+  Send
 } from 'lucide-react';
 import { BUSINESS_INFO } from '../data/servicesData';
 
@@ -17,6 +19,14 @@ interface WhatsAppMessagePreviewProps {
   onEdit: () => void;
   editButtonLabel?: string;
   recipientPhone?: string;
+  editable?: boolean;
+  onMessageChange?: (nextMessage: string) => void;
+  onSaveToDesk?: () => void;
+  isSaving?: boolean;
+  saveStatusLabel?: string;
+  saveError?: string;
+  saveButtonLabel?: string;
+  turnstileContainerRef?: React.RefObject<HTMLDivElement | null>;
 }
 
 export const WhatsAppMessagePreview: React.FC<WhatsAppMessagePreviewProps> = ({
@@ -26,21 +36,51 @@ export const WhatsAppMessagePreview: React.FC<WhatsAppMessagePreviewProps> = ({
   priceLabel,
   onEdit,
   editButtonLabel = 'Edit details',
-  recipientPhone = BUSINESS_INFO.phone
+  recipientPhone = BUSINESS_INFO.phone,
+  editable = true,
+  onMessageChange,
+  onSaveToDesk,
+  isSaving = false,
+  saveStatusLabel = 'Saving enquiry...',
+  saveError = '',
+  saveButtonLabel = 'Save Enquiry to Advisory Desk',
+  turnstileContainerRef
 }) => {
   const [copied, setCopied] = useState<'idle' | 'copied' | 'selected'>('idle');
+  const [localMessage, setLocalMessage] = useState(message);
+  const textareaRef = React.useRef<HTMLTextAreaElement | null>(null);
   const preRef = React.useRef<HTMLPreElement | null>(null);
 
-  const whatsappUrl = `https://wa.me/${BUSINESS_INFO.whatsappRaw}?text=${encodeURIComponent(message)}`;
+  useEffect(() => {
+    setLocalMessage(message);
+  }, [message]);
+
+  useEffect(() => {
+    const target = editable ? textareaRef.current : preRef.current;
+    if (target && typeof target.focus === 'function') {
+      target.focus({ preventScroll: false });
+    }
+  }, [editable]);
+
+  const activeMessage = onMessageChange ? message : localMessage;
+  const whatsappUrl = `https://wa.me/${BUSINESS_INFO.whatsappRaw}?text=${encodeURIComponent(activeMessage)}`;
+
+  const handleMessageEdit = (next: string) => {
+    setCopied('idle');
+    if (onMessageChange) {
+      onMessageChange(next);
+    } else {
+      setLocalMessage(next);
+    }
+  };
 
   const handleCopy = async () => {
     let didCopy = false;
 
-    // 1. Synchronous copy while transient user activation is guaranteed
     if (typeof document !== 'undefined') {
       try {
         const ta = document.createElement('textarea');
-        ta.value = message;
+        ta.value = activeMessage;
         ta.setAttribute('readonly', '');
         ta.style.position = 'fixed';
         ta.style.left = '-9999px';
@@ -48,7 +88,7 @@ export const WhatsAppMessagePreview: React.FC<WhatsAppMessagePreviewProps> = ({
         document.body.appendChild(ta);
         ta.focus();
         ta.select();
-        ta.setSelectionRange(0, message.length);
+        ta.setSelectionRange(0, activeMessage.length);
         didCopy = document.execCommand('copy');
         document.body.removeChild(ta);
       } catch {
@@ -56,10 +96,9 @@ export const WhatsAppMessagePreview: React.FC<WhatsAppMessagePreviewProps> = ({
       }
     }
 
-    // 2. Async Clipboard API fallback if execCommand failed
     if (!didCopy && typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
       try {
-        await navigator.clipboard.writeText(message);
+        await navigator.clipboard.writeText(activeMessage);
         didCopy = true;
       } catch {
         didCopy = false;
@@ -71,7 +110,13 @@ export const WhatsAppMessagePreview: React.FC<WhatsAppMessagePreviewProps> = ({
       return;
     }
 
-    // 3. Last-resort visible selection inside preview box
+    if (editable && textareaRef.current) {
+      textareaRef.current.focus();
+      textareaRef.current.select();
+      setCopied('selected');
+      return;
+    }
+
     if (typeof window !== 'undefined' && typeof document !== 'undefined' && preRef.current) {
       try {
         const range = document.createRange();
@@ -96,19 +141,28 @@ export const WhatsAppMessagePreview: React.FC<WhatsAppMessagePreviewProps> = ({
       role="region"
       aria-label="Prepared WhatsApp message review"
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-start gap-2.5">
-          <CheckCircle2 className="w-5 h-5 text-[#C49A36] shrink-0 mt-0.5" />
-          <div>
-            <p className="text-sm font-bold text-[#0B1426]">
-              Message prepared.
-            </p>
-            <p className="text-xs text-[#526176] mt-0.5 leading-relaxed">
-              Review your details below, then open WhatsApp to send this inquiry to {BUSINESS_INFO.founder} ({recipientPhone}).
-            </p>
-          </div>
+      <div className="flex items-start gap-2.5">
+        <CheckCircle2 className="w-5 h-5 text-[#C49A36] shrink-0 mt-0.5" />
+        <div>
+          <p className="text-sm font-bold text-[#0B1426]">
+            Message prepared — review or edit below.
+          </p>
+          <p className="text-xs text-[#526176] mt-0.5 leading-relaxed">
+            Nothing has been sent yet. Review your message, then open WhatsApp to send it to {BUSINESS_INFO.founder} ({recipientPhone}) or save your enquiry directly to our advisory desk.
+          </p>
         </div>
       </div>
+
+      {saveError && (
+        <div
+          role="alert"
+          data-testid="whatsapp-preview-error"
+          className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-xs flex items-start gap-2"
+        >
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+          <span>{saveError}</span>
+        </div>
+      )}
 
       {(serviceLabel || packageLabel || priceLabel) && (
         <div className="bg-white border border-[#E4DFD5] rounded-lg p-3 text-xs space-y-1">
@@ -131,20 +185,42 @@ export const WhatsAppMessagePreview: React.FC<WhatsAppMessagePreviewProps> = ({
       )}
 
       <div>
-        <div className="flex items-center justify-between mb-1.5">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#526176] flex items-center gap-1.5">
-            <MessageSquare className="w-3.5 h-3.5 text-[#C49A36]" />
-            <span>Message Preview</span>
-          </span>
-        </div>
-        <pre
-          ref={preRef}
-          data-testid="prepared-whatsapp-text"
-          className="bg-white border border-[#E4DFD5] rounded-lg p-3.5 text-xs text-[#0B1426] whitespace-pre-wrap break-words font-sans leading-relaxed max-h-60 overflow-y-auto"
+        <label
+          htmlFor="prepared-whatsapp-editor"
+          className="text-[11px] font-semibold uppercase tracking-wider text-[#526176] flex items-center gap-1.5 mb-1.5"
         >
-          {message}
-        </pre>
+          <MessageSquare className="w-3.5 h-3.5 text-[#C49A36]" />
+          <span>{editable ? 'Editable Message Preview' : 'Message Preview'}</span>
+        </label>
+        {editable ? (
+          <textarea
+            id="prepared-whatsapp-editor"
+            ref={textareaRef}
+            data-testid="prepared-whatsapp-text"
+            rows={8}
+            value={activeMessage}
+            onChange={(e) => handleMessageEdit(e.target.value)}
+            className="w-full bg-white border border-[#E4DFD5] rounded-lg p-3 text-xs text-[#0B1426] font-sans leading-relaxed focus:outline-none focus:border-[#0B1426] resize-y"
+          />
+        ) : (
+          <pre
+            ref={preRef}
+            tabIndex={-1}
+            data-testid="prepared-whatsapp-text"
+            className="bg-white border border-[#E4DFD5] rounded-lg p-3.5 text-xs text-[#0B1426] whitespace-pre-wrap break-words font-sans leading-relaxed max-h-60 overflow-y-auto"
+          >
+            {activeMessage}
+          </pre>
+        )}
       </div>
+
+      {turnstileContainerRef && (
+        <div
+          ref={turnstileContainerRef}
+          data-testid="inline-turnstile-container"
+          className="flex justify-center empty:hidden"
+        />
+      )}
 
       <div className="flex flex-col sm:flex-row gap-2.5">
         <a
@@ -182,6 +258,19 @@ export const WhatsAppMessagePreview: React.FC<WhatsAppMessagePreviewProps> = ({
           )}
         </button>
       </div>
+
+      {onSaveToDesk && (
+        <button
+          type="button"
+          onClick={onSaveToDesk}
+          disabled={isSaving}
+          data-testid="save-enquiry-to-desk-btn"
+          className="w-full py-2.5 px-4 bg-[#F6F5F1] hover:bg-[#EFECE5] text-[#0B1426] border border-[#C49A36] text-xs font-semibold rounded-lg transition-colors inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+        >
+          <Send className="w-3.5 h-3.5 text-[#C49A36] shrink-0" />
+          <span>{isSaving ? saveStatusLabel : saveButtonLabel}</span>
+        </button>
+      )}
 
       <div className="pt-1 flex items-center justify-between gap-2 border-t border-[#E4DFD5]">
         <button

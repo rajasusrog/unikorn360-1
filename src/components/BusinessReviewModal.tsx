@@ -52,6 +52,9 @@ export const BusinessReviewModal: React.FC<BusinessReviewModalProps> = ({
   const [errorMessage, setErrorMessage] = useState('');
   const [preparedMessage, setPreparedMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const [saveStatusLabel, setSaveStatusLabel] = useState('Saving enquiry...');
+  const turnstileRef = useRef<HTMLDivElement | null>(null);
 
   React.useEffect(() => {
     if (initialNeed) {
@@ -62,6 +65,7 @@ export const BusinessReviewModal: React.FC<BusinessReviewModalProps> = ({
   const panelRef = useRef<HTMLDivElement | null>(null);
   const dismissModal = useCallback(() => {
     setErrorMessage('');
+    setSaveError('');
     setPreparedMessage(null);
     onClose();
   }, [onClose]);
@@ -82,10 +86,10 @@ ${!isLife360 && formData.notes.trim() ? `• Notes: ${formData.notes.trim()}\n` 
 Please let me know a suitable time to discuss.`;
   };
 
-  const handlePrepareWhatsApp = async (e: React.FormEvent) => {
+  const handlePrepareWhatsApp = (e: React.FormEvent) => {
     e.preventDefault();
-    if (isSubmitting) return;
     setErrorMessage('');
+    setSaveError('');
 
     saveBuyerEnquiryDraft({
       name: formData.fullName,
@@ -105,10 +109,29 @@ Please let me know a suitable time to discuss.`;
       return;
     }
 
+    setPreparedMessage(buildWhatsAppMessage());
+  };
+
+  const handleSaveToDesk = async () => {
+    if (isSubmitting) return;
+    setSaveError('');
+
+    const trimmedEmail = formData.email.trim();
+    const digitsOnly = formData.phone.replace(/\D/g, '');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setSaveError('Please click "Edit details" and enter a valid email address to save your enquiry to the advisory desk, or send directly via WhatsApp / Copy below.');
+      return;
+    }
+    if (digitsOnly.length < 10 || digitsOnly.length > 15) {
+      setSaveError('Please click "Edit details" and enter a 10–15 digit phone number to save your enquiry to the advisory desk, or send directly via WhatsApp / Copy below.');
+      return;
+    }
+
     setIsSubmitting(true);
+    setSaveStatusLabel('Checking security verification...');
     try {
-      const message = buildWhatsAppMessage();
-      await submitQuoteOrEnquiry({
+      const message = preparedMessage || buildWhatsAppMessage();
+      const result = await submitQuoteOrEnquiry({
         sourceSurface: 'business_review_modal',
         pageUrl: typeof window !== 'undefined' ? window.location.pathname : '/',
         customerName: formData.fullName,
@@ -117,16 +140,25 @@ Please let me know a suitable time to discuss.`;
         businessName: isLife360 ? '' : formData.businessName,
         serviceRequired: formData.primaryNeed || 'Initial Project Discussion',
         notes: isLife360 ? '' : formData.notes,
-        whatsappMessage: message
+        whatsappMessage: message,
+        turnstileContainer: turnstileRef.current,
+        onStageChange: (stage) => setSaveStatusLabel(stage === 'verifying' ? 'Complete security check above...' : 'Saving enquiry to advisory desk...')
       });
-      setPreparedMessage(null);
-      onClose();
-      if (onNavigate) {
-        onNavigate('/quote-success');
-      } else if (typeof window !== 'undefined') {
-        window.history.pushState({}, '', '/quote-success');
-        window.dispatchEvent(new PopStateEvent('popstate'));
+
+      if (result.storage === 'supabase' && result.persistedToInbox360) {
+        setPreparedMessage(null);
+        setSaveError('');
+        onClose();
+        if (onNavigate) {
+          onNavigate('/quote-success');
+        } else if (typeof window !== 'undefined') {
+          window.history.pushState({}, '', '/quote-success');
+          window.dispatchEvent(new PopStateEvent('popstate'));
+        }
+        return;
       }
+
+      setSaveError(result.backendError || 'Unable to confirm backend storage right now. Your prepared message is still ready to copy or open in WhatsApp.');
     } finally {
       setIsSubmitting(false);
     }
@@ -134,6 +166,7 @@ Please let me know a suitable time to discuss.`;
 
   const handleClose = () => {
     setErrorMessage('');
+    setSaveError('');
     setPreparedMessage(null);
     onClose();
   };
@@ -176,7 +209,14 @@ Please let me know a suitable time to discuss.`;
           <WhatsAppMessagePreview
             message={preparedMessage}
             serviceLabel={formData.primaryNeed}
-            onEdit={() => setPreparedMessage(null)}
+            editable
+            onMessageChange={(next) => setPreparedMessage(next)}
+            onEdit={() => { setSaveError(''); setPreparedMessage(null); }}
+            onSaveToDesk={handleSaveToDesk}
+            isSaving={isSubmitting}
+            saveStatusLabel={saveStatusLabel}
+            saveError={saveError}
+            turnstileContainerRef={turnstileRef}
           />
         ) : (
           <form onSubmit={handlePrepareWhatsApp} className="space-y-4" noValidate>
@@ -329,8 +369,11 @@ Please let me know a suitable time to discuss.`;
 
             <div className="pt-2">
               <WhatsAppSubmitButton
+                isPreparing={isSubmitting}
+                disabled={isSubmitting}
                 label="Review WhatsApp Message"
-                subtext="Prepares your message for review before opening WhatsApp."
+                preparedLabel="Preparing preview..."
+                subtext="Prepares an editable message preview immediately — nothing is sent yet."
               />
             </div>
           </form>
