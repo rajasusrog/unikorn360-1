@@ -78,7 +78,7 @@ export const ContentIntelligenceModule: React.FC<{
       <NoticeBanner
         tone="info"
         title="Evidence-Backed Editorial Recommendations (Read-Only)"
-        message="All 73 public canonical sitemap URLs are mapped to their division and page type. Opportunity classifications trigger strictly from retrieved Search Console, GA4, and Technical Audit evidence — published pages are never automatically modified."
+        message="All published canonical sitemap URLs are mapped to their division and page type. Opportunity classifications trigger strictly from retrieved Search Console, GA4, and Technical Audit evidence — published pages are never automatically modified."
       />
 
       <div className="flex flex-wrap items-center gap-2">

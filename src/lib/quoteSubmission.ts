@@ -1,4 +1,6 @@
 import { receptionistService } from '../services/receptionistService';
+import { getCurrentAttribution } from './attribution';
+import { hasAnalyticsConsent } from './consent';
 import { clearBuyerEnquiryDraft } from './enquiryDraft';
 import { isRegisteredTurnstileHost, TurnstileChallengeController } from './turnstile';
 import {
@@ -157,12 +159,14 @@ export async function submitQuoteOrEnquiry(
       }
 
       input.onStageChange?.('saving');
+      const consentedAttribution = hasAnalyticsConsent() ? getCurrentAttribution() : null;
       const response = await receptionistService.submitEnquiry({
         sessionId: `web-${input.sourceSurface}`,
         sourceMode: 'live',
         detectedLanguage: 'en',
         pageUrl: input.pageUrl || '/',
         clientSubmissionId: submissionIdempotencyKey,
+        ...(consentedAttribution ? { attribution: consentedAttribution } : {}),
         turnstileToken,
         enquiry: {
           customerName: trimmedName,

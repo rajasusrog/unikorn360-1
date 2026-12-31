@@ -109,11 +109,15 @@ function buildSafeClientErrorMessage(rawError: unknown, fallback: string): strin
   return trimmed.slice(0, 320);
 }
 
-if (typeof window !== 'undefined') {
-  localStorage.removeItem('unikorn360_admin_token');
-  localStorage.removeItem('unikorn360_admin_pin');
-  localStorage.removeItem('unikorn360_admin_session');
-  localStorage.removeItem('unikorn360_creator_network_applications');
+try {
+  if (typeof window !== 'undefined' && window.localStorage) {
+    window.localStorage.removeItem('unikorn360_admin_token');
+    window.localStorage.removeItem('unikorn360_admin_pin');
+    window.localStorage.removeItem('unikorn360_admin_session');
+    window.localStorage.removeItem('unikorn360_creator_network_applications');
+  }
+} catch {
+  // Ignore storage access errors in restricted browsing contexts
 }
 
 export interface UploadResult {

@@ -115,6 +115,12 @@ export async function onRequestPost(context: {
       env
     );
 
+    const attributionSubmitted = body.attribution !== undefined && body.attribution !== null;
+    const finalAttributionStatus =
+      attributionSubmitted && !validation.data.attribution
+        ? 'rejected'
+        : saved.attributionStatus;
+
     return jsonApiResponse(
       {
         success: true,
@@ -123,6 +129,8 @@ export async function onRequestPost(context: {
         storage: 'supabase',
         deduplicated: Boolean(saved.deduplicated),
         notificationRecorded: notification.recorded,
+        attributionPersisted: saved.attributionPersisted,
+        attributionStatus: finalAttributionStatus,
         createdAt: saved.record.created_at
       },
       saved.deduplicated ? 200 : 201

@@ -68,8 +68,8 @@ const OBSOLETE_STORAGE_KEYS = [
 ];
 
 export function purgeObsoleteAuthStorageKeys(): void {
-  if (typeof window === 'undefined' || !window.localStorage) return;
   try {
+    if (typeof window === 'undefined' || !window.localStorage) return;
     for (const key of OBSOLETE_STORAGE_KEYS) {
       window.localStorage.removeItem(key);
     }

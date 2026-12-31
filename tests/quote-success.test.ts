@@ -9,6 +9,7 @@ import {
   type QuoteSubmissionReceipt
 } from '../src/lib/quoteAnalytics';
 import { resolvePublicRouteMeta } from '../src/lib/seo';
+import { setConsentPreferences, resetConsentForTests } from '../src/lib/consent';
 import { forwardEnquiryToReception360IfConfigured } from '../src/lib/receptionistServerCore';
 
 function createMockWindow() {
@@ -106,9 +107,10 @@ async function run() {
     assert.equal(dataLayer.length, 0);
   }
 
-  // 3. Verified Supabase submission fires GA4 + Google Ads + dataLayer once, with transaction_id & zero PII
+  // 3. Verified Supabase submission fires GA4 + Google Ads + dataLayer once ONLY WITH analytics consent
   {
     resetQuoteAnalyticsForTests();
+    resetConsentForTests();
     const { mockWindow, gtagCalls, dataLayer } = createMockWindow();
     (globalThis as unknown as { window: unknown }).window = mockWindow;
 
@@ -126,6 +128,23 @@ async function run() {
       createdAt: '2026-12-21T12:00:00.000Z'
     };
 
+    // Without consent: MUST NOT fire
+    const withoutConsent = fireQuoteConversionIfEligible(receipt, {
+      ga4MeasurementId: 'G-TEST1234',
+      googleAdsId: 'AW-123456',
+      googleAdsConversionLabel: 'AbCdEf'
+    });
+    assert.deepEqual(withoutConsent, {
+      fired: false,
+      reason: 'unverified_submission',
+      transactionId: 'U360-REC-20261221-1001'
+    });
+    assert.equal(gtagCalls.length, 0);
+
+    // With explicit analytics consent:
+    // - Unclassified enquiry emits ONLY operational `enquiry_persisted` (NO `generate_lead`!)
+    setConsentPreferences({ analytics: true, marketing: false });
+
     saveRecentQuoteSubmission(receipt);
     const loaded = readRecentQuoteSubmission();
     assert.ok(loaded);
@@ -133,7 +152,29 @@ async function run() {
     assert.equal(loaded.estimatedValueInr, 45000);
     assert.equal(loaded.conversionEligible, true);
 
-    const first = fireQuoteConversionIfEligible(loaded, {
+    const unclassifiedResult = fireQuoteConversionIfEligible(loaded, {
+      ga4MeasurementId: 'G-TEST1234',
+      googleAdsId: 'AW-123456',
+      googleAdsConversionLabel: 'AbCdEf'
+    });
+    assert.deepEqual(unclassifiedResult, {
+      fired: true,
+      transactionId: 'U360-REC-20261221-1001',
+      ga4Fired: false,
+      googleAdsFired: false,
+      googleAdsSendTo: undefined
+    });
+    assert.equal(gtagCalls.length, 1);
+    assert.equal(gtagCalls[0][1], 'enquiry_persisted');
+
+    // Verified commercial enquiry (`recordKind: 'commercial'`) emits `enquiry_persisted` + `generate_lead` + Ads `conversion`
+    resetQuoteAnalyticsForTests();
+    const commercialReceipt: QuoteSubmissionReceipt = {
+      ...receipt,
+      submissionId: 'sub-test-commercial-001',
+      recordKind: 'commercial'
+    };
+    const first = fireQuoteConversionIfEligible(commercialReceipt, {
       ga4MeasurementId: 'G-TEST1234',
       googleAdsId: 'AW-123456',
       googleAdsConversionLabel: 'AbCdEf'
@@ -147,20 +188,21 @@ async function run() {
       googleAdsSendTo: 'AW-123456/AbCdEf'
     });
 
-    assert.equal(gtagCalls.length, 2);
-    assert.equal(gtagCalls[0][0], 'event');
-    assert.equal(gtagCalls[0][1], 'generate_lead');
-    assert.equal((gtagCalls[0][2] as Record<string, unknown>).transaction_id, 'U360-REC-20261221-1001');
-    assert.equal((gtagCalls[0][2] as Record<string, unknown>).value, 45000);
+    assert.equal(gtagCalls.length, 4);
+    assert.equal(gtagCalls[1][1], 'enquiry_persisted');
+    assert.equal(gtagCalls[2][0], 'event');
+    assert.equal(gtagCalls[2][1], 'generate_lead');
+    assert.equal((gtagCalls[2][2] as Record<string, unknown>).transaction_id, 'U360-REC-20261221-1001');
+    assert.equal((gtagCalls[2][2] as Record<string, unknown>).value, 45000);
 
-    assert.equal(gtagCalls[1][0], 'event');
-    assert.equal(gtagCalls[1][1], 'conversion');
-    assert.equal((gtagCalls[1][2] as Record<string, unknown>).send_to, 'AW-123456/AbCdEf');
-    assert.equal((gtagCalls[1][2] as Record<string, unknown>).transaction_id, 'U360-REC-20261221-1001');
+    assert.equal(gtagCalls[3][0], 'event');
+    assert.equal(gtagCalls[3][1], 'conversion');
+    assert.equal((gtagCalls[3][2] as Record<string, unknown>).send_to, 'AW-123456/AbCdEf');
+    assert.equal((gtagCalls[3][2] as Record<string, unknown>).transaction_id, 'U360-REC-20261221-1001');
 
-    assert.equal(dataLayer.length, 1);
-    assert.equal(dataLayer[0].event, 'quote_submission_success');
-    assert.equal(dataLayer[0].transaction_id, 'U360-REC-20261221-1001');
+    assert.equal(dataLayer.length, 2);
+    assert.equal(dataLayer[1].event, 'quote_submission_success');
+    assert.equal(dataLayer[1].transaction_id, 'U360-REC-20261221-1001');
 
     const serialized = JSON.stringify({ gtagCalls, dataLayer });
     assert.equal(serialized.includes('customerName'), false);
@@ -168,7 +210,7 @@ async function run() {
     assert.equal(serialized.includes('email'), false);
 
     // 4. Duplicate conversion prevention (browser refresh / re-mount)
-    const duplicate = fireQuoteConversionIfEligible(loaded, {
+    const duplicate = fireQuoteConversionIfEligible(commercialReceipt, {
       ga4MeasurementId: 'G-TEST1234',
       googleAdsId: 'AW-123456',
       googleAdsConversionLabel: 'AbCdEf'
@@ -178,8 +220,8 @@ async function run() {
       reason: 'already_tracked',
       transactionId: 'U360-REC-20261221-1001'
     });
-    assert.equal(gtagCalls.length, 2);
-    assert.equal(dataLayer.length, 1);
+    assert.equal(gtagCalls.length, 4);
+    assert.equal(dataLayer.length, 2);
   }
 
   // 5. Google Ads send_to resolution (full AW-ID/label vs separate ID + label)
