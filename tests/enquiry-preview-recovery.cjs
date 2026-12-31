@@ -32,7 +32,9 @@ const QA_EMAIL = 'qa-test@example.invalid';
 const QA_NOTES = 'SYNTHETIC-REGRESSION-CHECK-NOT-A-LEAD';
 
 async function verifyPreviewFlow(page, container, { nameLabel, phoneLabel, emailLabel, notesLabel, closeLabel, vp }) {
-  // Invalid-input feedback
+  // Invalid-input feedback (clear any shared sessionStorage draft first)
+  await nameLabel.fill('');
+  await phoneLabel.fill('');
   await container.locator('button[type="submit"]').click();
   await container.getByRole('alert').first().waitFor({ timeout: 3000 });
 
