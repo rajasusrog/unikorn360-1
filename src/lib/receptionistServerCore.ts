@@ -16,7 +16,12 @@ import {
 import {
   buildSupabasePrivilegedHeaders,
   buildSupabasePublicReadHeaders,
-  buildSupabaseUserAuthHeaders
+  buildSupabaseUserAuthHeaders,
+  classifySupabaseApiKey,
+  createSupportCorrelationId,
+  extractSupabaseProjectRef,
+  inspectSupabaseRestFailure,
+  logSafeSupabaseDiagnostic
 } from './supabaseRestAuth';
 
 export const CLOUDFLARE_RECEPTIONIST_CHAT_URL =
@@ -703,6 +708,220 @@ export async function forwardEnquiryToReception360IfConfigured(
     return { forwarded: res.ok, status: res.status };
   } catch {
     return { forwarded: false };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export interface OperationalNotificationResult {
+  recorded: boolean;
+  duplicate?: boolean;
+  status?: number;
+  code?: string;
+}
+
+/**
+ * Records a deduplicated, non-PII Inbox360 operational notification for a persisted enquiry.
+ *  - Uses `resolveWorkerSupabaseConfig` and `buildSupabasePrivilegedHeaders` so modern opaque
+ *    `sb_secret_...` keys are sent strictly in `apikey` (never `Authorization: Bearer`), while
+ *    legacy JWT `service_role` keys continue to include both headers.
+ *  - Explicitly checks HTTP status codes and enforces a bounded timeout.
+ *  - Treats HTTP 409 (`event_key` unique constraint) as idempotent already-recorded.
+ *  - Logs only safe, non-PII diagnostic metadata on failure and never throws, so a successfully
+ *    persisted enquiry is never misrepresented as unsaved.
+ */
+export async function recordInbox360EnquiryNotification(
+  input: {
+    referenceCode: string;
+    serviceRequired: string;
+    detectedLanguage: string;
+  },
+  env: ReceptionistRuntimeEnv,
+  fetchImpl: typeof fetch = fetch,
+  timeoutMs = 3000
+): Promise<OperationalNotificationResult> {
+  const endpoint = 'POST /rest/v1/inbox360_operational_notifications';
+  const correlationId = createSupportCorrelationId('notif');
+  const cfg = resolveWorkerSupabaseConfig(env);
+
+  if (!cfg.isPrivilegedConfigured) {
+    console.error(
+      '[INBOX360_NOTIFICATION_FAILURE]',
+      JSON.stringify({
+        correlationId,
+        endpoint,
+        runtime: 'cloudflare_pages',
+        projectRef: extractSupabaseProjectRef(cfg.url),
+        keyType: classifySupabaseApiKey(cfg.privilegedKey),
+        errorCode: 'UNCONFIGURED'
+      })
+    );
+    return { recorded: false, code: 'UNCONFIGURED' };
+  }
+
+  let headers: Record<string, string>;
+  try {
+    headers = buildSupabasePrivilegedHeaders(cfg.privilegedKey, {
+      'Content-Type': 'application/json'
+    });
+  } catch {
+    console.error(
+      '[INBOX360_NOTIFICATION_FAILURE]',
+      JSON.stringify({
+        correlationId,
+        endpoint,
+        runtime: 'cloudflare_pages',
+        projectRef: extractSupabaseProjectRef(cfg.url),
+        keyType: classifySupabaseApiKey(cfg.privilegedKey),
+        errorCode: 'INVALID_PRIVILEGED_KEY'
+      })
+    );
+    return { recorded: false, code: 'INVALID_PRIVILEGED_KEY' };
+  }
+
+  const referenceCode = sanitizePlainText(input.referenceCode, 64);
+  const serviceRequired = sanitizePlainText(input.serviceRequired, 120) || 'General Enquiry';
+  const languageTag = (sanitizePlainText(input.detectedLanguage, 16) || 'en').toUpperCase();
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const res = await fetchImpl(`${cfg.url}/rest/v1/inbox360_operational_notifications`, {
+      method: 'POST',
+      headers,
+      signal: controller.signal,
+      body: JSON.stringify({
+        event_key: `enquiry:${referenceCode}`,
+        category: 'new_qualified_enquiry',
+        severity: 'info',
+        title: `New Qualified Enquiry (${referenceCode})`,
+        summary: `Service: ${serviceRequired} (${languageTag})`
+      })
+    });
+
+    if (res.ok) {
+      return { recorded: true, status: res.status };
+    }
+
+    if (res.status === 409) {
+      const eventKey = `enquiry:${referenceCode}`;
+      const rawConflictBody = await res.text().catch(() => '');
+      let postgrestCode = '';
+      let conflictText = rawConflictBody;
+      if (rawConflictBody.trim().startsWith('{')) {
+        try {
+          const parsed = JSON.parse(rawConflictBody) as {
+            code?: unknown;
+            message?: unknown;
+            details?: unknown;
+          };
+          postgrestCode = typeof parsed.code === 'string' ? parsed.code.trim().toUpperCase() : '';
+          conflictText = [parsed.message, parsed.details]
+            .filter((part): part is string => typeof part === 'string')
+            .join(' ');
+        } catch {
+          // Treat non-JSON conflict body as unverified unless GET confirms the exact event_key.
+        }
+      }
+
+      const mentionsEventKeyConstraint =
+        postgrestCode === '23505' &&
+        (conflictText.includes('event_key') ||
+          conflictText.includes('inbox360_operational_notifications_event_key_key'));
+      const matchesExactEventKeyInBody = mentionsEventKeyConstraint && conflictText.includes(eventKey);
+
+      let confirmedSameEventKey = matchesExactEventKeyInBody;
+      if (!confirmedSameEventKey && postgrestCode === '23505') {
+        try {
+          const verifyRes = await fetchImpl(
+            `${cfg.url}/rest/v1/inbox360_operational_notifications?select=event_key&event_key=eq.${encodeURIComponent(eventKey)}&limit=1`,
+            {
+              method: 'GET',
+              headers: buildSupabasePrivilegedHeaders(cfg.privilegedKey),
+              signal: controller.signal
+            }
+          );
+          if (verifyRes.ok) {
+            const existingRows = (await verifyRes.json().catch(() => [])) as Array<{
+              event_key?: unknown;
+            }>;
+            confirmedSameEventKey =
+              Array.isArray(existingRows) &&
+              existingRows.some((row) => row && row.event_key === eventKey);
+          }
+        } catch {
+          confirmedSameEventKey = false;
+        }
+      }
+
+      if (confirmedSameEventKey) {
+        return {
+          recorded: true,
+          duplicate: true,
+          status: 409,
+          code: 'DUPLICATE_EVENT_KEY'
+        };
+      }
+
+      console.error(
+        '[INBOX360_NOTIFICATION_FAILURE]',
+        JSON.stringify({
+          correlationId,
+          endpoint,
+          runtime: 'cloudflare_pages',
+          projectRef: extractSupabaseProjectRef(cfg.url),
+          keyType: classifySupabaseApiKey(cfg.privilegedKey),
+          httpStatus: 409,
+          postgrestCode: postgrestCode || null,
+          errorCode: 'NOTIFICATION_CONFLICT_UNVERIFIED'
+        })
+      );
+      return {
+        recorded: false,
+        status: 409,
+        code: 'NOTIFICATION_CONFLICT_UNVERIFIED'
+      };
+    }
+
+    const failure = await inspectSupabaseRestFailure(res, {
+      correlationId,
+      endpoint,
+      url: cfg.url,
+      privilegedKey: cfg.privilegedKey,
+      runtime: 'cloudflare_pages'
+    });
+    logSafeSupabaseDiagnostic(failure.diagnostic);
+
+    const code =
+      res.status === 401
+        ? 'NOTIFICATION_AUTH_FAILED'
+        : res.status === 403
+          ? 'NOTIFICATION_PERMISSION_DENIED'
+          : res.status === 429
+            ? 'NOTIFICATION_RATE_LIMITED'
+            : res.status >= 500
+              ? 'NOTIFICATION_UPSTREAM_ERROR'
+              : 'NOTIFICATION_REJECTED';
+
+    return { recorded: false, status: res.status, code };
+  } catch (err) {
+    const isTimeout =
+      (err instanceof Error && err.name === 'AbortError') ||
+      (typeof err === 'object' && err !== null && 'name' in err && (err as { name?: unknown }).name === 'AbortError');
+    const errorCode = isTimeout ? 'NOTIFICATION_TIMEOUT' : 'NOTIFICATION_NETWORK_ERROR';
+    console.error(
+      '[INBOX360_NOTIFICATION_FAILURE]',
+      JSON.stringify({
+        correlationId,
+        endpoint,
+        runtime: 'cloudflare_pages',
+        projectRef: extractSupabaseProjectRef(cfg.url),
+        keyType: classifySupabaseApiKey(cfg.privilegedKey),
+        errorCode
+      })
+    );
+    return { recorded: false, code: errorCode };
   } finally {
     clearTimeout(timer);
   }
