@@ -9,6 +9,7 @@ import {
   FileText 
 } from 'lucide-react';
 import { ServiceItem } from '../types';
+import { useDialogAccessibility } from '../hooks/useDialogAccessibility';
 
 interface ServiceDetailModalProps {
   isOpen?: boolean;
@@ -23,27 +24,31 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
   onClose,
   onOpenQuoteModal
 }) => {
+  const panelRef = React.useRef<HTMLDivElement | null>(null);
+  useDialogAccessibility(isOpen && Boolean(service), panelRef, onClose);
+
   if (!isOpen || !service) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B1426]/60 backdrop-blur-sm overflow-y-auto"
+      className="fixed inset-0 z-[60] flex items-center justify-center h-dvh max-h-dvh p-3 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-[#0B1426]/60 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="service-detail-title"
     >
-      <div className="relative w-full max-w-2xl bg-white border border-[#E4DFD5] rounded-xl p-6 sm:p-8 shadow-2xl my-8 text-[#526176]">
+      <div ref={panelRef} tabIndex={-1} className="relative w-full max-w-2xl max-h-full min-h-0 flex flex-col bg-white border border-[#E4DFD5] rounded-xl shadow-2xl text-[#526176] overflow-hidden focus:outline-none">
 
         {/* Close Button */}
         <button
           type="button"
           onClick={onClose}
           aria-label="Close modal"
-          className="absolute top-5 right-5 p-2 rounded-lg bg-[#F6F5F1] text-[#526176] hover:text-[#0B1426] hover:bg-[#EFECE5] border border-[#E4DFD5] transition-colors cursor-pointer"
+          className="absolute top-3 right-3 sm:top-5 sm:right-5 z-10 p-2 rounded-lg bg-[#F6F5F1] text-[#526176] hover:text-[#0B1426] hover:bg-[#EFECE5] border border-[#E4DFD5] transition-colors cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
 
+        <div className="min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-8">
         {/* Modal Header */}
         <div className="pr-10 mb-6">
           <span className="text-xs font-semibold uppercase tracking-wider text-[#C49A36] block mb-1">
@@ -131,7 +136,7 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
             <span>Request Pre-Scoped Quotation</span>
           </button>
         </div>
-
+        </div>
       </div>
     </div>
   );

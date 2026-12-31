@@ -396,7 +396,7 @@ export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({
             </div>
 
             {/* Right 4 Cols: Quick Enquiry Box */}
-            <div className="lg:col-span-4 bg-white border border-[#214E78] rounded-xl p-6 shadow-md sticky top-24">
+            <div id="package-inquiry-box" role="region" aria-label="Service enquiry" tabIndex={-1} className="lg:col-span-4 bg-white border border-[#214E78] rounded-xl p-6 shadow-md self-start scroll-mt-40">
               <span className="text-[10px] font-bold text-[#A57C35] uppercase tracking-[0.2em] block mb-1">
                 Direct Consultation
               </span>
@@ -638,7 +638,10 @@ export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({
                       onClick={() => {
                         setSelectedPackage(pkg);
                         const box = document.getElementById('package-inquiry-box');
-                        if (box) box.scrollIntoView({ behavior: 'smooth' });
+                        if (box) {
+                          box.focus({ preventScroll: true });
+                          box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }
                       }}
                       className={`w-full py-2 rounded text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
                         isSelected 

@@ -23,6 +23,7 @@ import { WhyUnikorn360 } from './components/WhyUnikorn360';
 import { Footer } from './components/Footer';
 import { BusinessReviewModal } from './components/BusinessReviewModal';
 import { QuoteModal } from './components/QuoteModal';
+import { DialogErrorBoundary } from './components/DialogErrorBoundary';
 import { ServiceDetailModal } from './components/ServiceDetailModal';
 import { MobileBottomBar } from './components/MobileBottomBar';
 import { ReceptionistWidget } from './components/ReceptionistWidget';
@@ -806,26 +807,47 @@ export default function App({ initialPath, initialSearch }: AppProps = {}) {
       />
 
       {/* Modals */}
-      <BusinessReviewModal
+      <DialogErrorBoundary
         isOpen={reviewModalOpen}
-        initialNeed={reviewModalInitialNeed}
         onClose={() => setReviewModalOpen(false)}
         onNavigate={navigate}
-      />
+        label="the project discussion dialog"
+      >
+        <BusinessReviewModal
+          isOpen={reviewModalOpen}
+          initialNeed={reviewModalInitialNeed}
+          onClose={() => setReviewModalOpen(false)}
+          onNavigate={navigate}
+        />
+      </DialogErrorBoundary>
 
-      <QuoteModal
+      <DialogErrorBoundary
         isOpen={quoteModalOpen}
-        service={selectedQuoteService}
         onClose={() => setQuoteModalOpen(false)}
         onNavigate={navigate}
-      />
+        label="the quotation dialog"
+      >
+        <QuoteModal
+          isOpen={quoteModalOpen}
+          service={selectedQuoteService}
+          onClose={() => setQuoteModalOpen(false)}
+          onNavigate={navigate}
+        />
+      </DialogErrorBoundary>
 
-      <ServiceDetailModal
+      <DialogErrorBoundary
         isOpen={detailModalOpen}
-        service={selectedDetailService}
         onClose={() => setDetailModalOpen(false)}
-        onOpenQuoteModal={handleOpenQuoteModal}
-      />
+        onNavigate={navigate}
+        label="the service specification dialog"
+      >
+        <ServiceDetailModal
+          isOpen={detailModalOpen}
+          service={selectedDetailService}
+          onClose={() => setDetailModalOpen(false)}
+          onOpenQuoteModal={handleOpenQuoteModal}
+        />
+      </DialogErrorBoundary>
     </div>
   );
 }

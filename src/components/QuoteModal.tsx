@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
   X,
   Check,
@@ -15,6 +15,7 @@ import { WhatsAppSubmitButton } from './WhatsAppSubmitButton';
 import { WhatsAppMessagePreview } from './WhatsAppMessagePreview';
 import { loadBuyerEnquiryDraft, saveBuyerEnquiryDraft } from '../lib/enquiryDraft';
 import { submitQuoteOrEnquiry } from '../lib/quoteSubmission';
+import { useDialogAccessibility } from '../hooks/useDialogAccessibility';
 
 export type QuoteModalTarget =
   | ServiceItem
@@ -61,6 +62,7 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
   // Validation & review state (no timer auto-open)
   const [errorMessage, setErrorMessage] = useState('');
   const [preparedMessage, setPreparedMessage] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const normalized = useMemo(() => {
     if (!service) return null;
@@ -121,6 +123,14 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
     setSelectedPackageId(hasSavedPkg ? savedPkg : normalized.defaultPackageId);
   }, [isOpen, normalized]);
 
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const dismissModal = useCallback(() => {
+    setErrorMessage('');
+    setPreparedMessage(null);
+    onClose();
+  }, [onClose]);
+  useDialogAccessibility(isOpen && Boolean(normalized), panelRef, dismissModal);
+
   if (!isOpen || !normalized) return null;
 
   const activePackage: ServicePackage | null =
@@ -167,8 +177,6 @@ ${email.trim() ? `• Email: ${email.trim()}\n` : ''}${businessName.trim() ? `�
 ${notes.trim() ? `• Requirements / Notes: ${notes.trim()}\n` : ''}
 Please share the scope of work and quotation details.`;
   };
-
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handlePrepareWhatsApp = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -234,22 +242,23 @@ Please share the scope of work and quotation details.`;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B1426]/60 backdrop-blur-sm overflow-y-auto"
+      className="fixed inset-0 z-[60] flex items-center justify-center h-dvh max-h-dvh p-3 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-[#0B1426]/60 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="quote-modal-title"
     >
-      <div className="relative w-full max-w-xl bg-white border border-[#E4DFD5] rounded-xl p-6 sm:p-8 shadow-2xl my-8 text-[#263449]">
+      <div ref={panelRef} tabIndex={-1} className="relative w-full max-w-xl max-h-full min-h-0 flex flex-col bg-white border border-[#E4DFD5] rounded-xl shadow-2xl text-[#263449] overflow-hidden focus:outline-none">
         {/* Close Button */}
         <button
           type="button"
           onClick={handleClose}
           aria-label="Close quote modal"
-          className="absolute top-5 right-5 p-2 rounded-lg bg-[#F6F5F1] text-[#526176] hover:text-[#0B1426] hover:bg-[#EFECE5] border border-[#E4DFD5] transition-colors cursor-pointer"
+          className="absolute top-3 right-3 sm:top-5 sm:right-5 z-10 p-2 rounded-lg bg-[#F6F5F1] text-[#526176] hover:text-[#0B1426] hover:bg-[#EFECE5] border border-[#E4DFD5] transition-colors cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
 
+        <div className="min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-8">
         {/* Modal Header */}
         <div className="pr-10 mb-5">
           <span className="text-xs font-semibold uppercase tracking-wider text-[#C49A36] block mb-1">
@@ -495,7 +504,7 @@ Please share the scope of work and quotation details.`;
         )}
 
         {/* Alternative direct contact footer */}
-        <div className="mt-6 pt-4 border-t border-[#E4DFD5] text-xs text-[#526176] flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="mt-6 pt-4 border-t border-[#E4DFD5] text-xs text-[#526176] flex flex-col sm:flex-row flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Phone className="w-3.5 h-3.5 text-[#C49A36]" />
             <a href={`tel:${BUSINESS_INFO.phoneRaw}`} className="hover:text-[#0B1426] font-medium">
@@ -508,6 +517,20 @@ Please share the scope of work and quotation details.`;
               {BUSINESS_INFO.email}
             </a>
           </div>
+          <a
+            href="/contact"
+            onClick={(e) => {
+              if (onNavigate) {
+                e.preventDefault();
+                handleClose();
+                onNavigate('/contact');
+              }
+            }}
+            className="text-[#0B1426] hover:text-[#C49A36] underline font-medium"
+          >
+            Contact Page
+          </a>
+        </div>
         </div>
       </div>
     </div>

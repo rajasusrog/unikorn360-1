@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
 import { 
   X, 
   MessageSquare, 
@@ -16,6 +16,7 @@ import { WhatsAppSubmitButton } from './WhatsAppSubmitButton';
 import { WhatsAppMessagePreview } from './WhatsAppMessagePreview';
 import { loadBuyerEnquiryDraft, saveBuyerEnquiryDraft } from '../lib/enquiryDraft';
 import { submitQuoteOrEnquiry } from '../lib/quoteSubmission';
+import { useDialogAccessibility } from '../hooks/useDialogAccessibility';
 
 interface BusinessReviewModalProps {
   isOpen: boolean;
@@ -57,6 +58,14 @@ export const BusinessReviewModal: React.FC<BusinessReviewModalProps> = ({
       setFormData(prev => ({ ...prev, primaryNeed: initialNeed, ...(initialNeed.startsWith('LIFE360 ·') ? { location: '' } : {}) }));
     }
   }, [initialNeed]);
+
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const dismissModal = useCallback(() => {
+    setErrorMessage('');
+    setPreparedMessage(null);
+    onClose();
+  }, [onClose]);
+  useDialogAccessibility(isOpen, panelRef, dismissModal);
 
   if (!isOpen) return null;
 
@@ -131,22 +140,23 @@ Please let me know a suitable time to discuss.`;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B1426]/60 backdrop-blur-sm overflow-y-auto"
+      className="fixed inset-0 z-[60] flex items-center justify-center h-dvh max-h-dvh p-3 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-[#0B1426]/60 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="review-modal-title"
     >
-      <div className="relative w-full max-w-2xl bg-white border border-[#E4DFD5] rounded-xl p-6 sm:p-8 shadow-2xl my-8 text-[#263449]">
+      <div ref={panelRef} tabIndex={-1} className="relative w-full max-w-2xl max-h-full min-h-0 flex flex-col bg-white border border-[#E4DFD5] rounded-xl shadow-2xl text-[#263449] overflow-hidden focus:outline-none">
         {/* Close Button */}
         <button
           type="button"
           onClick={handleClose}
           aria-label="Close review modal"
-          className="absolute top-5 right-5 p-2 rounded-lg bg-[#F6F5F1] text-[#526176] hover:text-[#0B1426] hover:bg-[#EFECE5] border border-[#E4DFD5] transition-colors cursor-pointer"
+          className="absolute top-3 right-3 sm:top-5 sm:right-5 z-10 p-2 rounded-lg bg-[#F6F5F1] text-[#526176] hover:text-[#0B1426] hover:bg-[#EFECE5] border border-[#E4DFD5] transition-colors cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
 
+        <div className="min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-8">
         {/* Modal Header */}
         <div className="pr-10 mb-6">
           <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#C49A36] mb-1.5">
@@ -327,7 +337,7 @@ Please let me know a suitable time to discuss.`;
         )}
 
         {/* Direct Contact Footer */}
-        <div className="mt-6 pt-4 border-t border-[#E4DFD5] text-xs text-[#526176] flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="mt-6 pt-4 border-t border-[#E4DFD5] text-xs text-[#526176] flex flex-col sm:flex-row flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Phone className="w-3.5 h-3.5 text-[#C49A36]" />
             <a href={`tel:${BUSINESS_INFO.phoneRaw}`} className="hover:text-[#0B1426] font-medium">
@@ -340,6 +350,20 @@ Please let me know a suitable time to discuss.`;
               {BUSINESS_INFO.email}
             </a>
           </div>
+          <a
+            href="/contact"
+            onClick={(e) => {
+              if (onNavigate) {
+                e.preventDefault();
+                handleClose();
+                onNavigate('/contact');
+              }
+            }}
+            className="text-[#0B1426] hover:text-[#C49A36] underline font-medium"
+          >
+            Contact Page
+          </a>
+        </div>
         </div>
       </div>
     </div>
