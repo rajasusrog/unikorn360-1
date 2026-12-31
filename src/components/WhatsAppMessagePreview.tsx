@@ -282,7 +282,7 @@ export const WhatsAppMessagePreview: React.FC<WhatsAppMessagePreviewProps> = ({
           >
             Saving your enquiry stores the details above solely to respond and prepare your quotation. Opening WhatsApp does not save an enquiry on our server. No marketing consent is bundled. See our{' '}
             <a
-              href="/privacy"
+              href="/privacy-policy"
               target="_blank"
               rel="noopener noreferrer"
               className="font-semibold text-[#0B1426] underline hover:text-[#C49A36]"

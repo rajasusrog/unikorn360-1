@@ -74,10 +74,10 @@ async function verifyPreviewFlow(page, container, { nameLabel, phoneLabel, email
   assert(prefilledHref && prefilledHref.startsWith('https://wa.me/'), 'Invalid opt-in pre-filled WhatsApp href');
   assert(decodeURIComponent(prefilledHref).includes('[EDIT-CHECK]'), 'Edited message not reflected in opt-in WhatsApp link');
 
-  // S06-05: Provisional privacy notice visible with /privacy link
+  // S06-05: Provisional privacy notice visible with /privacy-policy link
   const privacyNotice = container.getByTestId('enquiry-privacy-notice');
   await privacyNotice.waitFor({ timeout: 2000 });
-  assert.equal(await privacyNotice.locator('a[href="/privacy"]').count(), 1, 'Missing /privacy link in enquiry privacy notice');
+  assert.equal(await privacyNotice.locator('a[href="/privacy-policy"]').count(), 1, 'Missing /privacy-policy link in enquiry privacy notice');
 
   // Focus & keyboard trap inside dialogs
   assert(await editor.evaluate((el) => el === document.activeElement), 'Focus did not move to editable preview');

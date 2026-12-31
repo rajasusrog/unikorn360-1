@@ -598,7 +598,7 @@ export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({
                   <p className="text-[10px] text-[#505B66] leading-relaxed">
                     You can choose to save your enquiry to our Advisory Desk or continue directly on WhatsApp without storing it on our server.{' '}
                     <a
-                      href="/privacy"
+                      href="/privacy-policy"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="underline font-semibold text-[#214E78]"
