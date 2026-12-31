@@ -5,7 +5,8 @@ import {
   forwardEnquiryToReception360IfConfigured,
   insertEnquiryIntoSupabaseRest,
   recordInbox360EnquiryNotification,
-  ReceptionistRuntimeEnv
+  ReceptionistRuntimeEnv,
+  verifySupabaseAdminBearerToken
 } from '../../../src/lib/receptionistServerCore';
 import {
   checkEdgeRateLimit,
@@ -73,7 +74,24 @@ export async function onRequestPost(context: {
   }
 
   try {
-    const saved = await insertEnquiryIntoSupabaseRest(validation.data, env);
+    // Restricted QA attribution requires server-verified admin/superadmin Bearer auth.
+    // Missing/invalid auth NEVER blocks a normal customer enquiry; it simply disables attribution persistence.
+    let qaAuthorized = false;
+    const authHeader = request.headers.get('Authorization');
+    if (authHeader && authHeader.startsWith('Bearer ') && validation.data.attribution) {
+      const authCheck = await verifySupabaseAdminBearerToken(authHeader, env).catch(() => ({
+        ok: false as const,
+        status: 401,
+        error: 'Auth check failed'
+      }));
+      qaAuthorized =
+        authCheck.ok === true &&
+        (authCheck.role === 'superadmin' || authCheck.role === 'admin');
+    }
+
+    const saved = await insertEnquiryIntoSupabaseRest(validation.data, env, fetch, {
+      qaAuthorized
+    });
     if (saved.ok === false) {
       return jsonApiResponse(
         {

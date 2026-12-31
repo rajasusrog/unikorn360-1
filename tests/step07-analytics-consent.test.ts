@@ -236,8 +236,20 @@ async function run() {
       record_kind: 'commercial', // MUST be ignored from public clients!
       attribution: {
         v: 1,
-        first_touch: { utm_source: 'instagram', utm_medium: 'organic_social', landing_page: '/services', captured_at: nowIso },
-        last_touch: { utm_source: 'instagram', utm_medium: 'organic_social', landing_page: '/services', captured_at: nowIso }
+        first_touch: {
+          utm_source: 'internal_qa',
+          utm_medium: 'qa_test',
+          utm_campaign: 'u360_step07c_validation',
+          landing_page: '/services',
+          captured_at: nowIso
+        },
+        last_touch: {
+          utm_source: 'internal_qa',
+          utm_medium: 'qa_test',
+          utm_campaign: 'u360_step07c_validation',
+          landing_page: '/services',
+          captured_at: nowIso
+        }
       },
       enquiry: {
         customerName: 'QA Test',
@@ -276,15 +288,112 @@ async function run() {
         assert.equal(preMig.attributionStatus, 'migration_pending');
       }
 
-      // Explicitly enabled (simulated migrated schema): persists validated `attribution`
-      const postMig = await insertEnquiryIntoSupabaseRest(
+      // Fail-closed: flag=true WITHOUT allowlist MUST disable persistence (never unrestricted!)
+      const missingAllowlist = await insertEnquiryIntoSupabaseRest(
         validEnquiry.data,
         {
           SUPABASE_URL: 'https://test.supabase.co',
           SUPABASE_SERVICE_ROLE_KEY: 'test-key',
           ATTRIBUTION_PERSISTENCE_ENABLED: 'true'
         },
-        mockFetch
+        mockFetch,
+        { qaAuthorized: true }
+      );
+      assert.equal(missingAllowlist.ok, true);
+      if (missingAllowlist.ok) {
+        assert.equal('attribution' in capturedBody, false);
+        assert.equal(missingAllowlist.attributionPersisted, false);
+        assert.equal(missingAllowlist.attributionStatus, 'disabled');
+      }
+
+      // Fail-closed: invalid allowlist MUST disable persistence
+      const invalidAllowlist = await insertEnquiryIntoSupabaseRest(
+        validEnquiry.data,
+        {
+          SUPABASE_URL: 'https://test.supabase.co',
+          SUPABASE_SERVICE_ROLE_KEY: 'test-key',
+          ATTRIBUTION_PERSISTENCE_ENABLED: 'true',
+          ATTRIBUTION_ALLOWED_CAMPAIGNS: 'bad campaign!,   , @@@'
+        },
+        mockFetch,
+        { qaAuthorized: true }
+      );
+      assert.equal(invalidAllowlist.ok, true);
+      if (invalidAllowlist.ok) {
+        assert.equal('attribution' in capturedBody, false);
+        assert.equal(invalidAllowlist.attributionPersisted, false);
+        assert.equal(invalidAllowlist.attributionStatus, 'disabled');
+      }
+
+      // Fail-closed: matching QA campaign WITHOUT server-verified QA auth MUST save enquiry with attribution=NULL
+      const unauthQa = await insertEnquiryIntoSupabaseRest(
+        validEnquiry.data,
+        {
+          SUPABASE_URL: 'https://test.supabase.co',
+          SUPABASE_SERVICE_ROLE_KEY: 'test-key',
+          ATTRIBUTION_PERSISTENCE_ENABLED: 'true',
+          ATTRIBUTION_ALLOWED_CAMPAIGNS: 'u360_step07c_validation'
+        },
+        mockFetch,
+        { qaAuthorized: false }
+      );
+      assert.equal(unauthQa.ok, true);
+      if (unauthQa.ok) {
+        assert.equal('attribution' in capturedBody, false);
+        assert.equal(unauthQa.attributionPersisted, false);
+        assert.equal(unauthQa.attributionStatus, 'disabled');
+      }
+
+      // Fail-closed: non-matching public campaign WITH QA auth MUST save enquiry with attribution=NULL
+      const nonMatchingEnquiry = {
+        ...validEnquiry.data,
+        attribution: {
+          v: 1 as const,
+          first_touch: {
+            utm_source: 'instagram',
+            utm_medium: 'organic_social',
+            utm_campaign: 'public_campaign',
+            landing_page: '/services',
+            captured_at: nowIso
+          },
+          last_touch: {
+            utm_source: 'instagram',
+            utm_medium: 'organic_social',
+            utm_campaign: 'public_campaign',
+            landing_page: '/services',
+            captured_at: nowIso
+          }
+        }
+      };
+      const nonMatchingRes = await insertEnquiryIntoSupabaseRest(
+        nonMatchingEnquiry,
+        {
+          SUPABASE_URL: 'https://test.supabase.co',
+          SUPABASE_SERVICE_ROLE_KEY: 'test-key',
+          ATTRIBUTION_PERSISTENCE_ENABLED: 'true',
+          ATTRIBUTION_ALLOWED_CAMPAIGNS: 'u360_step07c_validation'
+        },
+        mockFetch,
+        { qaAuthorized: true }
+      );
+      assert.equal(nonMatchingRes.ok, true);
+      if (nonMatchingRes.ok) {
+        assert.equal('attribution' in capturedBody, false);
+        assert.equal(nonMatchingRes.attributionPersisted, false);
+        assert.equal(nonMatchingRes.attributionStatus, 'disabled');
+      }
+
+      // Explicitly enabled + valid allowlist + matching campaign + server-verified QA auth: persists validated `attribution`
+      const postMig = await insertEnquiryIntoSupabaseRest(
+        validEnquiry.data,
+        {
+          SUPABASE_URL: 'https://test.supabase.co',
+          SUPABASE_SERVICE_ROLE_KEY: 'test-key',
+          ATTRIBUTION_PERSISTENCE_ENABLED: 'true',
+          ATTRIBUTION_ALLOWED_CAMPAIGNS: 'u360_step07c_validation'
+        },
+        mockFetch,
+        { qaAuthorized: true }
       );
       assert.equal(postMig.ok, true);
       if (postMig.ok) {
@@ -292,6 +401,29 @@ async function run() {
         assert.equal('record_kind' in capturedBody, false);
         assert.equal(postMig.attributionPersisted, true);
         assert.equal(postMig.attributionStatus, 'persisted');
+        // Never leak bearer tokens inside persisted attribution JSON
+        assert.equal(JSON.stringify(capturedBody.attribution).toLowerCase().includes('bearer'), false);
+      }
+
+      // Rejected consent (attribution omitted) even with QA auth: saves enquiry with attribution=NULL
+      const rejectedConsentEnquiry = { ...validEnquiry.data };
+      delete (rejectedConsentEnquiry as { attribution?: unknown }).attribution;
+      const rejectedConsentRes = await insertEnquiryIntoSupabaseRest(
+        rejectedConsentEnquiry,
+        {
+          SUPABASE_URL: 'https://test.supabase.co',
+          SUPABASE_SERVICE_ROLE_KEY: 'test-key',
+          ATTRIBUTION_PERSISTENCE_ENABLED: 'true',
+          ATTRIBUTION_ALLOWED_CAMPAIGNS: 'u360_step07c_validation'
+        },
+        mockFetch,
+        { qaAuthorized: true }
+      );
+      assert.equal(rejectedConsentRes.ok, true);
+      if (rejectedConsentRes.ok) {
+        assert.equal('attribution' in capturedBody, false);
+        assert.equal(rejectedConsentRes.attributionPersisted, false);
+        assert.equal(rejectedConsentRes.attributionStatus, 'none');
       }
     }
     passed++;

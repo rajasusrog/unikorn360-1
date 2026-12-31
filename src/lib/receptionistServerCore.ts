@@ -51,6 +51,12 @@ export interface ReceptionistRuntimeEnv {
    * has been executed and verified on the target Supabase database.
    */
   ATTRIBUTION_PERSISTENCE_ENABLED?: string;
+  /**
+   * Mandatory comma-separated campaign allowlist (e.g. `u360_step07c_validation`).
+   * Missing, empty, or invalid allowlist configuration FAILS CLOSED (disables attribution persistence)
+   * rather than enabling unrestricted public collection.
+   */
+  ATTRIBUTION_ALLOWED_CAMPAIGNS?: string;
   ENVIRONMENT?: string;
   CF_PAGES?: string;
   RATE_LIMIT_KV?: {
@@ -372,10 +378,29 @@ export interface SupabaseWriteResult {
   storage: 'supabase' | 'preview_memory';
 }
 
+const ALLOWED_CAMPAIGN_TOKEN_REGEX = /^[a-z0-9._-]{1,80}$/i;
+
+/**
+ * Parses `ATTRIBUTION_ALLOWED_CAMPAIGNS` in strict fail-closed mode.
+ * Returns an empty Set if missing, empty, or containing no valid campaign tokens.
+ */
+export function parseAllowedAttributionCampaigns(raw: string | undefined): Set<string> {
+  const allowed = new Set<string>();
+  if (!raw || typeof raw !== 'string') return allowed;
+  for (const part of raw.split(',')) {
+    const token = part.trim().toLowerCase();
+    if (token && ALLOWED_CAMPAIGN_TOKEN_REGEX.test(token)) {
+      allowed.add(token);
+    }
+  }
+  return allowed;
+}
+
 export async function insertEnquiryIntoSupabaseRest(
   submission: ReceptionistEnquirySubmissionRequest,
   env: ReceptionistRuntimeEnv,
-  fetchImpl: typeof fetch = fetch
+  fetchImpl: typeof fetch = fetch,
+  options?: { qaAuthorized?: boolean }
 ): Promise<
   | {
       ok: true;
@@ -397,13 +422,27 @@ export async function insertEnquiryIntoSupabaseRest(
 
   const attributionEnabled =
     String(env.ATTRIBUTION_PERSISTENCE_ENABLED || '').trim().toLowerCase() === 'true';
+  const allowedCampaigns = parseAllowedAttributionCampaigns(env.ATTRIBUTION_ALLOWED_CAMPAIGNS);
   const hasValidatedAttribution = Boolean(submission.attribution);
-  const willPersistAttribution = attributionEnabled && hasValidatedAttribution;
-  const attributionStatus: 'persisted' | 'migration_pending' | 'none' = willPersistAttribution
-    ? 'persisted'
-    : hasValidatedAttribution
-      ? 'migration_pending'
-      : 'none';
+  const lastCampaign = (submission.attribution?.last_touch?.utm_campaign || '').trim().toLowerCase();
+  const firstCampaign = (submission.attribution?.first_touch?.utm_campaign || '').trim().toLowerCase();
+  const campaignAllowed =
+    allowedCampaigns.size > 0 &&
+    ((lastCampaign !== '' && allowedCampaigns.has(lastCampaign)) ||
+      (firstCampaign !== '' && allowedCampaigns.has(firstCampaign)));
+  // Fail-closed: requires flag=true AND valid non-empty allowlist AND campaign match
+  // AND server-verified internal QA authorisation (`verifySupabaseAdminBearerToken`).
+  const qaAuthorized = options?.qaAuthorized === true;
+  const willPersistAttribution =
+    attributionEnabled && hasValidatedAttribution && campaignAllowed && qaAuthorized;
+  const attributionStatus: 'persisted' | 'migration_pending' | 'disabled' | 'none' =
+    willPersistAttribution
+      ? 'persisted'
+      : !hasValidatedAttribution
+        ? 'none'
+        : !attributionEnabled
+          ? 'migration_pending'
+          : 'disabled';
 
   const dedupeKey =
     submission.clientSubmissionId &&
