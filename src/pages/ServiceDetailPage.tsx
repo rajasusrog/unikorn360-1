@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   CheckCircle2, 
   ArrowRight, 
@@ -17,7 +17,8 @@ import {
 } from 'lucide-react';
 import { SEOHead } from '../components/SEOHead';
 import { Breadcrumbs } from '../components/Breadcrumbs';
-import { WhatsAppSubmitButton } from '../components/WhatsAppSubmitButton';
+import { WhatsAppMessagePreview } from '../components/WhatsAppMessagePreview';
+import { createClientSubmissionId, submitQuoteOrEnquiry } from '../lib/quoteSubmission';
 import { servicesDb, isRemoteSupabaseConfigured } from '../lib/supabase';
 import { getSeedServiceByDivisionAndSlug } from '../data/seedData';
 import { ServiceDivision, ServiceCatalogItem, ServicePackage } from '../types/database';
@@ -59,9 +60,14 @@ export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({
   );
   const [visitorName, setVisitorName] = useState('');
   const [visitorPhone, setVisitorPhone] = useState('');
+  const [visitorEmail, setVisitorEmail] = useState('');
   const [whatsAppError, setWhatsAppError] = useState('');
-  const [isPreparingWhatsApp, setIsPreparingWhatsApp] = useState(false);
-  const [whatsAppInitiated, setWhatsAppInitiated] = useState(false);
+  const [preparedPackageMessage, setPreparedPackageMessage] = useState<string | null>(null);
+  const [isSavingPackageEnquiry, setIsSavingPackageEnquiry] = useState(false);
+  const [packageSaveStatusLabel, setPackageSaveStatusLabel] = useState('Saving enquiry...');
+  const [packageSaveError, setPackageSaveError] = useState('');
+  const packageTurnstileRef = useRef<HTMLDivElement | null>(null);
+  const packageSubmissionIdRef = useRef<string | null>(null);
 
   // Active FAQ accordion state
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
@@ -124,20 +130,10 @@ export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({
     fetchService();
   }, [divisionSlug, serviceSlug]);
 
-  // Handle WhatsApp Submission with honest preparation feedback
-  const handlePackageWhatsAppInquiry = (pkg?: ServicePackage) => {
+  const buildPackageWhatsAppMessage = (pkg?: ServicePackage) => {
     const targetPkg = pkg || selectedPackage;
-    if (!data) return;
-
-    if (!visitorName.trim() || !visitorPhone.trim()) {
-      setWhatsAppError('Please enter your Name and Phone Number to prepare your WhatsApp enquiry.');
-      return;
-    }
-
-    setWhatsAppError('');
-    setIsPreparingWhatsApp(true);
-
-    const messageLines = [
+    if (!data) return '';
+    return [
       `*UNIKORN360 — NEW SERVICE ENQUIRY*`,
       `━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
       `• *Division:* ${data.division.name}`,
@@ -148,21 +144,98 @@ export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({
       `*Client Details:*`,
       `• Name: ${visitorName.trim()}`,
       `• Phone: ${visitorPhone.trim()}`,
+      visitorEmail.trim() ? `• Email: ${visitorEmail.trim()}` : '',
       `━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
       `Please share the detailed scope of work and scheduling options.`
-    ];
+    ]
+      .filter(Boolean)
+      .join('\n');
+  };
 
-    const encoded = encodeURIComponent(messageLines.join('\n'));
-    const url = `https://wa.me/${BUSINESS_INFO.whatsappRaw}?text=${encoded}`;
+  // Prepare editable WhatsApp preview (zero forced DB persistence, zero immediate unreviewed wa.me PII redirect)
+  const handlePackageWhatsAppInquiry = (pkg?: ServicePackage) => {
+    const targetPkg = pkg || selectedPackage;
+    if (!data) return;
 
-    if (typeof window !== 'undefined') {
-      window.open(url, '_blank', 'noopener,noreferrer');
+    if (!visitorName.trim() || !visitorPhone.trim()) {
+      setWhatsAppError('Please enter your Name and Phone Number to prepare your enquiry preview.');
+      return;
     }
 
-    setTimeout(() => {
-      setIsPreparingWhatsApp(false);
-      setWhatsAppInitiated(true);
-    }, 1200);
+    const digitsOnly = visitorPhone.replace(/\D/g, '');
+    if (digitsOnly.length < 8) {
+      setWhatsAppError('Please enter a valid phone or WhatsApp number.');
+      return;
+    }
+
+    setWhatsAppError('');
+    setPackageSaveError('');
+    if (pkg) {
+      setSelectedPackage(pkg);
+      packageSubmissionIdRef.current = null;
+    }
+    setPreparedPackageMessage(buildPackageWhatsAppMessage(targetPkg || undefined));
+  };
+
+  const handleSavePackageEnquiry = async () => {
+    if (!data || isSavingPackageEnquiry) return;
+    setPackageSaveError('');
+
+    const trimmedEmail = visitorEmail.trim();
+    const digitsOnly = visitorPhone.replace(/\D/g, '');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setPackageSaveError('Please click "Edit details" and enter a valid email address to save your enquiry to the advisory desk, or continue directly via WhatsApp above.');
+      return;
+    }
+    if (digitsOnly.length < 10 || digitsOnly.length > 15) {
+      setPackageSaveError('Please click "Edit details" and enter a 10–15 digit phone number to save your enquiry to the advisory desk, or continue directly via WhatsApp above.');
+      return;
+    }
+
+    if (!packageSubmissionIdRef.current) {
+      packageSubmissionIdRef.current = createClientSubmissionId();
+    }
+
+    setIsSavingPackageEnquiry(true);
+    setPackageSaveStatusLabel('Checking security verification...');
+    try {
+      const result = await submitQuoteOrEnquiry({
+        sourceSurface: 'service_detail_package',
+        pageUrl: typeof window !== 'undefined' ? window.location.pathname : `/services/${divisionSlug}/${serviceSlug}`,
+        customerName: visitorName,
+        contactNumber: visitorPhone,
+        email: visitorEmail,
+        serviceRequired: data.service.service_name,
+        packageLabel: selectedPackage?.name || 'Custom Proposal',
+        priceLabel: selectedPackage?.price
+          ? `₹${selectedPackage.price.toLocaleString('en-IN')}`
+          : 'Custom Quotation',
+        notes: `Division: ${data.division.name} | Service enquiry from package box`,
+        clientSubmissionId: packageSubmissionIdRef.current,
+        turnstileContainer: packageTurnstileRef.current,
+        onStageChange: (stage) =>
+          setPackageSaveStatusLabel(
+            stage === 'verifying'
+              ? 'Complete security check above...'
+              : 'Saving enquiry to advisory desk...'
+          )
+      });
+
+      if (result.storage === 'supabase' && result.persistedToInbox360) {
+        packageSubmissionIdRef.current = null;
+        setPreparedPackageMessage(null);
+        setPackageSaveError('');
+        onNavigate('/quote-success');
+        return;
+      }
+
+      setPackageSaveError(
+        result.backendError ||
+          'Unable to confirm backend storage right now. You can retry or continue directly via WhatsApp.'
+      );
+    } finally {
+      setIsSavingPackageEnquiry(false);
+    }
   };
 
   if (loading) {
@@ -407,67 +480,135 @@ export const ServiceDetailPage: React.FC<ServiceDetailPageProps> = ({
                 Discuss exact requirements, timelines, and receive a pre-scoped written quotation.
               </p>
 
-              {/* Quick Input Fields */}
-              <div className="mt-4 space-y-3">
-                <div>
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-[#505B66] block mb-1">
-                    Your Name *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. S. Mohammad / Ramesh"
-                    value={visitorName}
-                    onChange={(e) => setVisitorName(e.target.value)}
-                    className="w-full px-3 py-2 bg-[#F5F6F7] border border-[#D8DEE5] rounded text-xs text-[#30363D] focus:outline-none focus:ring-1 focus:ring-[#214E78]"
+              {/* Quick Input Fields or Editable Preview */}
+              {preparedPackageMessage !== null ? (
+                <div className="mt-4">
+                  <WhatsAppMessagePreview
+                    message={preparedPackageMessage}
+                    onMessageChange={setPreparedPackageMessage}
+                    serviceLabel={service.service_name}
+                    packageLabel={selectedPackage?.name || 'Custom Proposal'}
+                    priceLabel={
+                      selectedPackage?.price
+                        ? `₹${selectedPackage.price.toLocaleString('en-IN')} (${selectedPackage.billing_period})`
+                        : 'Custom Quotation'
+                    }
+                    onEdit={() => {
+                      setPackageSaveError('');
+                      setPreparedPackageMessage(null);
+                    }}
+                    onSaveToDesk={handleSavePackageEnquiry}
+                    isSaving={isSavingPackageEnquiry}
+                    saveStatusLabel={packageSaveStatusLabel}
+                    saveError={packageSaveError}
+                    turnstileContainerRef={packageTurnstileRef}
                   />
                 </div>
-
-                <div>
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-[#505B66] block mb-1">
-                    Phone / WhatsApp *
-                  </label>
-                  <input
-                    type="tel"
-                    required
-                    placeholder="+91 98848 XXXXX"
-                    value={visitorPhone}
-                    onChange={(e) => setVisitorPhone(e.target.value)}
-                    className="w-full px-3 py-2 bg-[#F5F6F7] border border-[#D8DEE5] rounded text-xs text-[#30363D] focus:outline-none focus:ring-1 focus:ring-[#214E78]"
-                  />
-                </div>
-
-                {selectedPackage && (
-                  <div className="p-2.5 bg-[#F5F6F7] border border-[#D8DEE5] rounded text-[11px] text-[#505B66]">
-                    <span className="font-semibold text-[#30363D]">Package Selected:</span> {selectedPackage.name}
-                    {selectedPackage.price && (
-                      <span className="block text-[#214E78] font-bold">
-                        ₹{selectedPackage.price.toLocaleString('en-IN')} ({selectedPackage.billing_period})
-                      </span>
-                    )}
+              ) : (
+                <div className="mt-4 space-y-3">
+                  <div>
+                    <label
+                      htmlFor="service-detail-visitor-name"
+                      className="text-[10px] font-bold uppercase tracking-wider text-[#505B66] block mb-1"
+                    >
+                      Your Name *
+                    </label>
+                    <input
+                      id="service-detail-visitor-name"
+                      type="text"
+                      required
+                      placeholder="e.g. S. Mohammad / Ramesh"
+                      value={visitorName}
+                      onChange={(e) => {
+                        setVisitorName(e.target.value);
+                        packageSubmissionIdRef.current = null;
+                      }}
+                      className="w-full px-3 py-2 bg-[#F5F6F7] border border-[#D8DEE5] rounded text-xs text-[#30363D] focus:outline-none focus:ring-1 focus:ring-[#214E78]"
+                    />
                   </div>
-                )}
 
-                <WhatsAppSubmitButton
-                  onClick={() => handlePackageWhatsAppInquiry()}
-                  isPreparing={isPreparingWhatsApp}
-                  label="Continue to WhatsApp"
-                  preparedLabel="Inquiry Prepared · Opening WhatsApp..."
-                  className="w-full justify-center"
-                />
+                  <div>
+                    <label
+                      htmlFor="service-detail-visitor-phone"
+                      className="text-[10px] font-bold uppercase tracking-wider text-[#505B66] block mb-1"
+                    >
+                      Phone / WhatsApp *
+                    </label>
+                    <input
+                      id="service-detail-visitor-phone"
+                      type="tel"
+                      required
+                      placeholder="+91 98848 XXXXX"
+                      value={visitorPhone}
+                      onChange={(e) => {
+                        setVisitorPhone(e.target.value);
+                        packageSubmissionIdRef.current = null;
+                      }}
+                      className="w-full px-3 py-2 bg-[#F5F6F7] border border-[#D8DEE5] rounded text-xs text-[#30363D] focus:outline-none focus:ring-1 focus:ring-[#214E78]"
+                    />
+                  </div>
 
-                {whatsAppError && (
-                  <p className="text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded px-2.5 py-1.5 mt-1" role="alert">
-                    {whatsAppError}
+                  <div>
+                    <label
+                      htmlFor="service-detail-visitor-email"
+                      className="text-[10px] font-bold uppercase tracking-wider text-[#505B66] block mb-1"
+                    >
+                      Email (required to save to Advisory Desk)
+                    </label>
+                    <input
+                      id="service-detail-visitor-email"
+                      type="email"
+                      placeholder="name@company.com"
+                      value={visitorEmail}
+                      onChange={(e) => {
+                        setVisitorEmail(e.target.value);
+                        packageSubmissionIdRef.current = null;
+                      }}
+                      className="w-full px-3 py-2 bg-[#F5F6F7] border border-[#D8DEE5] rounded text-xs text-[#30363D] focus:outline-none focus:ring-1 focus:ring-[#214E78]"
+                    />
+                  </div>
+
+                  {selectedPackage && (
+                    <div className="p-2.5 bg-[#F5F6F7] border border-[#D8DEE5] rounded text-[11px] text-[#505B66]">
+                      <span className="font-semibold text-[#30363D]">Package Selected:</span> {selectedPackage.name}
+                      {selectedPackage.price && (
+                        <span className="block text-[#214E78] font-bold">
+                          ₹{selectedPackage.price.toLocaleString('en-IN')} ({selectedPackage.billing_period})
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => handlePackageWhatsAppInquiry()}
+                    data-testid="service-detail-review-btn"
+                    className="w-full py-2.5 px-4 bg-[#0B1426] hover:bg-[#172744] text-white text-xs font-semibold rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <MessageSquare className="w-3.5 h-3.5 text-[#C49A36]" />
+                    <span>Review Enquiry &amp; Options</span>
+                  </button>
+
+                  {whatsAppError && (
+                    <p className="text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded px-2.5 py-1.5 mt-1" role="alert">
+                      {whatsAppError}
+                    </p>
+                  )}
+
+                  <p className="text-[10px] text-[#505B66] leading-relaxed">
+                    You can choose to save your enquiry to our Advisory Desk or continue directly on WhatsApp without storing it on our server.{' '}
+                    <a
+                      href="/privacy"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline font-semibold text-[#214E78]"
+                    >
+                      Privacy Policy
+                    </a>
+                    .
                   </p>
-                )}
-
-                {whatsAppInitiated && (
-                  <p className="text-[10px] text-[#505B66] text-center italic mt-1">
-                    * Message formatted. Please press <strong>Send</strong> in WhatsApp.
-                  </p>
-                )}
-              </div>
+                </div>
+              )}
 
               <div className="mt-5 pt-4 border-t border-[#D8DEE5] text-[11px] text-[#505B66] space-y-1">
                 <div className="flex items-center gap-1.5">

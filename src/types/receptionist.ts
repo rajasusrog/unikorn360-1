@@ -250,6 +250,7 @@ export interface ReceptionistEnquirySubmissionRequest {
   sourceMode: ReceptionistMode;
   detectedLanguage: ReceptionistLanguage;
   pageUrl?: string;
+  clientSubmissionId?: string;
   turnstileToken?: string;
   website_hp?: string;
   enquiry: ReceptionistEnquiryDraft;
@@ -285,6 +286,8 @@ export interface ReceptionistEnquirySubmissionResponse {
   referenceCode: string;
   enquiryId: string;
   storage: 'supabase' | 'preview_memory';
+  deduplicated?: boolean;
+  notificationRecorded?: boolean;
   createdAt: string;
 }
 

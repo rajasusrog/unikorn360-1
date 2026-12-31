@@ -368,8 +368,12 @@ export interface SupabaseWriteResult {
 
 export async function insertEnquiryIntoSupabaseRest(
   submission: ReceptionistEnquirySubmissionRequest,
-  env: ReceptionistRuntimeEnv
-): Promise<{ ok: true; record: ReceptionistEnquiryRecord } | { ok: false; tableMissing?: boolean; unconfigured?: boolean; error: string }> {
+  env: ReceptionistRuntimeEnv,
+  fetchImpl: typeof fetch = fetch
+): Promise<
+  | { ok: true; record: ReceptionistEnquiryRecord; deduplicated?: boolean }
+  | { ok: false; status?: number; tableMissing?: boolean; unconfigured?: boolean; error: string }
+> {
   const cfg = resolveWorkerSupabaseConfig(env);
   if (!cfg.isPrivilegedConfigured) {
     return {
@@ -379,8 +383,16 @@ export async function insertEnquiryIntoSupabaseRest(
     };
   }
 
+  const dedupeKey =
+    submission.clientSubmissionId &&
+    /^web-sub:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(
+      submission.clientSubmissionId
+    )
+      ? submission.clientSubmissionId
+      : null;
+
   const referenceCode = generateReferenceCode();
-  const payload = {
+  const payload: Record<string, unknown> = {
     reference_code: referenceCode,
     session_id: submission.sessionId,
     source_mode: submission.sourceMode,
@@ -396,10 +408,11 @@ export async function insertEnquiryIntoSupabaseRest(
     expected_timeline: submission.enquiry.expectedTimeline || null,
     lead_status: 'new' as ReceptionistLeadStatus,
     follow_up_required: true,
-    conversation_history: submission.conversationHistory
+    conversation_history: submission.conversationHistory,
+    ...(dedupeKey ? { enquiry_dedupe_key: dedupeKey } : {})
   };
 
-  const res = await fetch(`${cfg.url}/rest/v1/receptionist_enquiries`, {
+  const res = await fetchImpl(`${cfg.url}/rest/v1/receptionist_enquiries`, {
     method: 'POST',
     headers: buildSupabasePrivilegedHeaders(cfg.privilegedKey, {
       'Content-Type': 'application/json',
@@ -408,12 +421,84 @@ export async function insertEnquiryIntoSupabaseRest(
     body: JSON.stringify(payload)
   });
 
+  if (res.status === 409 && dedupeKey) {
+    const rawConflict = await res.text().catch(() => '');
+    let postgrestCode = '';
+    if (rawConflict.trim().startsWith('{')) {
+      try {
+        const parsed = JSON.parse(rawConflict) as { code?: unknown };
+        postgrestCode = typeof parsed.code === 'string' ? parsed.code.trim().toUpperCase() : '';
+      } catch {
+        // Non-JSON conflict body — fall through as unverified failure below
+      }
+    }
+
+    if (postgrestCode === '23505') {
+      // Server-side payload consistency verification on exact dedupe key.
+      // Compare email, service_required, and expected_timeline in memory without ever returning PII.
+      const lookupRes = await fetchImpl(
+        `${cfg.url}/rest/v1/receptionist_enquiries?select=id,reference_code,created_at,email,service_required,expected_timeline&enquiry_dedupe_key=eq.${encodeURIComponent(dedupeKey)}&limit=1`,
+        {
+          method: 'GET',
+          headers: buildSupabasePrivilegedHeaders(cfg.privilegedKey)
+        }
+      );
+      if (lookupRes.ok) {
+        const rows = (await lookupRes.json().catch(() => [])) as Array<{
+          id?: string;
+          reference_code?: string;
+          created_at?: string;
+          email?: string | null;
+          service_required?: string | null;
+          expected_timeline?: string | null;
+        }>;
+        const match = Array.isArray(rows) ? rows[0] : null;
+        if (match?.id && match?.reference_code) {
+          const emailMatches =
+            String(match.email || '').trim().toLowerCase() ===
+            submission.enquiry.email.trim().toLowerCase();
+          const serviceMatches =
+            String(match.service_required || '').trim() ===
+            submission.enquiry.serviceRequired.trim();
+          const timelineMatches =
+            String(match.expected_timeline || '').trim() ===
+            String(submission.enquiry.expectedTimeline || '').trim();
+
+          if (!emailMatches || !serviceMatches || !timelineMatches) {
+            return {
+              ok: false,
+              status: 409,
+              error: 'This submission identifier was already used for a different enquiry. Please review your details and submit again.'
+            };
+          }
+
+          return {
+            ok: true,
+            deduplicated: true,
+            record: {
+              id: match.id,
+              reference_code: match.reference_code,
+              created_at: match.created_at || new Date().toISOString()
+            } as ReceptionistEnquiryRecord
+          };
+        }
+      }
+    }
+
+    return {
+      ok: false,
+      status: 409,
+      error: 'A conflicting enquiry request could not be verified. Please retry shortly.'
+    };
+  }
+
   if (!res.ok) {
     const errText = await res.text().catch(() => '');
     const tableMissing =
       res.status === 404 || /42P01|PGRST205|does not exist|Could not find the table/i.test(errText);
     return {
       ok: false,
+      status: res.status,
       tableMissing,
       error: tableMissing
         ? 'The receptionist_enquiries table is not yet migrated in Supabase.'
@@ -423,7 +508,7 @@ export async function insertEnquiryIntoSupabaseRest(
 
   const rows = (await res.json()) as ReceptionistEnquiryRecord[];
   const record = Array.isArray(rows) ? rows[0] : (rows as unknown as ReceptionistEnquiryRecord);
-  return { ok: true, record };
+  return { ok: true, record, deduplicated: false };
 }
 
 export async function listEnquiriesFromSupabaseRest(

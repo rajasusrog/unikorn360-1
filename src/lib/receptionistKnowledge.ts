@@ -1492,6 +1492,11 @@ export function validateEnquirySubmissionPayload(
       ? obj.detectedLanguage
       : 'en';
   const pageUrl = sanitizePlainText(obj.pageUrl, 240) || '/';
+  // Accept only opaque server-safe client submission keys (`web-sub:<uuid>`) so no PII can enter enquiry_dedupe_key
+  const rawSubmissionId = typeof obj.clientSubmissionId === 'string' ? obj.clientSubmissionId.trim().toLowerCase() : '';
+  const clientSubmissionId = /^web-sub:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(rawSubmissionId)
+    ? rawSubmissionId
+    : undefined;
 
   const historyRaw = Array.isArray(obj.conversationHistory)
     ? obj.conversationHistory.slice(-40)
@@ -1514,6 +1519,7 @@ export function validateEnquirySubmissionPayload(
       sourceMode,
       detectedLanguage,
       pageUrl,
+      ...(clientSubmissionId ? { clientSubmissionId } : {}),
       enquiry: {
         customerName,
         businessName,
