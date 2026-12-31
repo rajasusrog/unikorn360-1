@@ -9,7 +9,7 @@ import { BUSINESS_INFO } from '../data/servicesData';
 import { WhatsAppSubmitButton } from './WhatsAppSubmitButton';
 import { WhatsAppMessagePreview } from './WhatsAppMessagePreview';
 import { loadBuyerEnquiryDraft, saveBuyerEnquiryDraft } from '../lib/enquiryDraft';
-import { submitQuoteOrEnquiry } from '../lib/quoteSubmission';
+import { createClientSubmissionId, submitQuoteOrEnquiry } from '../lib/quoteSubmission';
 
 interface ProjectEnquirySectionProps {
   onNavigate?: (path: string) => void;
@@ -41,6 +41,7 @@ Please let me know a suitable time to connect.`;
   const [saveError, setSaveError] = useState('');
   const [saveStatusLabel, setSaveStatusLabel] = useState('Saving enquiry...');
   const turnstileRef = useRef<HTMLDivElement | null>(null);
+  const submissionIdRef = useRef<string | null>(null);
 
   const handlePrepareWhatsApp = (e: React.FormEvent) => {
     e.preventDefault();
@@ -76,6 +77,7 @@ Please let me know a suitable time to connect.`;
       setSaveError('Please click "Edit details" and enter a 10–15 digit phone number to save your enquiry to the advisory desk, or send directly via WhatsApp / Copy below.');
       return;
     }
+    const submissionIdempotencyKey = submissionIdRef.current || (submissionIdRef.current = createClientSubmissionId());
     setIsSubmitting(true);
     setSaveStatusLabel('Checking security verification...');
     try {
@@ -88,12 +90,14 @@ Please let me know a suitable time to connect.`;
         email,
         businessName,
         serviceRequired: requirement,
+        clientSubmissionId: submissionIdempotencyKey,
         notes,
         whatsappMessage: message,
         turnstileContainer: turnstileRef.current,
         onStageChange: (stage) => setSaveStatusLabel(stage === 'verifying' ? 'Complete security check above...' : 'Saving enquiry to advisory desk...')
       });
       if (result.storage === 'supabase' && result.persistedToInbox360) {
+        submissionIdRef.current = null;
         setPreparedMessage(null);
         setSaveError('');
         if (onNavigate) {

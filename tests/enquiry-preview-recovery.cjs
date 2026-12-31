@@ -1,18 +1,18 @@
 /**
- * Reproducible, non-mutating regression check for DEFECT-004 across all 4 enquiry surfaces
- * (QuoteModal, BusinessReviewModal, ProjectEnquirySection, ContactPage) and 8 viewports.
+ * Reproducible, non-mutating regression check for DEFECT-004 + Step 06 across all 5 enquiry surfaces
+ * (QuoteModal, ServiceDetailPage #package-inquiry-box, BusinessReviewModal, ProjectEnquirySection, ContactPage)
+ * and 8 viewports.
  *
- * Blocks all mutating requests and external origins so zero enquiries or WhatsApp messages
- * are sent. Uses synthetic placeholder data only (zero personal information).
- *
- * Usage:
- *   node tests/enquiry-preview-recovery.cjs [base-url]
- *   PLAYWRIGHT_PATH=/path/to/playwright node tests/enquiry-preview-recovery.cjs http://127.0.0.1:4173
+ * S06-09 safeguard: Blocks all mutating requests and external origins so zero enquiries or WhatsApp
+ * messages are ever sent to production Supabase. Uses synthetic placeholder data only.
  */
 const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
 const assert = require('node:assert/strict');
 
 const BASE = (process.argv[2] || 'http://127.0.0.1:4173').replace(/\/$/, '');
+const IS_PROD_HOST = /^https?:\/\/(www\.)?unikorn360\.com$/i.test(BASE);
+// S06-07: On registered production hosts, aborting challenges.cloudflare.com triggers waitForTurnstileApi(8000).
+const ERROR_ALERT_TIMEOUT_MS = IS_PROD_HOST ? 11500 : 5000;
 const CHANNELS = (process.env.TEST_CHANNELS || 'chrome,msedge').split(',').map((s) => s.trim()).filter(Boolean);
 
 const VIEWPORTS = [
@@ -31,11 +31,11 @@ const QA_PHONE = '9000000000';
 const QA_EMAIL = 'qa-test@example.invalid';
 const QA_NOTES = 'SYNTHETIC-REGRESSION-CHECK-NOT-A-LEAD';
 
-async function verifyPreviewFlow(page, container, { nameLabel, phoneLabel, emailLabel, notesLabel, closeLabel, vp }) {
+async function verifyPreviewFlow(page, container, { nameLabel, phoneLabel, emailLabel, notesLabel, submitLocator, closeLabel, vp }) {
   // Invalid-input feedback (clear any shared sessionStorage draft first)
   await nameLabel.fill('');
   await phoneLabel.fill('');
-  await container.locator('button[type="submit"]').click();
+  await submitLocator.click();
   await container.getByRole('alert').first().waitFor({ timeout: 3000 });
 
   // Populate fields (including valid email format!)
@@ -45,7 +45,7 @@ async function verifyPreviewFlow(page, container, { nameLabel, phoneLabel, email
   if (notesLabel) await notesLabel.fill(QA_NOTES);
 
   const t0 = Date.now();
-  await container.locator('button[type="submit"]').click();
+  await submitLocator.click();
 
   // Immediate editable preview (< 2000ms; zero hidden Turnstile hang)
   const preview = container.getByTestId('whatsapp-message-preview');
@@ -59,15 +59,25 @@ async function verifyPreviewFlow(page, container, { nameLabel, phoneLabel, email
   );
   assert.equal(offscreen, 0, 'Detected hidden off-screen Turnstile container');
 
-  // Verify entered details reflected & editing updates wa.me href without sending
+  // Verify entered details reflected, clean default WhatsApp URL (ZERO PII!), and explicit opt-in pre-filled link
   const editor = container.getByTestId('prepared-whatsapp-text');
   const initialMsg = await editor.inputValue();
   assert(initialMsg.includes(QA_NAME) && initialMsg.includes(QA_PHONE), 'Entered details missing from preview');
   if (notesLabel) assert(initialMsg.includes(QA_NOTES), 'Notes missing from preview');
   await editor.fill(initialMsg + '\n[EDIT-CHECK]');
-  const href = await container.getByTestId('open-whatsapp-link').getAttribute('href');
-  assert(href && href.startsWith('https://wa.me/'), 'Invalid WhatsApp href');
-  assert(decodeURIComponent(href).includes('[EDIT-CHECK]'), 'Edited message not reflected in WhatsApp link');
+
+  const cleanHref = await container.getByTestId('open-whatsapp-link').getAttribute('href');
+  assert(cleanHref && cleanHref.startsWith('https://wa.me/'), 'Invalid clean WhatsApp href');
+  assert.equal(cleanHref.includes('?text='), false, 'Default WhatsApp link must NOT embed PII in URL query string');
+
+  const prefilledHref = await container.getByTestId('open-whatsapp-prefilled-link').getAttribute('href');
+  assert(prefilledHref && prefilledHref.startsWith('https://wa.me/'), 'Invalid opt-in pre-filled WhatsApp href');
+  assert(decodeURIComponent(prefilledHref).includes('[EDIT-CHECK]'), 'Edited message not reflected in opt-in WhatsApp link');
+
+  // S06-05: Provisional privacy notice visible with /privacy-policy link
+  const privacyNotice = container.getByTestId('enquiry-privacy-notice');
+  await privacyNotice.waitFor({ timeout: 2000 });
+  assert.equal(await privacyNotice.locator('a[href="/privacy-policy"]').count(), 1, 'Missing /privacy-policy link in enquiry privacy notice');
 
   // Focus & keyboard trap inside dialogs
   assert(await editor.evaluate((el) => el === document.activeElement), 'Focus did not move to editable preview');
@@ -76,12 +86,12 @@ async function verifyPreviewFlow(page, container, { nameLabel, phoneLabel, email
     assert(await container.evaluate((el) => el.contains(document.activeElement)), 'Tab escaped dialog from preview');
   }
 
-  // Backend failure feedback (POST /api/receptionist/enquiry aborted/503 — zero fake /quote-success!)
+  // Backend failure feedback (POST /api/receptionist/enquiry mocked 503 — zero fake /quote-success!)
   const saveBtn = container.getByTestId('save-enquiry-to-desk-btn');
   if (await saveBtn.count()) {
     await saveBtn.click();
     const err = container.getByTestId('whatsapp-preview-error');
-    await err.waitFor({ timeout: 5000 });
+    await err.waitFor({ timeout: ERROR_ALERT_TIMEOUT_MS });
     assert(!new URL(page.url()).pathname.includes('quote-success'), 'False redirect to /quote-success on backend failure');
   }
 
@@ -148,6 +158,7 @@ async function runForChannel(channel) {
         phoneLabel: qd.locator('#quote-modal-phone'),
         emailLabel: qd.locator('#quote-modal-email'),
         notesLabel: qd.locator('#quote-modal-notes'),
+        submitLocator: qd.locator('button[type="submit"]'),
         closeLabel: 'Close quote modal',
         vp,
       });
@@ -159,7 +170,7 @@ async function runForChannel(channel) {
       await page.keyboard.press('Escape');
       await qd.waitFor({ state: 'hidden' });
 
-      // On desktop & 390px mobile, also verify the other 3 enquiry surfaces
+      // On 390px mobile & 1366px desktop, also verify the other 4 enquiry surfaces (incl. S06-01 ServiceDetailPage)
       if (vp.width === 390 || vp.width === 1366) {
         // 2. ProjectEnquirySection (#project-enquiry on homepage)
         const sec = page.locator('#project-enquiry');
@@ -169,6 +180,7 @@ async function runForChannel(channel) {
           phoneLabel: sec.locator('#enquiry-phone'),
           emailLabel: sec.locator('#enquiry-email'),
           notesLabel: sec.locator('#enquiry-notes'),
+          submitLocator: sec.locator('button[type="submit"]'),
           closeLabel: null,
           vp,
         });
@@ -184,6 +196,7 @@ async function runForChannel(channel) {
           phoneLabel: bd.locator('input[type="tel"]').first(),
           emailLabel: bd.locator('input[type="email"]').first(),
           notesLabel: bd.locator('textarea').last(),
+          submitLocator: bd.locator('button[type="submit"]'),
           closeLabel: 'Close review modal',
           vp,
         });
@@ -197,6 +210,24 @@ async function runForChannel(channel) {
           phoneLabel: main.locator('input[type="tel"]').first(),
           emailLabel: main.locator('input[type="email"]').first(),
           notesLabel: main.locator('textarea').first(),
+          submitLocator: main.locator('button[type="submit"]'),
+          closeLabel: null,
+          vp,
+        });
+
+        // 5. S06-01: ServiceDetailPage (#package-inquiry-box)
+        await page.goto(BASE + '/services/websites-software/website-development', { waitUntil: 'domcontentloaded' });
+        await page.waitForTimeout(450);
+        await page.getByRole('button', { name: /Select Package/i }).first().click();
+        await page.waitForTimeout(300);
+        const pkgBox = page.locator('#package-inquiry-box');
+        await pkgBox.waitFor();
+        await verifyPreviewFlow(page, pkgBox, {
+          nameLabel: pkgBox.locator('#service-detail-visitor-name'),
+          phoneLabel: pkgBox.locator('#service-detail-visitor-phone'),
+          emailLabel: pkgBox.locator('#service-detail-visitor-email'),
+          notesLabel: null,
+          submitLocator: pkgBox.getByTestId('service-detail-review-btn'),
           closeLabel: null,
           vp,
         });

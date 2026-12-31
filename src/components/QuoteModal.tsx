@@ -14,7 +14,7 @@ import { BUSINESS_INFO } from '../data/servicesData';
 import { WhatsAppSubmitButton } from './WhatsAppSubmitButton';
 import { WhatsAppMessagePreview } from './WhatsAppMessagePreview';
 import { loadBuyerEnquiryDraft, saveBuyerEnquiryDraft } from '../lib/enquiryDraft';
-import { submitQuoteOrEnquiry } from '../lib/quoteSubmission';
+import { createClientSubmissionId, submitQuoteOrEnquiry } from '../lib/quoteSubmission';
 import { useDialogAccessibility } from '../hooks/useDialogAccessibility';
 
 export type QuoteModalTarget =
@@ -66,6 +66,7 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
   const [saveError, setSaveError] = useState('');
   const [saveStatusLabel, setSaveStatusLabel] = useState('Saving enquiry...');
   const turnstileRef = useRef<HTMLDivElement | null>(null);
+  const submissionIdRef = useRef<string | null>(null);
 
   const normalized = useMemo(() => {
     if (!service) return null;
@@ -162,6 +163,7 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
   const handleSelectPackage = (pkgId: string) => {
     setSelectedPackageId(pkgId);
     setPreparedMessage(null);
+    submissionIdRef.current = null;
     saveBuyerEnquiryDraft({
       selectedPackagesByService: {
         [normalized.slug]: pkgId
@@ -230,6 +232,7 @@ Please share the scope of work and quotation details.`;
     setSaveStatusLabel('Checking security verification...');
     try {
       const message = preparedMessage || buildWhatsAppMessage();
+      const submissionIdempotencyKey = submissionIdRef.current || (submissionIdRef.current = createClientSubmissionId());
       const result = await submitQuoteOrEnquiry({
         sourceSurface: 'quote_modal',
         pageUrl: typeof window !== 'undefined' ? window.location.pathname : '/',
@@ -240,6 +243,8 @@ Please share the scope of work and quotation details.`;
         serviceRequired: normalized.title,
         packageLabel: activePackage?.name || 'Standard / Custom Scope',
         priceLabel: priceDisplay,
+        expectedTimeline: urgency,
+        clientSubmissionId: submissionIdempotencyKey,
         notes: [businessType ? `Sector: ${businessType}` : '', urgency ? `Timeline: ${urgency}` : '', notes.trim()]
           .filter(Boolean)
           .join(' | '),
@@ -249,6 +254,7 @@ Please share the scope of work and quotation details.`;
       });
 
       if (result.storage === 'supabase' && result.persistedToInbox360) {
+        submissionIdRef.current = null;
         setPreparedMessage(null);
         setSaveError('');
         onClose();

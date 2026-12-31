@@ -15,7 +15,7 @@ import { BUSINESS_INFO } from '../data/servicesData';
 import { WhatsAppSubmitButton } from './WhatsAppSubmitButton';
 import { WhatsAppMessagePreview } from './WhatsAppMessagePreview';
 import { loadBuyerEnquiryDraft, saveBuyerEnquiryDraft } from '../lib/enquiryDraft';
-import { submitQuoteOrEnquiry } from '../lib/quoteSubmission';
+import { createClientSubmissionId, submitQuoteOrEnquiry } from '../lib/quoteSubmission';
 import { useDialogAccessibility } from '../hooks/useDialogAccessibility';
 
 interface BusinessReviewModalProps {
@@ -55,6 +55,7 @@ export const BusinessReviewModal: React.FC<BusinessReviewModalProps> = ({
   const [saveError, setSaveError] = useState('');
   const [saveStatusLabel, setSaveStatusLabel] = useState('Saving enquiry...');
   const turnstileRef = useRef<HTMLDivElement | null>(null);
+  const submissionIdRef = useRef<string | null>(null);
 
   React.useEffect(() => {
     if (initialNeed) {
@@ -127,6 +128,7 @@ Please let me know a suitable time to discuss.`;
       return;
     }
 
+    const submissionIdempotencyKey = submissionIdRef.current || (submissionIdRef.current = createClientSubmissionId());
     setIsSubmitting(true);
     setSaveStatusLabel('Checking security verification...');
     try {
@@ -139,6 +141,7 @@ Please let me know a suitable time to discuss.`;
         email: formData.email,
         businessName: isLife360 ? '' : formData.businessName,
         serviceRequired: formData.primaryNeed || 'Initial Project Discussion',
+        clientSubmissionId: submissionIdempotencyKey,
         notes: isLife360 ? '' : formData.notes,
         whatsappMessage: message,
         turnstileContainer: turnstileRef.current,
@@ -146,6 +149,7 @@ Please let me know a suitable time to discuss.`;
       });
 
       if (result.storage === 'supabase' && result.persistedToInbox360) {
+        submissionIdRef.current = null;
         setPreparedMessage(null);
         setSaveError('');
         onClose();

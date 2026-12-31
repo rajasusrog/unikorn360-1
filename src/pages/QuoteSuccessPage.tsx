@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { SEOHead } from '../components/SEOHead';
 import {
+  buildMinimalWhatsAppHandoffUrl,
   fireQuoteConversionIfEligible,
   readRecentQuoteSubmission,
   type QuoteSubmissionReceipt
@@ -149,17 +150,16 @@ export const QuoteSuccessPage: React.FC<QuoteSuccessPageProps> = ({ onNavigate }
             </div>
 
             <div className="pt-4 border-t border-[#E4DFD5] flex flex-wrap items-center gap-3">
-              {receipt.whatsappUrl && (
-                <a
-                  href={receipt.whatsappUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0E7A52] hover:bg-[#0B6342] text-white text-xs sm:text-sm font-semibold transition-colors"
-                >
-                  <MessageCircle className="w-4 h-4" />
-                  <span>Open WhatsApp Chat</span>
-                </a>
-              )}
+              <a
+                href={buildMinimalWhatsAppHandoffUrl(receipt.referenceCode, receipt.serviceLabel)}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="quote-success-whatsapp-link"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0E7A52] hover:bg-[#0B6342] text-white text-xs sm:text-sm font-semibold transition-colors"
+              >
+                <MessageCircle className="w-4 h-4" />
+                <span>Open WhatsApp Chat</span>
+              </a>
 
               <button
                 type="button"

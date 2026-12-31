@@ -1,9 +1,26 @@
+import { BUSINESS_INFO } from '../data/servicesData';
+
 export type QuoteSourceSurface =
   | 'quote_modal'
+  | 'service_detail_package'
   | 'project_enquiry_section'
   | 'business_review_modal'
   | 'contact_page'
   | 'receptionist_widget';
+
+/**
+ * Builds a privacy-minimised post-save WhatsApp follow-up link containing only
+ * the backend enquiry reference code and service label (zero personal contact details).
+ */
+export function buildMinimalWhatsAppHandoffUrl(
+  referenceCode: string,
+  serviceLabel?: string
+): string {
+  const safeRef = referenceCode.trim();
+  const safeService = (serviceLabel || 'my enquiry').trim();
+  const text = `Hello UNIKORN360, following up on my enquiry reference ${safeRef} for ${safeService}.`;
+  return `https://wa.me/${BUSINESS_INFO.whatsappRaw}?text=${encodeURIComponent(text)}`;
+}
 
 export type QuoteStorageMode = 'supabase' | 'preview_memory' | 'whatsapp_handoff';
 
@@ -86,7 +103,9 @@ export function resolveGoogleAdsSendTo(config?: {
 export function saveRecentQuoteSubmission(receipt: QuoteSubmissionReceipt): void {
   if (typeof window === 'undefined') return;
   try {
-    window.sessionStorage.setItem(QUOTE_RECEIPT_STORAGE_KEY, JSON.stringify(receipt));
+    // Never persist PII-bearing WhatsApp query URLs inside sessionStorage receipts.
+    const { whatsappUrl: _droppedWhatsappUrl, ...sanitized } = receipt;
+    window.sessionStorage.setItem(QUOTE_RECEIPT_STORAGE_KEY, JSON.stringify(sanitized));
   } catch {
     // Ignore storage quota errors in restricted browsing contexts
   }
@@ -118,6 +137,7 @@ export function readRecentQuoteSubmission(): QuoteSubmissionReceipt | null {
       storage === 'supabase' &&
       persistedToInbox360;
 
+    // Drop any legacy stored whatsappUrl that may contain PII in query parameters.
     return {
       submissionId: parsed.submissionId.trim(),
       referenceCode: parsed.referenceCode.trim(),
@@ -135,7 +155,6 @@ export function readRecentQuoteSubmission(): QuoteSubmissionReceipt | null {
       storage,
       persistedToInbox360,
       conversionEligible,
-      whatsappUrl: typeof parsed.whatsappUrl === 'string' ? parsed.whatsappUrl : undefined,
       createdAt: typeof parsed.createdAt === 'string' ? parsed.createdAt : new Date().toISOString()
     };
   } catch {

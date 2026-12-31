@@ -63,7 +63,8 @@ export const WhatsAppMessagePreview: React.FC<WhatsAppMessagePreviewProps> = ({
   }, [editable]);
 
   const activeMessage = onMessageChange ? message : localMessage;
-  const whatsappUrl = `https://wa.me/${BUSINESS_INFO.whatsappRaw}?text=${encodeURIComponent(activeMessage)}`;
+  const cleanWhatsappUrl = `https://wa.me/${BUSINESS_INFO.whatsappRaw}`;
+  const prefilledWhatsappUrl = `${cleanWhatsappUrl}?text=${encodeURIComponent(activeMessage)}`;
 
   const handleMessageEdit = (next: string) => {
     setCopied('idle');
@@ -224,13 +225,13 @@ export const WhatsAppMessagePreview: React.FC<WhatsAppMessagePreviewProps> = ({
 
       <div className="flex flex-col sm:flex-row gap-2.5">
         <a
-          href={whatsappUrl}
+          href={cleanWhatsappUrl}
           target="_blank"
           rel="noopener noreferrer"
           data-testid="open-whatsapp-link"
           className="flex-1 py-2.5 px-4 bg-[#0B1426] hover:bg-[#172744] text-white text-xs font-semibold rounded-lg transition-colors inline-flex items-center justify-center gap-2 text-center"
         >
-          <span>Open WhatsApp</span>
+          <span>Open WhatsApp (copy first)</span>
           <ExternalLink className="w-3.5 h-3.5 shrink-0" />
         </a>
 
@@ -259,17 +260,48 @@ export const WhatsAppMessagePreview: React.FC<WhatsAppMessagePreviewProps> = ({
         </button>
       </div>
 
-      {onSaveToDesk && (
-        <button
-          type="button"
-          onClick={onSaveToDesk}
-          disabled={isSaving}
-          data-testid="save-enquiry-to-desk-btn"
-          className="w-full py-2.5 px-4 bg-[#F6F5F1] hover:bg-[#EFECE5] text-[#0B1426] border border-[#C49A36] text-xs font-semibold rounded-lg transition-colors inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+      <p className="text-[11px] text-[#526176] leading-relaxed">
+        For privacy, the default WhatsApp button opens a clean chat with no details in the URL — copy and paste your reviewed message.{' '}
+        <a
+          href={prefilledWhatsappUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-testid="open-whatsapp-prefilled-link"
+          className="font-semibold text-[#0B1426] underline hover:text-[#C49A36]"
         >
-          <Send className="w-3.5 h-3.5 text-[#C49A36] shrink-0" />
-          <span>{isSaving ? saveStatusLabel : saveButtonLabel}</span>
-        </button>
+          Open with pre-filled message
+        </a>{' '}
+        (places the message above in the WhatsApp URL).
+      </p>
+
+      {onSaveToDesk && (
+        <div className="space-y-2">
+          <p
+            data-testid="enquiry-privacy-notice"
+            className="text-[11px] text-[#526176] leading-relaxed bg-white/70 border border-[#E4DFD5] rounded-lg px-3 py-2"
+          >
+            Saving your enquiry stores the details above solely to respond and prepare your quotation. Opening WhatsApp does not save an enquiry on our server. No marketing consent is bundled. See our{' '}
+            <a
+              href="/privacy-policy"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-[#0B1426] underline hover:text-[#C49A36]"
+            >
+              Privacy Policy
+            </a>
+            . <span className="text-[10px]">(Provisional notice pending legal review.)</span>
+          </p>
+          <button
+            type="button"
+            onClick={onSaveToDesk}
+            disabled={isSaving}
+            data-testid="save-enquiry-to-desk-btn"
+            className="w-full py-2.5 px-4 bg-[#F6F5F1] hover:bg-[#EFECE5] text-[#0B1426] border border-[#C49A36] text-xs font-semibold rounded-lg transition-colors inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            <Send className="w-3.5 h-3.5 text-[#C49A36] shrink-0" />
+            <span>{isSaving ? saveStatusLabel : saveButtonLabel}</span>
+          </button>
+        </div>
       )}
 
       <div className="pt-1 flex items-center justify-between gap-2 border-t border-[#E4DFD5]">

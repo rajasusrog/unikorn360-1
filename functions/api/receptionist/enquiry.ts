@@ -78,25 +78,31 @@ export async function onRequestPost(context: {
       return jsonApiResponse(
         {
           error: saved.error,
-          code: saved.tableMissing ? 'MIGRATION_REQUIRED' : 'STORAGE_UNAVAILABLE'
+          code: saved.tableMissing
+            ? 'MIGRATION_REQUIRED'
+            : saved.status === 409
+              ? 'ENQUIRY_CONFLICT'
+              : 'STORAGE_UNAVAILABLE'
         },
-        503
+        saved.status === 409 ? 409 : 503
       );
     }
 
-    await linkEnquiryToConversation(
-      {
-        sessionId: validation.data.sessionId,
-        sourceMode: validation.data.sourceMode,
-        enquiryId: saved.record.id,
-        customerName: validation.data.enquiry.customerName,
-        contactNumber: validation.data.enquiry.contactNumber,
-        detectedLanguage: validation.data.detectedLanguage
-      },
-      env
-    );
+    if (!saved.deduplicated) {
+      await linkEnquiryToConversation(
+        {
+          sessionId: validation.data.sessionId,
+          sourceMode: validation.data.sourceMode,
+          enquiryId: saved.record.id,
+          customerName: validation.data.enquiry.customerName,
+          contactNumber: validation.data.enquiry.contactNumber,
+          detectedLanguage: validation.data.detectedLanguage
+        },
+        env
+      );
 
-    await forwardEnquiryToReception360IfConfigured(saved.record, env);
+      await forwardEnquiryToReception360IfConfigured(saved.record, env);
+    }
 
     // Best-effort deduplicated operational notification (no customer PII in title/summary)
     // Never misrepresents a persisted enquiry as unsaved if secondary notification fails.
@@ -115,10 +121,11 @@ export async function onRequestPost(context: {
         referenceCode: saved.record.reference_code,
         enquiryId: saved.record.id,
         storage: 'supabase',
+        deduplicated: Boolean(saved.deduplicated),
         notificationRecorded: notification.recorded,
         createdAt: saved.record.created_at
       },
-      201
+      saved.deduplicated ? 200 : 201
     );
   } catch (err) {
     console.error('Cloudflare Worker /api/receptionist/enquiry error:', err);

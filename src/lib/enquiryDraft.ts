@@ -43,3 +43,14 @@ export function saveBuyerEnquiryDraft(patch: BuyerEnquiryDraft): void {
     // Ignore storage quota or restricted context errors
   }
 }
+
+export function clearBuyerEnquiryDraft(): void {
+  if (typeof window === 'undefined' || !window.sessionStorage) {
+    return;
+  }
+  try {
+    window.sessionStorage.removeItem(ENQUIRY_DRAFT_STORAGE_KEY);
+  } catch {
+    // Ignore storage access errors in restricted contexts
+  }
+}

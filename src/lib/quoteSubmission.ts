@@ -1,5 +1,5 @@
 import { receptionistService } from '../services/receptionistService';
-import { BUSINESS_INFO } from '../data/servicesData';
+import { clearBuyerEnquiryDraft } from './enquiryDraft';
 import { isRegisteredTurnstileHost, TurnstileChallengeController } from './turnstile';
 import {
   parseInrEstimate,
@@ -19,11 +19,29 @@ export interface SubmitQuoteOrEnquiryInput {
   serviceRequired: string;
   packageLabel?: string;
   priceLabel?: string;
+  expectedTimeline?: string;
+  clientSubmissionId?: string;
   notes?: string;
   whatsappMessage?: string;
   turnstileToken?: string;
   turnstileContainer?: HTMLElement | null;
   onStageChange?: (stage: 'verifying' | 'saving') => void;
+}
+
+/**
+ * Generates an opaque, PII-free per-submission idempotency key (`web-sub:<uuid>`).
+ * Separate namespace from external worker `enq:*` deduplication keys.
+ */
+export function createClientSubmissionId(): string {
+  const uuid =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID().toLowerCase()
+      : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (ch) => {
+          const r = (Math.random() * 16) | 0;
+          const v = ch === 'x' ? r : (r & 0x3) | 0x8;
+          return v.toString(16);
+        });
+  return `web-sub:${uuid}`;
 }
 
 export interface QuoteSubmissionResult extends QuoteSubmissionReceipt {
@@ -67,10 +85,14 @@ export async function submitQuoteOrEnquiry(
   const trimmedBusiness = (input.businessName || '').trim();
   const trimmedService = input.serviceRequired.trim() || 'Consultation & Quotation';
   const trimmedNotes = (input.notes || '').trim();
-
-  const whatsappUrl = input.whatsappMessage
-    ? `https://wa.me/${BUSINESS_INFO.whatsappRaw}?text=${encodeURIComponent(input.whatsappMessage)}`
-    : undefined;
+  const trimmedTimeline = (input.expectedTimeline || '').trim();
+  const submissionIdempotencyKey =
+    input.clientSubmissionId &&
+    /^web-sub:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(
+      input.clientSubmissionId.trim().toLowerCase()
+    )
+      ? input.clientSubmissionId.trim().toLowerCase()
+      : createClientSubmissionId();
 
   let referenceCode = generateLocalQuoteReference();
   let storage: QuoteStorageMode = 'whatsapp_handoff';
@@ -140,6 +162,7 @@ export async function submitQuoteOrEnquiry(
         sourceMode: 'live',
         detectedLanguage: 'en',
         pageUrl: input.pageUrl || '/',
+        clientSubmissionId: submissionIdempotencyKey,
         turnstileToken,
         enquiry: {
           customerName: trimmedName,
@@ -149,7 +172,7 @@ export async function submitQuoteOrEnquiry(
           serviceRequired: trimmedService,
           projectDescription,
           budgetRange: input.priceLabel || '',
-          expectedTimeline: ''
+          expectedTimeline: trimmedTimeline
         },
         conversationHistory: []
       });
@@ -160,6 +183,9 @@ export async function submitQuoteOrEnquiry(
         persistedToInbox360 = response.storage === 'supabase' || response.storage === 'preview_memory';
         conversionEligible = response.storage === 'supabase';
         createdAt = response.createdAt || createdAt;
+        if (response.storage === 'supabase') {
+          clearBuyerEnquiryDraft();
+        }
       } else {
         backendError = 'We could not confirm storage of your enquiry. You can still copy or send your message via WhatsApp, phone, or email.';
       }
@@ -184,7 +210,6 @@ export async function submitQuoteOrEnquiry(
     storage,
     persistedToInbox360,
     conversionEligible,
-    whatsappUrl,
     createdAt
   };
 

@@ -12,7 +12,7 @@ import { BUSINESS_INFO } from '../data/servicesData';
 import { WhatsAppSubmitButton } from './WhatsAppSubmitButton';
 import { WhatsAppMessagePreview } from './WhatsAppMessagePreview';
 import { loadBuyerEnquiryDraft, saveBuyerEnquiryDraft } from '../lib/enquiryDraft';
-import { submitQuoteOrEnquiry } from '../lib/quoteSubmission';
+import { createClientSubmissionId, submitQuoteOrEnquiry } from '../lib/quoteSubmission';
 
 interface ContactPageProps {
   onNavigate: (path: string) => void;
@@ -37,6 +37,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate }) => {
   const [saveError, setSaveError] = useState('');
   const [saveStatusLabel, setSaveStatusLabel] = useState('Saving enquiry...');
   const turnstileRef = useRef<HTMLDivElement | null>(null);
+  const submissionIdRef = useRef<string | null>(null);
 
   const buildWhatsAppMessage = () => {
     return `Hello UNIKORN360,
@@ -89,6 +90,7 @@ Please let me know how we can connect.`;
       setSaveError('Please click "Edit details" and enter a 10–15 digit phone number to save your enquiry to the advisory desk, or send directly via WhatsApp / Copy below.');
       return;
     }
+    const submissionIdempotencyKey = submissionIdRef.current || (submissionIdRef.current = createClientSubmissionId());
     setIsSubmitting(true);
     setSaveStatusLabel('Checking security verification...');
     try {
@@ -101,6 +103,7 @@ Please let me know how we can connect.`;
         email: form.email,
         businessName: form.businessName,
         serviceRequired: form.primaryNeed,
+        clientSubmissionId: submissionIdempotencyKey,
         notes: [
           form.location.trim() ? `Location: ${form.location.trim()}` : '',
           `Mode: ${form.meetingMode}`,
@@ -113,6 +116,7 @@ Please let me know how we can connect.`;
         onStageChange: (stage) => setSaveStatusLabel(stage === 'verifying' ? 'Complete security check above...' : 'Saving enquiry to advisory desk...')
       });
       if (result.storage === 'supabase' && result.persistedToInbox360) {
+        submissionIdRef.current = null;
         setPreparedMessage(null);
         setSaveError('');
         onNavigate('/quote-success');

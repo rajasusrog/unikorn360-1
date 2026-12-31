@@ -32,7 +32,7 @@ const CONFIGURED_CHAT_ENDPOINT = (
     : ''
 ).trim();
 export const CLOUDFLARE_CHAT_ENDPOINT =
-  import.meta.env.VITE_CLOUDFLARE_CHAT_ENDPOINT ||
+  CONFIGURED_CHAT_ENDPOINT ||
   'https://inbox360-whatsapp-webhook.raj-asusrog.workers.dev/api/chat';
 
 const envObj: Record<string, string | undefined> =
