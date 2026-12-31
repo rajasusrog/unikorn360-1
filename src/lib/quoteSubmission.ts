@@ -22,6 +22,13 @@ export interface SubmitQuoteOrEnquiryInput {
   notes?: string;
   whatsappMessage?: string;
   turnstileToken?: string;
+  turnstileContainer?: HTMLElement | null;
+  onStageChange?: (stage: 'verifying' | 'saving') => void;
+}
+
+export interface QuoteSubmissionResult extends QuoteSubmissionReceipt {
+  /** Non-PII error message when backend submission or Turnstile verification failed. */
+  backendError?: string;
 }
 
 const BASIC_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -53,7 +60,7 @@ function generateSubmissionId(): string {
  */
 export async function submitQuoteOrEnquiry(
   input: SubmitQuoteOrEnquiryInput
-): Promise<QuoteSubmissionReceipt> {
+): Promise<QuoteSubmissionResult> {
   const trimmedName = input.customerName.trim();
   const trimmedPhone = input.contactNumber.trim();
   const trimmedEmail = (input.email || '').trim().toLowerCase();
@@ -69,6 +76,7 @@ export async function submitQuoteOrEnquiry(
   let storage: QuoteStorageMode = 'whatsapp_handoff';
   let persistedToInbox360 = false;
   let conversionEligible = false;
+  let backendError: string | undefined;
   let createdAt = new Date().toISOString();
 
   const hasValidEmail = BASIC_EMAIL_REGEX.test(trimmedEmail);
@@ -93,20 +101,40 @@ export async function submitQuoteOrEnquiry(
     try {
       let turnstileToken = input.turnstileToken;
       if (!turnstileToken && typeof document !== 'undefined' && isRegisteredTurnstileHost()) {
-        const container = document.createElement('div');
-        container.style.position = 'fixed';
-        container.style.left = '-9999px';
-        container.style.top = '0';
-        document.body.appendChild(container);
-        const controller = new TurnstileChallengeController();
+        input.onStageChange?.('verifying');
+        const providedContainer = input.turnstileContainer || null;
+        let overlayWrapper: HTMLDivElement | null = null;
+        let challengeTarget = providedContainer;
+
+        // NEVER render Cloudflare Turnstile off-screen at left: -9999px.
+        // Interactive challenges must remain visible so visitors can complete them.
+        if (!challengeTarget) {
+          overlayWrapper = document.createElement('div');
+          overlayWrapper.setAttribute('data-testid', 'turnstile-visible-container');
+          overlayWrapper.className =
+            'fixed bottom-4 left-1/2 -translate-x-1/2 z-[70] bg-white border border-[#E4DFD5] rounded-xl shadow-2xl p-4 flex flex-col items-center gap-2';
+          const caption = document.createElement('p');
+          caption.textContent = 'Please complete security verification to continue';
+          caption.className = 'text-xs font-semibold text-[#0B1426] text-center';
+          const widgetHost = document.createElement('div');
+          overlayWrapper.appendChild(caption);
+          overlayWrapper.appendChild(widgetHost);
+          document.body.appendChild(overlayWrapper);
+          challengeTarget = widgetHost;
+        }
+
+        const controller = new TurnstileChallengeController({ challengeTimeoutMs: 45_000 });
         try {
-          turnstileToken = await controller.executeFreshChallenge(container);
+          turnstileToken = await controller.executeFreshChallenge(challengeTarget);
         } finally {
           controller.destroy();
-          container.remove();
+          if (overlayWrapper) {
+            overlayWrapper.remove();
+          }
         }
       }
 
+      input.onStageChange?.('saving');
       const response = await receptionistService.submitEnquiry({
         sessionId: `web-${input.sourceSurface}`,
         sourceMode: 'live',
@@ -132,10 +160,16 @@ export async function submitQuoteOrEnquiry(
         persistedToInbox360 = response.storage === 'supabase' || response.storage === 'preview_memory';
         conversionEligible = response.storage === 'supabase';
         createdAt = response.createdAt || createdAt;
+      } else {
+        backendError = 'We could not confirm storage of your enquiry. You can still copy or send your message via WhatsApp, phone, or email.';
       }
-    } catch {
-      // Preserve local WhatsApp/receipt flow when backend storage or Turnstile fails,
-      // while keeping conversionEligible = false so failed submissions never fire ad conversions.
+    } catch (err) {
+      // Preserve local WhatsApp/receipt flow while surfacing a clear, actionable message
+      // and keeping conversionEligible = false so failed submissions never fire ad conversions.
+      backendError =
+        err instanceof Error && err.message.trim()
+          ? err.message.trim()
+          : 'Unable to save your enquiry to the advisory desk right now. You can still send your message via WhatsApp, phone, or email.';
     }
   }
 
@@ -155,5 +189,5 @@ export async function submitQuoteOrEnquiry(
   };
 
   saveRecentQuoteSubmission(receipt);
-  return receipt;
+  return { ...receipt, backendError };
 }

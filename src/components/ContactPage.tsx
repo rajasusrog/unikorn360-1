@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   Phone,
   Mail,
@@ -34,6 +34,9 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate }) => {
   const [errorMessage, setErrorMessage] = useState('');
   const [preparedMessage, setPreparedMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const [saveStatusLabel, setSaveStatusLabel] = useState('Saving enquiry...');
+  const turnstileRef = useRef<HTMLDivElement | null>(null);
 
   const buildWhatsAppMessage = () => {
     return `Hello UNIKORN360,
@@ -46,10 +49,10 @@ ${form.notes.trim() ? `• Requirements / Notes: ${form.notes.trim()}\n` : ''}
 Please let me know how we can connect.`;
   };
 
-  const handlePrepareWhatsApp = async (e: React.FormEvent) => {
+  const handlePrepareWhatsApp = (e: React.FormEvent) => {
     e.preventDefault();
-    if (isSubmitting) return;
     setErrorMessage('');
+    setSaveError('');
 
     saveBuyerEnquiryDraft({
       name: form.fullName,
@@ -70,10 +73,27 @@ Please let me know how we can connect.`;
       return;
     }
 
+    setPreparedMessage(buildWhatsAppMessage());
+  };
+
+  const handleSaveToDesk = async () => {
+    if (isSubmitting) return;
+    setSaveError('');
+    const trimmedEmail = form.email.trim();
+    const digitsOnly = form.phone.replace(/\D/g, '');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setSaveError('Please click "Edit details" and enter a valid email address to save your enquiry to the advisory desk, or send directly via WhatsApp / Copy below.');
+      return;
+    }
+    if (digitsOnly.length < 10 || digitsOnly.length > 15) {
+      setSaveError('Please click "Edit details" and enter a 10–15 digit phone number to save your enquiry to the advisory desk, or send directly via WhatsApp / Copy below.');
+      return;
+    }
     setIsSubmitting(true);
+    setSaveStatusLabel('Checking security verification...');
     try {
-      const message = buildWhatsAppMessage();
-      await submitQuoteOrEnquiry({
+      const message = preparedMessage || buildWhatsAppMessage();
+      const result = await submitQuoteOrEnquiry({
         sourceSurface: 'contact_page',
         pageUrl: typeof window !== 'undefined' ? window.location.pathname : '/contact',
         customerName: form.fullName,
@@ -88,10 +108,17 @@ Please let me know how we can connect.`;
         ]
           .filter(Boolean)
           .join(' | '),
-        whatsappMessage: message
+        whatsappMessage: message,
+        turnstileContainer: turnstileRef.current,
+        onStageChange: (stage) => setSaveStatusLabel(stage === 'verifying' ? 'Complete security check above...' : 'Saving enquiry to advisory desk...')
       });
-      setPreparedMessage(null);
-      onNavigate('/quote-success');
+      if (result.storage === 'supabase' && result.persistedToInbox360) {
+        setPreparedMessage(null);
+        setSaveError('');
+        onNavigate('/quote-success');
+        return;
+      }
+      setSaveError(result.backendError || 'Unable to confirm backend storage right now. Your prepared message is still ready to copy or open in WhatsApp.');
     } finally {
       setIsSubmitting(false);
     }
@@ -282,7 +309,14 @@ Please let me know how we can connect.`;
                 <WhatsAppMessagePreview
                   message={preparedMessage}
                   serviceLabel={form.primaryNeed}
-                  onEdit={() => setPreparedMessage(null)}
+                  editable
+                  onMessageChange={(next) => setPreparedMessage(next)}
+                  onEdit={() => { setSaveError(''); setPreparedMessage(null); }}
+                  onSaveToDesk={handleSaveToDesk}
+                  isSaving={isSubmitting}
+                  saveStatusLabel={saveStatusLabel}
+                  saveError={saveError}
+                  turnstileContainerRef={turnstileRef}
                 />
               ) : (
                 <form onSubmit={handlePrepareWhatsApp} className="space-y-4" noValidate>
@@ -432,8 +466,11 @@ Please let me know how we can connect.`;
 
                   <div className="pt-2 space-y-2.5">
                     <WhatsAppSubmitButton
+                      isPreparing={isSubmitting}
+                      disabled={isSubmitting}
                       label="Review WhatsApp Message"
-                      subtext="Prepares your message for review before opening WhatsApp."
+                      preparedLabel="Preparing preview..."
+                      subtext="Prepares an editable message preview immediately — nothing is sent yet."
                     />
                     <p className="text-[11px] text-[#526176] leading-relaxed">
                       For business users aged 18+. By submitting an inquiry, you acknowledge our{' '}
