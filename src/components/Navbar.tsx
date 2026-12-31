@@ -58,6 +58,27 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [activeDropdown, setActiveDropdown] = useState<ActiveDropdown>(null);
   const [divisions, setDivisions] = useState<ServiceDivision[]>(() => getSeedDivisionsWithCounts());
   const navRef = useRef<HTMLElement>(null);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelClose = () => {
+    if (closeTimer.current !== null) clearTimeout(closeTimer.current);
+    closeTimer.current = null;
+  };
+  const enterDropdown = (menu: ActiveDropdown, e: React.PointerEvent) => {
+    if (e.pointerType !== 'mouse') return;
+    cancelClose();
+    setActiveDropdown(menu);
+  };
+  const leaveDropdown = (menu: ActiveDropdown, e: React.PointerEvent) => {
+    if (e.pointerType !== 'mouse') return;
+    cancelClose();
+    const region = e.currentTarget;
+    closeTimer.current = setTimeout(() => {
+      closeTimer.current = null;
+      if (!region.contains(document.activeElement)) {
+        setActiveDropdown(prev => prev === menu ? null : prev);
+      }
+    }, 250);
+  };
 
   // Fetch published divisions and counts from Supabase (with seed fallback when unconfigured)
   useEffect(() => {
@@ -78,29 +99,35 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   // Close dropdowns on outside click or Escape key
   useEffect(() => {
-    const handleOutsideClick = (e: MouseEvent) => {
+    const handleOutsideClick = (e: PointerEvent) => {
       if (navRef.current && !navRef.current.contains(e.target as Node)) {
+        cancelClose();
         setActiveDropdown(null);
       }
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        const trigger = navRef.current?.querySelector<HTMLButtonElement>('[data-dropdown]:focus-within button[aria-expanded="true"]');
+        trigger?.focus();
+        cancelClose();
         setActiveDropdown(null);
-        setMobileMenuOpen(false);
+        if (!trigger) { navRef.current?.querySelector<HTMLButtonElement>('#mobile-navigation-toggle')?.focus(); setMobileMenuOpen(false); }
       }
     };
 
-    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('pointerdown', handleOutsideClick);
     document.addEventListener('keydown', handleKeyDown);
     return () => {
-      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('pointerdown', handleOutsideClick);
       document.removeEventListener('keydown', handleKeyDown);
+      cancelClose();
     };
   }, []);
 
   const handleNav = (path: string, sectionId?: string) => {
     setMobileMenuOpen(false);
+    cancelClose();
     setActiveDropdown(null);
 
     if (sectionId) {
@@ -118,15 +145,17 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   const toggleDropdown = (menu: 'services' | 'products' | 'solutions') => {
+    cancelClose();
     setActiveDropdown((prev) => (prev === menu ? null : menu));
   };
 
   const closeDropdowns = () => {
+    cancelClose();
     setActiveDropdown(null);
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-[#D8DEE5] bg-white/95 backdrop-blur-md">
+    <header ref={navRef} className="sticky top-0 z-50 w-full border-b border-[#D8DEE5] bg-white/95 backdrop-blur-md">
       {/* Top micro-bar */}
       <div className="hidden lg:block border-b border-[#D8DEE5] bg-[#F5F6F7]">
         <div className="max-w-[1600px] mx-auto px-6 2xl:px-8 py-2 flex items-center justify-between text-[11px] text-[#505B66]">
@@ -196,7 +225,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         </a>
 
         {/* Desktop Navigation: Home | Services | Products | Solutions | How We Work | Creator Network | Resources | About | Contact */}
-        <nav ref={navRef} className="hidden 2xl:flex items-center gap-0.5" aria-label="Main Navigation">
+        <nav className="hidden 2xl:flex items-center gap-0.5" aria-label="Main Navigation">
           <a
             href="/"
             aria-current={currentPath === '/' ? 'page' : undefined}
@@ -204,7 +233,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               e.preventDefault();
               handleNav('/');
             }}
-            onMouseEnter={closeDropdowns}
+
             className={`px-1.5 py-2 text-[11px] uppercase tracking-[0.05em] whitespace-nowrap shrink-0 transition-colors font-semibold cursor-pointer rounded focus:outline-none focus:ring-2 focus:ring-[#214E78] ${
               currentPath === '/' ? 'text-[#214E78]' : 'text-[#505B66] hover:text-[#214E78]'
             }`}
@@ -214,11 +243,11 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           {/* Services: Real Link to /services + Accessible Dropdown Toggle */}
           <div 
-            className="relative flex items-center shrink-0"
-            onMouseEnter={() => setActiveDropdown('services')}
-            onMouseLeave={() => {
-              if (activeDropdown === 'services') setActiveDropdown(null);
-            }}
+            data-dropdown className="relative flex items-center shrink-0"
+            onPointerEnter={(e) => enterDropdown('services', e)}
+            onPointerLeave={(e) => leaveDropdown('services', e)}
+            onFocus={cancelClose}
+            onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) closeDropdowns(); }}
           >
             {/* Real Link to /services */}
             <a
@@ -240,7 +269,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               type="button"
               onClick={() => toggleDropdown('services')}
               aria-expanded={activeDropdown === 'services'}
-              aria-haspopup="true"
+              aria-controls="desktop-services-dropdown"
               aria-label="Toggle Services Division Menu"
               className={`p-1 mr-0.5 text-xs transition-colors rounded-r cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#214E78] ${
                 activeDropdown === 'services' ? 'text-[#214E78]' : 'text-[#505B66] hover:text-[#214E78]'
@@ -252,7 +281,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* 6 Divisions Dropdown Menu */}
             {activeDropdown === 'services' && (
               <div 
-                className="absolute top-full left-0 mt-1 w-96 max-h-[70vh] overflow-y-auto bg-white border border-[#D8DEE5] rounded-xl shadow-xl p-2.5 z-50 animate-in fade-in slide-in-from-top-2 duration-150"
+                id="desktop-services-dropdown" className="absolute top-full left-0 pt-1 w-96 z-50 pointer-events-auto">
+              <div className="max-h-[70vh] overflow-y-auto bg-white border border-[#D8DEE5] rounded-xl shadow-xl p-2.5"
               >
                 <div className="px-3 py-2 border-b border-[#D8DEE5] mb-2 flex items-center justify-between">
                   <div>
@@ -381,16 +411,17 @@ export const Navbar: React.FC<NavbarProps> = ({
                   </a>
                 </div>
               </div>
+              </div>
             )}
           </div>
 
           {/* Products: Real Link to /products + Accessible Dropdown Toggle */}
           <div
-            className="relative flex items-center shrink-0"
-            onMouseEnter={() => setActiveDropdown('products')}
-            onMouseLeave={() => {
-              if (activeDropdown === 'products') setActiveDropdown(null);
-            }}
+            data-dropdown className="relative flex items-center shrink-0"
+            onPointerEnter={(e) => enterDropdown('products', e)}
+            onPointerLeave={(e) => leaveDropdown('products', e)}
+            onFocus={cancelClose}
+            onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) closeDropdowns(); }}
           >
             <a
               href="/products"
@@ -410,7 +441,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               type="button"
               onClick={() => toggleDropdown('products')}
               aria-expanded={activeDropdown === 'products'}
-              aria-haspopup="true"
+              aria-controls="desktop-products-dropdown"
               aria-label="Toggle Products Menu"
               className={`p-1 mr-0.5 text-xs transition-colors rounded-r cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#214E78] ${
                 activeDropdown === 'products' ? 'text-[#214E78]' : 'text-[#505B66] hover:text-[#214E78]'
@@ -425,7 +456,8 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             {activeDropdown === 'products' && (
               <div
-                className="absolute top-full left-0 mt-1 w-80 bg-white border border-[#D8DEE5] rounded-xl shadow-xl p-2.5 z-50 animate-in fade-in slide-in-from-top-2 duration-150"
+                id="desktop-products-dropdown" className="absolute top-full left-0 pt-1 w-80 z-50 pointer-events-auto">
+              <div className="max-h-[70vh] overflow-y-auto bg-white border border-[#D8DEE5] rounded-xl shadow-xl p-2.5"
               >
                 <div className="px-3 py-2 border-b border-[#D8DEE5] mb-1.5 flex items-center justify-between">
                   <div>
@@ -488,16 +520,17 @@ export const Navbar: React.FC<NavbarProps> = ({
                   ))}
                 </div>
               </div>
+              </div>
             )}
           </div>
 
           {/* Solutions: Real Link to /solutions + Accessible Dropdown Toggle */}
           <div 
-            className="relative flex items-center shrink-0"
-            onMouseEnter={() => setActiveDropdown('solutions')}
-            onMouseLeave={() => {
-              if (activeDropdown === 'solutions') setActiveDropdown(null);
-            }}
+            data-dropdown className="relative flex items-center shrink-0"
+            onPointerEnter={(e) => enterDropdown('solutions', e)}
+            onPointerLeave={(e) => leaveDropdown('solutions', e)}
+            onFocus={cancelClose}
+            onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) closeDropdowns(); }}
           >
             <a
               href="/solutions"
@@ -517,7 +550,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               type="button"
               onClick={() => toggleDropdown('solutions')}
               aria-expanded={activeDropdown === 'solutions'}
-              aria-haspopup="true"
+              aria-controls="desktop-solutions-dropdown"
               aria-label="Toggle Solutions Menu"
               className={`p-1 mr-0.5 text-xs transition-colors rounded-r cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#214E78] ${
                 activeDropdown === 'solutions' ? 'text-[#214E78]' : 'text-[#505B66] hover:text-[#214E78]'
@@ -528,7 +561,8 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             {activeDropdown === 'solutions' && (
               <div 
-                className="absolute top-full left-0 mt-1 w-84 bg-white border border-[#D8DEE5] rounded-xl shadow-xl p-2.5 z-50 animate-in fade-in slide-in-from-top-2 duration-150"
+                id="desktop-solutions-dropdown" className="absolute top-full left-0 pt-1 w-84 z-50 pointer-events-auto">
+              <div className="max-h-[70vh] overflow-y-auto bg-white border border-[#D8DEE5] rounded-xl shadow-xl p-2.5"
               >
                 <div className="px-2.5 py-1.5 border-b border-[#D8DEE5] mb-1 flex items-center justify-between">
                   <span className="text-[10px] font-bold text-[#A57C35] uppercase tracking-[0.2em]">
@@ -567,6 +601,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   </a>
                 ))}
               </div>
+              </div>
             )}
           </div>
 
@@ -577,7 +612,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               e.preventDefault();
               handleNav('/', 'how-we-work');
             }}
-            onMouseEnter={closeDropdowns}
+
             className="px-1.5 py-2 text-[11px] uppercase tracking-[0.05em] whitespace-nowrap shrink-0 transition-colors font-semibold text-[#505B66] hover:text-[#214E78] cursor-pointer rounded focus:outline-none focus:ring-2 focus:ring-[#214E78]"
           >
             How We Work
@@ -591,7 +626,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               e.preventDefault();
               handleNav('/marketing');
             }}
-            onMouseEnter={closeDropdowns}
+
             className={`px-1.5 py-2 text-[11px] uppercase tracking-[0.05em] whitespace-nowrap shrink-0 transition-colors font-semibold cursor-pointer rounded focus:outline-none focus:ring-2 focus:ring-[#214E78] flex items-center gap-1 ${
               currentPath === '/marketing' ? 'text-[#214E78]' : 'text-[#505B66] hover:text-[#214E78]'
             }`}
@@ -603,7 +638,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               e.preventDefault();
               handleNav('/creators');
             }}
-            onMouseEnter={closeDropdowns}
+
             className={`px-1.5 py-2 text-[11px] uppercase tracking-[0.05em] whitespace-nowrap shrink-0 transition-colors font-semibold cursor-pointer rounded focus:outline-none focus:ring-2 focus:ring-[#214E78] flex items-center gap-1 ${
               currentPath.startsWith('/creators') || currentPath === '/creator-network' ? 'text-[#214E78]' : 'text-[#505B66] hover:text-[#214E78]'
             }`}
@@ -620,7 +655,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               e.preventDefault();
               handleNav('/resources');
             }}
-            onMouseEnter={closeDropdowns}
+
             className={`flex items-center gap-1 px-1.5 py-2 text-[11px] uppercase tracking-[0.05em] whitespace-nowrap shrink-0 transition-colors font-semibold cursor-pointer rounded focus:outline-none focus:ring-2 focus:ring-[#214E78] ${
               currentPath.startsWith('/resources') ? 'text-[#214E78]' : 'text-[#505B66] hover:text-[#214E78]'
             }`}
@@ -637,7 +672,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               e.preventDefault();
               handleNav('/about');
             }}
-            onMouseEnter={closeDropdowns}
+
             className={`px-1.5 py-2 text-[11px] uppercase tracking-[0.05em] whitespace-nowrap shrink-0 transition-colors font-semibold cursor-pointer rounded focus:outline-none focus:ring-2 focus:ring-[#214E78] ${
               currentPath === '/about' ? 'text-[#214E78]' : 'text-[#505B66] hover:text-[#214E78]'
             }`}
@@ -653,7 +688,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               e.preventDefault();
               handleNav('/contact');
             }}
-            onMouseEnter={closeDropdowns}
+
             className={`px-1.5 py-2 text-[11px] uppercase tracking-[0.05em] whitespace-nowrap shrink-0 transition-colors font-semibold cursor-pointer rounded focus:outline-none focus:ring-2 focus:ring-[#214E78] ${
               currentPath === '/contact' ? 'text-[#214E78]' : 'text-[#505B66] hover:text-[#214E78]'
             }`}
@@ -689,7 +724,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           <button
             type="button"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            onClick={() => { closeDropdowns(); setMobileMenuOpen(!mobileMenuOpen); }} id="mobile-navigation-toggle" aria-controls="mobile-navigation"
             className="p-2 text-[#505B66] hover:text-[#30363D] border border-[#D8DEE5] rounded bg-[#F5F6F7] cursor-pointer"
             aria-expanded={mobileMenuOpen}
             aria-label="Toggle Navigation Menu"
@@ -701,7 +736,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       {/* Mobile / Tablet Drawer */}
       {mobileMenuOpen && (
-        <div className="2xl:hidden border-b border-[#D8DEE5] bg-white px-4 py-6 space-y-4 max-h-[85vh] overflow-y-auto shadow-lg">
+        <div id="mobile-navigation" className="2xl:hidden border-b border-[#D8DEE5] bg-white px-4 py-6 space-y-4 max-h-[85vh] overflow-y-auto shadow-lg">
           <div className="grid gap-1.5 text-xs font-medium">
             <a
               href="/"
@@ -713,7 +748,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               Home
             </a>
-            <a
+            <div data-dropdown>
+<div className="flex items-center"><div className="flex-1"><a
               href="/services"
               onClick={(e) => {
                 e.preventDefault();
@@ -723,8 +759,10 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               <span>Services (6 Divisions)</span>
               <span className="text-[10px] bg-[#E9EDF0] px-1.5 py-0.5 rounded">All Directory</span>
-            </a>
-            
+            </a></div>
+<button type="button" aria-label="Toggle Services Menu" aria-expanded={activeDropdown === 'services'} aria-controls="mobile-services-dropdown" onClick={() => toggleDropdown('services')} className="p-2 rounded text-[#214E78] focus:outline-none focus:ring-2 focus:ring-[#214E78]"><ChevronDown className="w-4 h-4" /></button></div>
+<div id="mobile-services-dropdown" hidden={activeDropdown !== 'services'}>
+
             <a href="/build360" aria-current={currentPath === '/build360' ? 'page' : undefined}
               onClick={(e) => { e.preventDefault(); handleNav('/build360'); }}
               className="text-left py-2 px-3 rounded hover:bg-[#F5F6F7] text-[#A57C35] font-semibold">
@@ -792,7 +830,9 @@ export const Navbar: React.FC<NavbarProps> = ({
               ))}
             </div>
 
-            <a
+            </div></div>
+<div data-dropdown>
+<div className="flex items-center"><div className="flex-1"><a
               href="/products"
               onClick={(e) => {
                 e.preventDefault();
@@ -802,7 +842,9 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               <span>Products</span>
               <span className="text-[10px] text-[#505B66]">All Products</span>
-            </a>
+            </a></div>
+<button type="button" aria-label="Toggle Products Menu" aria-expanded={activeDropdown === 'products'} aria-controls="mobile-products-dropdown" onClick={() => toggleDropdown('products')} className="p-2 rounded text-[#214E78] focus:outline-none focus:ring-2 focus:ring-[#214E78]"><ChevronDown className="w-4 h-4" /></button></div>
+<div id="mobile-products-dropdown" hidden={activeDropdown !== 'products'}>
 
             {/* Product Sublinks in Mobile */}
             <div className="pl-4 pr-2 py-1 grid grid-cols-2 gap-1 my-1">
@@ -830,7 +872,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </a>
               ))}
             </div>
-            <a
+            </div></div>
+<div data-dropdown>
+<div className="flex items-center"><div className="flex-1"><a
               href="/solutions"
               onClick={(e) => {
                 e.preventDefault();
@@ -839,8 +883,14 @@ export const Navbar: React.FC<NavbarProps> = ({
               className="text-left py-2 px-3 rounded hover:bg-[#F5F6F7] text-[#30363D]"
             >
               Business Solutions
-            </a>
-            <a
+            </a></div>
+<button type="button" aria-label="Toggle Solutions Menu" aria-expanded={activeDropdown === 'solutions'} aria-controls="mobile-solutions-dropdown" onClick={() => toggleDropdown('solutions')} className="p-2 rounded text-[#214E78] focus:outline-none focus:ring-2 focus:ring-[#214E78]"><ChevronDown className="w-4 h-4" /></button></div>
+<div id="mobile-solutions-dropdown" hidden={activeDropdown !== 'solutions'}><div className="pl-4 pr-2 py-1 grid grid-cols-2 gap-1 my-1">
+ {Object.values(SOLUTIONS_DATA).map(sol => (
+ <a key={sol.slug} href={`/solutions/${sol.slug}`} onClick={e => { e.preventDefault(); handleNav(`/solutions/${sol.slug}`); }} className="py-1 text-[11px] text-[#505B66] hover:text-[#214E78]">{sol.shortTitle}</a>
+ ))}
+</div></div></div>
+<a
               href="/#how-we-work"
               onClick={(e) => {
                 e.preventDefault();
