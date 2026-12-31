@@ -7,6 +7,7 @@ import {
   CheckCircle2
 } from 'lucide-react';
 import { BUSINESS_INFO } from '../data/servicesData';
+import { openConsentPreferences } from '../lib/consent';
 import { OFFICIAL_BRAND_IDENTITY } from '../data/brandIdentityData';
 import { usePublishedCatalog } from '../hooks/usePublishedCatalog';
 
@@ -366,6 +367,14 @@ export const Footer: React.FC<FooterProps> = ({
               {link.label}
             </a>
           ))}
+          <button
+            type="button"
+            onClick={openConsentPreferences}
+            data-testid="footer-cookie-preferences-btn"
+            className="hover:text-[#0B1426] transition-colors underline cursor-pointer"
+          >
+            Cookie Preferences
+          </button>
         </nav>
 
         {/* Bottom Bar */}

@@ -1,3 +1,4 @@
+import { validateAttributionPayload } from './attribution';
 import { COMMERCIAL_PAGES, COMMERCIAL_CATALOGUE_VERSION, commercialWorkerDescription, commercialPackagePrice, findCommercialPage } from '../data/commercialKnowledge';
 import { BUSINESS_INFO, ENGAGEMENT_MODELS } from '../data/servicesData';
 import { SEED_DIVISIONS, SEED_SERVICES } from '../data/seedData';
@@ -1498,6 +1499,13 @@ export function validateEnquirySubmissionPayload(
     ? rawSubmissionId
     : undefined;
 
+  // Validate optional non-PII campaign attribution strictly on the server boundary.
+  // Never accept `record_kind` from public clients.
+  const validatedAttribution =
+    obj.attribution !== undefined && obj.attribution !== null
+      ? validateAttributionPayload(obj.attribution)
+      : null;
+
   const historyRaw = Array.isArray(obj.conversationHistory)
     ? obj.conversationHistory.slice(-40)
     : [];
@@ -1520,6 +1528,7 @@ export function validateEnquirySubmissionPayload(
       detectedLanguage,
       pageUrl,
       ...(clientSubmissionId ? { clientSubmissionId } : {}),
+      ...(validatedAttribution ? { attribution: validatedAttribution } : {}),
       enquiry: {
         customerName,
         businessName,

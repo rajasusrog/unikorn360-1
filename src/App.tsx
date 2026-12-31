@@ -27,6 +27,9 @@ import { DialogErrorBoundary } from './components/DialogErrorBoundary';
 import { ServiceDetailModal } from './components/ServiceDetailModal';
 import { MobileBottomBar } from './components/MobileBottomBar';
 import { ReceptionistWidget } from './components/ReceptionistWidget';
+import { ConsentBanner } from './components/ConsentBanner';
+import { captureAttributionVisit } from './lib/attribution';
+import { trackSpaPageView } from './lib/quoteAnalytics';
 import { ServiceItem } from './types';
 import { SERVICES_LIST } from './data/servicesData';
 import { SOLUTIONS_DATA } from './data/solutionsData';
@@ -175,6 +178,13 @@ export default function App({ initialPath, initialSearch }: AppProps = {}) {
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
+
+  // Capture privacy-safe attribution (in-memory only pre-consent) & consent-gated SPA page views
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    captureAttributionVisit(window.location.search || '', currentPath, document.referrer || '');
+    trackSpaPageView(currentPath);
+  }, [currentPath]);
 
   // Client-side router navigation (normalizes legacy slugs & preserves query strings)
   const navigate = (path: string) => {
@@ -805,6 +815,9 @@ export default function App({ initialPath, initialSearch }: AppProps = {}) {
         currentPath={currentPath}
         onNavigate={navigate}
       />
+
+      {/* Minimal Opt-In Consent & Cookie Preferences Banner */}
+      {!isStandaloneAdminConsole && <ConsentBanner />}
 
       {/* Modals */}
       <DialogErrorBoundary

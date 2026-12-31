@@ -45,6 +45,12 @@ export interface ReceptionistRuntimeEnv {
   RECEPTION360_ENQUIRY_WEBHOOK_TOKEN?: string;
   WEBSITE_AI_ENABLED?: string;
   EXPENDITURE_CONTROLS_ENABLED?: string;
+  /**
+   * Explicit default-disabled activation flag for persisting validated `attribution` JSONB.
+   * MUST remain unset / `'false'` until `20261231_step07_record_kind_and_attribution.sql`
+   * has been executed and verified on the target Supabase database.
+   */
+  ATTRIBUTION_PERSISTENCE_ENABLED?: string;
   ENVIRONMENT?: string;
   CF_PAGES?: string;
   RATE_LIMIT_KV?: {
@@ -371,7 +377,13 @@ export async function insertEnquiryIntoSupabaseRest(
   env: ReceptionistRuntimeEnv,
   fetchImpl: typeof fetch = fetch
 ): Promise<
-  | { ok: true; record: ReceptionistEnquiryRecord; deduplicated?: boolean }
+  | {
+      ok: true;
+      record: ReceptionistEnquiryRecord;
+      deduplicated?: boolean;
+      attributionPersisted: boolean;
+      attributionStatus: 'persisted' | 'migration_pending' | 'disabled' | 'rejected' | 'none';
+    }
   | { ok: false; status?: number; tableMissing?: boolean; unconfigured?: boolean; error: string }
 > {
   const cfg = resolveWorkerSupabaseConfig(env);
@@ -382,6 +394,16 @@ export async function insertEnquiryIntoSupabaseRest(
       error: 'Supabase server credentials are not configured.'
     };
   }
+
+  const attributionEnabled =
+    String(env.ATTRIBUTION_PERSISTENCE_ENABLED || '').trim().toLowerCase() === 'true';
+  const hasValidatedAttribution = Boolean(submission.attribution);
+  const willPersistAttribution = attributionEnabled && hasValidatedAttribution;
+  const attributionStatus: 'persisted' | 'migration_pending' | 'none' = willPersistAttribution
+    ? 'persisted'
+    : hasValidatedAttribution
+      ? 'migration_pending'
+      : 'none';
 
   const dedupeKey =
     submission.clientSubmissionId &&
@@ -409,7 +431,10 @@ export async function insertEnquiryIntoSupabaseRest(
     lead_status: 'new' as ReceptionistLeadStatus,
     follow_up_required: true,
     conversation_history: submission.conversationHistory,
-    ...(dedupeKey ? { enquiry_dedupe_key: dedupeKey } : {})
+    ...(dedupeKey ? { enquiry_dedupe_key: dedupeKey } : {}),
+    // Never accept `record_kind` from public clients; only write validated `attribution`
+    // when explicitly enabled after migration deployment.
+    ...(willPersistAttribution ? { attribution: submission.attribution } : {})
   };
 
   const res = await fetchImpl(`${cfg.url}/rest/v1/receptionist_enquiries`, {
@@ -475,6 +500,8 @@ export async function insertEnquiryIntoSupabaseRest(
           return {
             ok: true,
             deduplicated: true,
+            attributionPersisted: false,
+            attributionStatus: hasValidatedAttribution ? 'disabled' : 'none',
             record: {
               id: match.id,
               reference_code: match.reference_code,
@@ -508,7 +535,13 @@ export async function insertEnquiryIntoSupabaseRest(
 
   const rows = (await res.json()) as ReceptionistEnquiryRecord[];
   const record = Array.isArray(rows) ? rows[0] : (rows as unknown as ReceptionistEnquiryRecord);
-  return { ok: true, record, deduplicated: false };
+  return {
+    ok: true,
+    record,
+    deduplicated: false,
+    attributionPersisted: willPersistAttribution,
+    attributionStatus
+  };
 }
 
 export async function listEnquiriesFromSupabaseRest(

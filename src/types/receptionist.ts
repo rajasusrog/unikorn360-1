@@ -1,4 +1,5 @@
 import type { CommercialKnowledgePage } from '../data/commercialKnowledge';
+import type { AttributionSnapshot } from '../lib/attribution';
 import type {
   BillingPeriod,
   PriceType,
@@ -251,6 +252,7 @@ export interface ReceptionistEnquirySubmissionRequest {
   detectedLanguage: ReceptionistLanguage;
   pageUrl?: string;
   clientSubmissionId?: string;
+  attribution?: AttributionSnapshot | null;
   turnstileToken?: string;
   website_hp?: string;
   enquiry: ReceptionistEnquiryDraft;
@@ -281,6 +283,13 @@ export interface ReceptionistEnquiryRecord {
   updated_at: string;
 }
 
+export type AttributionPersistenceStatus =
+  | 'persisted'
+  | 'migration_pending'
+  | 'disabled'
+  | 'rejected'
+  | 'none';
+
 export interface ReceptionistEnquirySubmissionResponse {
   success: boolean;
   referenceCode: string;
@@ -288,6 +297,8 @@ export interface ReceptionistEnquirySubmissionResponse {
   storage: 'supabase' | 'preview_memory';
   deduplicated?: boolean;
   notificationRecorded?: boolean;
+  attributionPersisted?: boolean;
+  attributionStatus?: AttributionPersistenceStatus;
   createdAt: string;
 }
 
