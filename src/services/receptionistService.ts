@@ -465,11 +465,22 @@ export const receptionistService = {
   async submitEnquiry(
     payload: ReceptionistEnquirySubmissionRequest
   ): Promise<ReceptionistEnquirySubmissionResponse> {
-    const res = await fetch(apiUrl('/api/receptionist/enquiry'), {
+    const targetUrl = apiUrl('/api/receptionist/enquiry');
+    const isSameOriginEnquiry = targetUrl.startsWith('/api/');
+    const hasInternalQaAttribution =
+      Boolean(payload.attribution) &&
+      (payload.attribution?.last_touch?.utm_source === 'internal_qa' ||
+        payload.attribution?.first_touch?.utm_source === 'internal_qa');
+    // Attach existing admin session Bearer auth ONLY for same-origin internal QA attribution checks.
+    // Never attach auth to ordinary public enquiries, rejected-consent enquiries, or external URLs.
+    const headers: Record<string, string> =
+      isSameOriginEnquiry && hasInternalQaAttribution
+        ? await getAdminAuthHeaders().catch(() => ({ 'Content-Type': 'application/json' }))
+        : { 'Content-Type': 'application/json' };
+
+    const res = await fetch(targetUrl, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
+      headers,
       body: JSON.stringify(payload)
     });
 

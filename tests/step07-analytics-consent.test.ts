@@ -401,6 +401,29 @@ async function run() {
         assert.equal('record_kind' in capturedBody, false);
         assert.equal(postMig.attributionPersisted, true);
         assert.equal(postMig.attributionStatus, 'persisted');
+        // Never leak bearer tokens inside persisted attribution JSON
+        assert.equal(JSON.stringify(capturedBody.attribution).toLowerCase().includes('bearer'), false);
+      }
+
+      // Rejected consent (attribution omitted) even with QA auth: saves enquiry with attribution=NULL
+      const rejectedConsentEnquiry = { ...validEnquiry.data };
+      delete (rejectedConsentEnquiry as { attribution?: unknown }).attribution;
+      const rejectedConsentRes = await insertEnquiryIntoSupabaseRest(
+        rejectedConsentEnquiry,
+        {
+          SUPABASE_URL: 'https://test.supabase.co',
+          SUPABASE_SERVICE_ROLE_KEY: 'test-key',
+          ATTRIBUTION_PERSISTENCE_ENABLED: 'true',
+          ATTRIBUTION_ALLOWED_CAMPAIGNS: 'u360_step07c_validation'
+        },
+        mockFetch,
+        { qaAuthorized: true }
+      );
+      assert.equal(rejectedConsentRes.ok, true);
+      if (rejectedConsentRes.ok) {
+        assert.equal('attribution' in capturedBody, false);
+        assert.equal(rejectedConsentRes.attributionPersisted, false);
+        assert.equal(rejectedConsentRes.attributionStatus, 'none');
       }
     }
     passed++;
