@@ -625,26 +625,50 @@ export const BrandOfficialIdentityPage: React.FC<BrandOfficialIdentityPageProps>
             </p>
           </div>
 
-          <div className="bg-white border border-[#E4DFD5] rounded-xl p-6 space-y-3">
+          <div className="bg-white border border-[#E4DFD5] rounded-xl p-6 space-y-4">
             <h2 className="text-lg font-bold text-[#0B1426]">
-              06. Verified Official Social Profiles
+              06. Verified Official Digital Footprint Directory
             </h2>
             {verifiedSocials.length > 0 ? (
-              <ul className="space-y-2 text-sm">
-                {verifiedSocials.map((profile) => (
-                  <li key={profile.id}>
-                    <a
-                      href={profile.url!}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-[#0B1426] hover:text-[#A57C35] font-medium inline-flex items-center gap-1.5"
-                    >
-                      <span>{profile.platform}</span>
-                      <ExternalLink className="w-3.5 h-3.5 text-[#526176]" aria-hidden="true" />
-                    </a>
-                  </li>
-                ))}
-              </ul>
+              <div className="space-y-4">
+                {[
+                  { key: 'corporate', label: 'Corporate & Professional Networks' },
+                  { key: 'social_visual', label: 'Social & Visual Discovery' },
+                  { key: 'technical', label: 'Technical & Developer Communities' },
+                  { key: 'community', label: 'Knowledge & Community Platforms' }
+                ].map((group) => {
+                  const items = verifiedSocials.filter((p) => p.profileGroup === group.key);
+                  if (items.length === 0) return null;
+                  return (
+                    <div key={group.key}>
+                      <h3 className="text-xs font-semibold uppercase tracking-wider text-[#A57C35] mb-1.5">
+                        {group.label}
+                      </h3>
+                      <ul className="space-y-1.5 text-sm">
+                        {items.map((profile) => (
+                          <li key={profile.id}>
+                            <a
+                              href={profile.url!}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`${profile.platform} (${profile.handleDisplay || profile.url})`}
+                              className="text-[#0B1426] hover:text-[#A57C35] font-medium inline-flex items-center gap-1.5"
+                            >
+                              <span>{profile.platform}</span>
+                              {profile.handleDisplay && (
+                                <span className="text-xs text-[#526176] font-normal">
+                                  ({profile.handleDisplay})
+                                </span>
+                              )}
+                              <ExternalLink className="w-3.5 h-3.5 text-[#526176]" aria-hidden="true" />
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  );
+                })}
+              </div>
             ) : (
               <p className="text-sm text-[#526176] leading-relaxed">
                 External social profile URLs are published here only after formal handle

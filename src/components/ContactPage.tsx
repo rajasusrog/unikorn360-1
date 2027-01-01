@@ -9,7 +9,7 @@ import {
 import { SEOHead } from './SEOHead';
 import { Breadcrumbs } from './Breadcrumbs';
 import { BUSINESS_INFO } from '../data/servicesData';
-import { OFFICIAL_SOCIAL_PROFILE_SLOTS } from '../data/brandIdentityData';
+import { getFooterPrimarySocialProfiles } from '../data/brandIdentityData';
 import { WhatsAppSubmitButton } from './WhatsAppSubmitButton';
 import { WhatsAppMessagePreview } from './WhatsAppMessagePreview';
 import { loadBuyerEnquiryDraft, saveBuyerEnquiryDraft } from '../lib/enquiryDraft';
@@ -292,9 +292,7 @@ Please let me know how we can connect.`;
                   Verify Official UNIKORN360 Brand Identity &amp; GSTIN →
                 </a>
                 <div className="pt-3 border-t border-[#E4DFD5] flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-xs text-[#526176]">
-                  {OFFICIAL_SOCIAL_PROFILE_SLOTS.filter(
-                    (s) => s.verified && s.url && s.id !== 'linkedin_founder'
-                  ).map((s) => (
+                  {getFooterPrimarySocialProfiles().map((s) => (
                     <a
                       key={s.id}
                       href={s.url!}
