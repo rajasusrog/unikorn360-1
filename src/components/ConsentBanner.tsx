@@ -53,12 +53,12 @@ export const ConsentBanner: React.FC = () => {
       data-testid="consent-banner"
       role="region"
       aria-label="Privacy and cookie preferences"
-      className="fixed bottom-16 lg:bottom-4 left-3 right-3 sm:left-auto sm:right-4 sm:max-w-md z-50 bg-white border border-[#0B1426] rounded-xl shadow-2xl p-4 text-[#263449]"
+      className="fixed bottom-16 lg:bottom-3 left-3 right-3 sm:left-4 sm:right-auto sm:max-w-sm z-50 bg-white/95 backdrop-blur-sm border border-[#0B1426] rounded-lg shadow-xl px-3.5 py-2.5 text-[#263449]"
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <ShieldCheck className="w-4 h-4 text-[#C49A36] shrink-0" />
-          <h2 className="text-sm font-bold text-[#0B1426]">Privacy &amp; Cookie Choices</h2>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <ShieldCheck className="w-3.5 h-3.5 text-[#C49A36] shrink-0" />
+          <h2 className="text-xs font-bold text-[#0B1426] truncate">Privacy &amp; Cookie Choices</h2>
         </div>
         {getConsentPreferences() && (
           <button
@@ -68,19 +68,19 @@ export const ConsentBanner: React.FC = () => {
               setVisible(false);
             }}
             aria-label="Close privacy preferences"
-            className="p-1 text-[#526176] hover:text-[#0B1426] cursor-pointer"
+            className="p-0.5 text-[#526176] hover:text-[#0B1426] cursor-pointer"
           >
-            <X className="w-4 h-4" />
+            <X className="w-3.5 h-3.5" />
           </button>
         )}
       </div>
 
-      <p className="mt-2 text-xs text-[#526176] leading-relaxed">
-        Essential features (enquiry forms, package selection, AI receptionist) always work. Optional analytics and marketing stay off unless you choose to enable them.{' '}
+      <p className="mt-1 text-[11px] text-[#526176] leading-snug">
+        Essential features always work; optional analytics stays off unless enabled.{' '}
         <a href="/privacy-policy" className="underline font-semibold text-[#0B1426] hover:text-[#C49A36]">
           Privacy Policy
         </a>
-        . <span className="block mt-1 text-[11px]">அத்தியாவசிய சேவைகள் எப்போதும் செயல்படும்; விருப்ப பகுப்பாய்வு உங்கள் அனுமதியின் பின் மட்டுமே இயங்கும்.</span>
+        <span className="sr-only"> அத்தியாவசிய சேவைகள் எப்போதும் செயல்படும்; விருப்ப பகுப்பாய்வு உங்கள் அனுமதியின் பின் மட்டுமே இயங்கும்.</span>
       </p>
 
       {managing && (
