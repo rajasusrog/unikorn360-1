@@ -24,7 +24,7 @@ import {
   BRAND_VERIFICATION_FAQS,
   CLIENT_VERIFICATION_CHECKLIST,
   OFFICIAL_BRAND_IDENTITY,
-  getVerifiedSameAsUrls,
+  getVerifiedOrganizationSameAsUrls,
   OFFICIAL_SOCIAL_PROFILE_SLOTS
 } from '../data/brandIdentityData';
 import { CANONICAL_ORIGIN } from '../lib/seo';
@@ -45,7 +45,7 @@ export const BrandOfficialIdentityPage: React.FC<BrandOfficialIdentityPageProps>
   const verifiedSocials = OFFICIAL_SOCIAL_PROFILE_SLOTS.filter(
     (s) => s.verified && Boolean(s.url)
   );
-  const verifiedSameAs = getVerifiedSameAsUrls(OFFICIAL_SOCIAL_PROFILE_SLOTS);
+  const verifiedSameAs = getVerifiedOrganizationSameAsUrls(OFFICIAL_SOCIAL_PROFILE_SLOTS);
   const publishedDivisions = SEED_DIVISIONS.filter((d) => d.status === 'published').sort(
     (a, b) => a.display_order - b.display_order
   );

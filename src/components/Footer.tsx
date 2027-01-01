@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { BUSINESS_INFO } from '../data/servicesData';
 import { openConsentPreferences } from '../lib/consent';
-import { OFFICIAL_BRAND_IDENTITY } from '../data/brandIdentityData';
+import { OFFICIAL_BRAND_IDENTITY, OFFICIAL_SOCIAL_PROFILE_SLOTS } from '../data/brandIdentityData';
 import { usePublishedCatalog } from '../hooks/usePublishedCatalog';
 
 interface FooterProps {
@@ -340,6 +340,28 @@ export const Footer: React.FC<FooterProps> = ({
           </div>
 
         </div>
+
+        {/* Official Social Profiles Row */}
+        <nav
+          aria-label="Official UNIKORN360 social profiles"
+          className="pt-5 pb-4 border-b border-[#E4DFD5] flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[#526176]"
+        >
+          <span className="font-semibold text-[#0B1426]">Official Profiles:</span>
+          {OFFICIAL_SOCIAL_PROFILE_SLOTS.filter(
+            (s) => s.verified && s.url && s.id !== 'linkedin_founder'
+          ).map((s) => (
+            <a
+              key={s.id}
+              href={s.url!}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`UNIKORN360 on ${s.platform}`}
+              className="hover:text-[#0B1426] hover:underline transition-colors"
+            >
+              {s.platform.replace(/ (Company Page|Business Account|Official Channel|Official Account|Official Page)$/, '')}
+            </a>
+          ))}
+        </nav>
 
         {/* Governance, Legal & Trust Row */}
         <nav

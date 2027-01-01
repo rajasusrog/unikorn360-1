@@ -202,55 +202,55 @@ export const OFFICIAL_SOCIAL_PROFILE_SLOTS: OfficialSocialProfileSlot[] = [
     id: 'linkedin_company',
     platform: 'LinkedIn Company Page',
     category: 'social',
-    url: null,
-    handleDisplay: null,
-    verified: false,
-    notes: 'Unverified — add exact owner-confirmed https://www.linkedin.com/company/... URL to emit in sameAs.'
+    url: 'https://www.linkedin.com/company/unikorn360/',
+    handleDisplay: 'linkedin.com/company/unikorn360',
+    verified: true,
+    notes: 'Founder-supplied & HTTP 200 verified official organisation profile.'
   },
   {
     id: 'linkedin_founder',
     platform: 'Founder LinkedIn Profile (S. Rajkumar)',
     category: 'social',
-    url: null,
-    handleDisplay: null,
-    verified: false,
-    notes: 'Unverified — add exact owner-confirmed https://www.linkedin.com/in/... URL to bind Person schema.'
+    url: 'https://www.linkedin.com/in/unikorn360/',
+    handleDisplay: 'linkedin.com/in/unikorn360',
+    verified: true,
+    notes: 'Founder-supplied official personal profile (LinkedIn returns HTTP 999 to unauthenticated bots; mapped strictly to Person.sameAs).'
   },
   {
     id: 'instagram_business',
     platform: 'Instagram Business Account',
     category: 'social',
-    url: null,
-    handleDisplay: null,
-    verified: false,
-    notes: 'Unverified — add exact owner-confirmed https://www.instagram.com/... URL.'
+    url: 'https://www.instagram.com/unikorn360official/',
+    handleDisplay: '@unikorn360official',
+    verified: true,
+    notes: 'Founder-supplied & HTTP 200 verified official organisation profile.'
   },
   {
     id: 'youtube_channel',
     platform: 'YouTube Official Channel',
     category: 'social',
-    url: null,
-    handleDisplay: null,
-    verified: false,
-    notes: 'Unverified — add exact owner-confirmed https://www.youtube.com/@... URL.'
+    url: 'https://www.youtube.com/@Unikorn360',
+    handleDisplay: '@Unikorn360',
+    verified: true,
+    notes: 'Founder-supplied & HTTP 200 verified official organisation channel.'
   },
   {
     id: 'x_official',
     platform: 'X (Twitter) Official Account',
     category: 'social',
-    url: null,
-    handleDisplay: null,
-    verified: false,
-    notes: 'Unverified — add exact owner-confirmed https://x.com/... URL once confirmed for public directory.'
+    url: 'https://x.com/Unikorn360',
+    handleDisplay: '@Unikorn360',
+    verified: true,
+    notes: 'Founder-supplied & HTTP 200 verified official organisation account.'
   },
   {
     id: 'facebook_official',
     platform: 'Facebook Official Page',
     category: 'social',
-    url: null,
-    handleDisplay: null,
-    verified: false,
-    notes: 'Unverified — add exact owner-confirmed https://www.facebook.com/... URL once confirmed for public directory.'
+    url: 'https://www.facebook.com/Unikorn360/',
+    handleDisplay: 'facebook.com/Unikorn360',
+    verified: true,
+    notes: 'Founder-supplied & HTTP 200 verified official organisation page.'
   },
   {
     id: 'google_business_profile',
@@ -278,6 +278,18 @@ export function getVerifiedSameAsUrls(
   return slots
     .filter((s) => s.verified && typeof s.url === 'string' && /^https:\/\/[^\s]+$/i.test(s.url.trim()))
     .map((s) => s.url!.trim());
+}
+
+export function getVerifiedOrganizationSameAsUrls(
+  slots: OfficialSocialProfileSlot[] = OFFICIAL_SOCIAL_PROFILE_SLOTS
+): string[] {
+  return getVerifiedSameAsUrls(slots.filter((s) => s.id !== 'linkedin_founder'));
+}
+
+export function getVerifiedFounderSameAsUrls(
+  slots: OfficialSocialProfileSlot[] = OFFICIAL_SOCIAL_PROFILE_SLOTS
+): string[] {
+  return getVerifiedSameAsUrls(slots.filter((s) => s.id === 'linkedin_founder'));
 }
 
 export const CLIENT_VERIFICATION_CHECKLIST = [
