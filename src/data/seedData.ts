@@ -578,10 +578,11 @@ export const SEED_SERVICES: ServiceCatalogItem[] = [
     additional_charges: ['Custom microservices architecture audits spanning multiple cloud networks'],
     gallery: [],
     faqs: [
-      { question: 'Do tests run on our production database?', answer: 'We strongly recommend and prioritize testing on an isolated staging environment with anonymized data to prevent service disruption.' }
+      { question: 'Do tests run on our production database?', answer: 'We strongly recommend and prioritize testing on an isolated staging environment with anonymized data to prevent service disruption.' },
+      { question: 'What API vulnerabilities do you check during a review?', answer: 'We check authentication and token flows, broken object-level authorization (BOLA), missing rate limits, sensitive data overexposure, and webhook signature verification across REST and GraphQL endpoints.' }
     ],
-    seo_title: 'API Security Review & Penetration Testing | Unikorn360',
-    seo_description: 'Security review for REST and GraphQL APIs. Scrutinize authentication, broken object-level authorization (BOLA), and token flows.',
+    seo_title: 'API Security Review Service (India) | UNIKORN360',
+    seo_description: 'Pre-launch security review for REST and GraphQL APIs in India: check authentication, BOLA authorization bypasses, token leakage, rate limiting and webhook safety.',
     status: 'draft',
     display_order: 3,
     published_at: null,
@@ -1300,10 +1301,11 @@ export const SEED_SERVICES: ServiceCatalogItem[] = [
     additional_charges: ['Custom bi-directional sync with internal ERP billing databases'],
     gallery: [],
     faqs: [
-      { question: 'Can this connect with our official WhatsApp?', answer: 'Yes, we integrate CRM pipelines directly with official WhatsApp Business API so reps can trigger templates and receive chat updates.' }
+      { question: 'Can this connect with our official WhatsApp?', answer: 'Yes, we integrate CRM pipelines directly with official WhatsApp Business API so reps can trigger templates and receive chat updates.' },
+      { question: 'Can CRM automation track enquiries from our website and BUILD360 RFQ forms?', answer: 'Yes. Incoming website enquiries and WhatsApp RFQs route into structured deal stages with instant alerts, quotation follow-up reminders and owner visibility.' }
     ],
-    seo_title: 'CRM & Sales Pipeline Automation | Unikorn360',
-    seo_description: 'Automate sales pipelines, lead capture, and quotation follow-ups. Streamline sales operations and improve conversion rates.',
+    seo_title: 'CRM & Sales Automation Setup (India) | UNIKORN360',
+    seo_description: 'CRM sales pipeline automation setup in India: capture website and WhatsApp RFQs, automate quotation follow-ups, assign leads and track deals clearly.',
     status: 'draft',
     display_order: 4,
     published_at: null,
@@ -1409,10 +1411,11 @@ export const SEED_SERVICES: ServiceCatalogItem[] = [
     additional_charges: ['Handwriting recognition (ICR) for non-standard handwritten slips'],
     gallery: [],
     faqs: [
-      { question: 'What formats can the system extract data from?', answer: 'The pipeline extracts structured data from digital PDFs, scanned image PDFs, TIFFs, JPGs, and PNG document uploads.' }
+      { question: 'What formats can the system extract data from?', answer: 'The pipeline extracts structured data from digital PDFs, scanned image PDFs, TIFFs, JPGs, and PNG document uploads.' },
+      { question: 'Which manufacturing and accounts documents can be automated?', answer: 'Common workflows include vendor GST invoices, purchase orders, delivery challans and receipts—extracting line items into reviewable approval queues before syncing to your ledger.' }
     ],
-    seo_title: 'Document Processing & OCR Automation | Unikorn360',
-    seo_description: 'Automated invoice OCR data extraction, document classification, dynamic PDF generation, and digital approval workflows.',
+    seo_title: 'OCR Invoice & Document Automation (India) | UNIKORN360',
+    seo_description: 'OCR invoice, PO and challan extraction automation for Indian manufacturers and accounts teams: structured validation, PDF generation and approval workflows.',
     status: 'draft',
     display_order: 6,
     published_at: null,

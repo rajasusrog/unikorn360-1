@@ -256,9 +256,9 @@ export const UNIKORN_FOUR_PRODUCTS: UnikornProduct[] = [
     confirmedPricing: null,
     faqs: PRODUCT_FAQS_BY_SLUG.invoicepro360,
     relatedProductSlugs: ['deeds360', 'property360', 'advocate360'],
-    seoTitle: 'InvoicePro360 — Business Invoice & GST Ledger Workspace | UNIKORN360',
+    seoTitle: 'InvoicePro360 — GST Billing & Invoicing Software (Tamil Nadu) | UNIKORN360',
     seoDescription:
-      'Create, scan, extract, validate, and query business invoices with InvoicePro360 by UNIKORN360. Explore verified capabilities or open the web application.',
+      'Create GST tax invoices, scan vendor bills via OCR, validate CGST/SGST/IGST breakdowns, and track payment balances in InvoicePro360 by UNIKORN360.',
     canonicalUrl: 'https://www.unikorn360.com/products/invoicepro360'
   },
   {
