@@ -622,6 +622,7 @@ export const BrandOfficialIdentityPage: React.FC<BrandOfficialIdentityPageProps>
               International delivery: Remote software engineering, custom web applications,
               cybersecurity audits, and AI workflow automation engagements with written project
               scopes.
+            </p>
             <p className="text-sm text-[#526176] leading-relaxed mt-3 pt-3 border-t border-[#E4DFD5]">
               <strong className="text-[#0B1426]">Brand Clarification:</strong>{' '}
               UNIKORN360 Business Intelligence is a business technology brand focused on software
