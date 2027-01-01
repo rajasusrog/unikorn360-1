@@ -238,6 +238,38 @@ export const GuidePage: React.FC<GuidePageProps> = ({
           </div>
         </div>
 
+        {/* Direct Commercial Service & Product Links */}
+        {guide.directLinks && guide.directLinks.length > 0 && (
+          <div className="mt-12 pt-8 border-t border-[#D8DEE5]">
+            <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-[#A57C35] mb-4">
+              Recommended Services &amp; Next Steps
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {guide.directLinks.map((link) => (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate(link.href);
+                  }}
+                  className="p-4 bg-white hover:bg-[#F5F6F7] border border-[#D8DEE5] hover:border-[#214E78] rounded-lg transition-all block group shadow-sm"
+                >
+                  <p className="text-xs font-semibold text-[#30363D] group-hover:text-[#214E78] transition-colors flex items-center justify-between">
+                    <span>{link.label}</span>
+                    <ChevronRight className="w-3.5 h-3.5 text-[#505B66]" />
+                  </p>
+                  {link.description && (
+                    <p className="text-[11px] text-[#505B66] line-clamp-2 mt-1">
+                      {link.description}
+                    </p>
+                  )}
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Related Services Internal Links */}
         {relatedServices.length > 0 && (
           <div className="mt-12 pt-8 border-t border-[#D8DEE5]">

@@ -19,6 +19,7 @@ export interface ResourceGuide {
   }[];
   relatedServices: string[];
   relatedSolutions: string[];
+  directLinks?: { label: string; href: string; description?: string }[];
 }
 
 export const RESOURCE_GUIDES: Record<string, ResourceGuide> = {
@@ -386,7 +387,19 @@ export const RESOURCE_GUIDES: Record<string, ResourceGuide> = {
       }
     ],
     relatedServices: ['database-supabase-security-review', 'ai-generated-code-security-review', 'website-application-maintenance'],
-    relatedSolutions: ['run-and-stay-compliant']
+    relatedSolutions: ['run-and-stay-compliant'],
+    directLinks: [
+      {
+        label: 'Database & Supabase Security Review',
+        href: '/services/security-maintenance/database-supabase-security-review',
+        description: 'Scoped RLS, auth boundary, grants and secret-leakage review before launch.'
+      },
+      {
+        label: 'Security & Maintenance Division',
+        href: '/services/security-maintenance',
+        description: 'Explore all UNIKORN360 security audits and ongoing maintenance retainers.'
+      }
+    ]
   },
 
   'auditing-ai-generated-apps-security': {
@@ -440,7 +453,19 @@ export const RESOURCE_GUIDES: Record<string, ResourceGuide> = {
       }
     ],
     relatedServices: ['ai-generated-code-security-review', 'database-supabase-security-review', 'api-security-review'],
-    relatedSolutions: ['run-and-stay-compliant']
+    relatedSolutions: ['run-and-stay-compliant'],
+    directLinks: [
+      {
+        label: 'AI-Generated Code Security Review',
+        href: '/services/security-maintenance/ai-generated-code-security-review',
+        description: 'Human pre-launch review for Cursor, Lovable, Bolt, v0 and Copilot apps.'
+      },
+      {
+        label: 'Security & Maintenance Division',
+        href: '/services/security-maintenance',
+        description: 'Explore all UNIKORN360 security audits and ongoing maintenance retainers.'
+      }
+    ]
   },
 
   'tamil-nadu-msme-subsidy-checklist': {
@@ -532,5 +557,254 @@ export const RESOURCE_GUIDES: Record<string, ResourceGuide> = {
     ],
     relatedServices: ['dpr-loan-documentation', 'business-planning-financial-feasibility', 'government-scheme-application-support'],
     relatedSolutions: ['get-business-funding', 'start-a-business']
+  },
+
+  'social-media-marketing-costs-tamil-nadu': {
+    id: 'social-media-marketing-costs-tamil-nadu',
+    slug: 'social-media-marketing-costs-tamil-nadu',
+    title: 'Social Media Marketing Costs for Small Businesses in Tamil Nadu',
+    category: 'Automation',
+    readTime: '6 min read',
+    metaTitle: 'Social Media Marketing Costs for Small Businesses in TN | UNIKORN360',
+    metaDescription: 'Honest breakdown of monthly social media management costs in Tamil Nadu: what retainers include, separate ad spend, reels scripts, and hidden fees to avoid.',
+    publishedDate: 'January 2027',
+    summary: 'Small businesses across Chennai, Coimbatore, Vellore, and Tamil Nadu receive quotes ranging from ₹5,000/month to ₹50,000+/month. Here is what actually separates template posting from real growth retainers.',
+    author: 'UNIKORN360 Growth Strategy Desk',
+    keyTakeaways: [
+      'Monthly cost depends on strategy, custom design, reels scripting/editing, and bilingual EN/TA copywriting',
+      'Always keep Meta/Instagram ad spend billed directly to your own ad account card to avoid hidden markups',
+      'Clarify approval workflows, raw creative ownership, and exclusions (24/7 DM handling, shoots, paid boosts) upfront',
+      'Organic social builds trust and discoverability over months—avoid agencies promising overnight viral sales'
+    ],
+    sections: [
+      {
+        heading: '1. What Drives Monthly Social Media Pricing in Tamil Nadu',
+        subheading: 'Comparing template posting against strategic content management',
+        content: [
+          'Two agencies can both quote "social media marketing" yet deliver completely different outcomes. Lower-cost packages typically recycle generic templates with minimal brand context, whereas structured retainers build consistent positioning across English and Tamil/Tanglish audiences.'
+        ],
+        checklistItems: [
+          'Number of monthly static posts, carousels, and short-form reel scripts/edits',
+          'Original English, Tamil, or Tanglish copywriting tailored to buyer objections',
+          'Custom graphic design aligned with your brand identity rather than stock quotes',
+          'Monthly reporting tied to reach, profile actions, and enquiry quality'
+        ]
+      },
+      {
+        heading: '2. Always Separate Management Fees from Ad Spend',
+        subheading: 'Eliminate hidden media markups',
+        content: [
+          'Paid Meta, Instagram, or Google ad budgets should be paid directly on your own business ad account card. Keep the agency management fee clearly itemized so you always know how much reaches the ad platform versus creative production.'
+        ]
+      },
+      {
+        heading: '3. Questions to Ask Before Signing a Retainer',
+        subheading: 'Protect your brand and creative assets',
+        content: [
+          'Ask whether you approve every post before publishing, who owns the raw editable creatives, and what is explicitly excluded from the monthly fee (on-site video shoots, 24/7 customer support replies, or paid influencer payouts).',
+          'Organic social media compounds over months by reinforcing trust with buyers who also discover you on Google and WhatsApp.'
+        ]
+      }
+    ],
+    relatedServices: ['social-media-content-management', 'paid-advertising-management'],
+    relatedSolutions: ['grow-sales'],
+    directLinks: [
+      {
+        label: 'Social Media & Content Management',
+        href: '/services/marketing-creator-campaigns/social-media-content-management',
+        description: 'Recurring EN/TA content strategy, calendars, reels scripting and reporting.'
+      },
+      {
+        label: 'Marketing & Creator Campaigns Division',
+        href: '/services/marketing-creator-campaigns',
+        description: 'Explore paid ads, SEO, social media and regional creator campaign services.'
+      }
+    ]
+  },
+
+  'whatsapp-business-automation-manufacturers': {
+    id: 'whatsapp-business-automation-manufacturers',
+    slug: 'whatsapp-business-automation-manufacturers',
+    title: 'WhatsApp Business Automation for Manufacturers',
+    category: 'Automation',
+    readTime: '6 min read',
+    metaTitle: 'WhatsApp Business Automation for Manufacturers (India) | UNIKORN360',
+    metaDescription: 'How factories and B2B manufacturers use official Meta WhatsApp Cloud API for RFQ routing, catalog sharing, dispatch updates, and follow-ups safely.',
+    publishedDate: 'January 2027',
+    summary: 'Most B2B buyer enquiries across Ranipet, Ambur, Vaniyambadi, Coimbatore, and Hosur arrive on WhatsApp. Official Meta Cloud API automation prevents missed RFQs without risking number bans.',
+    author: 'UNIKORN360 Systems & Automation Desk',
+    keyTakeaways: [
+      'Route incoming RFQs by product, quantity, and location instead of burying them on one personal phone',
+      'Send approved PDF catalogs, spec sheets, and MOQ summaries automatically before a sales person joins',
+      'Automate dispatch updates, LR/tracking messages, and invoice due reminders for repeat buyers',
+      'Use only the official Meta WhatsApp Business Cloud API—avoid unofficial bulk tools that risk permanent bans'
+    ],
+    sections: [
+      {
+        heading: '1. Instant RFQ Capture & Team Routing',
+        subheading: 'Stop losing buyer enquiries in personal chat threads',
+        content: [
+          'Factories and B2B distributors frequently lose high-value orders simply because a buyer message sat unread inside one owner\'s phone. Official WhatsApp Cloud API flows tag incoming enquiries by product category, quantity, and city, then alert the right sales contact in a shared inbox or CRM.'
+        ]
+      },
+      {
+        heading: '2. Product Catalog, Dispatch & Payment Reminders',
+        subheading: 'Practical workflows that save staff hours daily',
+        content: [
+          'Approved utility templates let your team answer repetitive buyer requests consistently while freeing staff to focus on negotiation and fulfillment.'
+        ],
+        checklistItems: [
+          'Automated PDF catalog, datasheet, and MOQ summary replies',
+          'Order confirmation and dispatch notifications with LR/tracking details',
+          'Polite due-date invoice reminders for repeat credit buyers',
+          'Webhook syncing into CRM, spreadsheets, or internal dashboards'
+        ]
+      },
+      {
+        heading: '3. Why Official Meta Cloud API Safety Matters',
+        subheading: 'Protect your primary business phone number',
+        content: [
+          'Unofficial WhatsApp scraping plugins and bulk sender apps violate Meta\'s terms of service and can permanently ban your main business number. Building on the official Meta WhatsApp Business Cloud API keeps communications compliant and auditable.'
+        ]
+      }
+    ],
+    relatedServices: ['whatsapp-business-automation', 'crm-sales-automation'],
+    relatedSolutions: ['automate-your-business'],
+    directLinks: [
+      {
+        label: 'WhatsApp Business Automation',
+        href: '/services/ai-automation-business-systems/whatsapp-business-automation',
+        description: 'Official Meta Cloud API setup for RFQ routing, dispatch updates and multi-agent inbox.'
+      },
+      {
+        label: 'AI Automation & Business Systems Division',
+        href: '/services/ai-automation-business-systems',
+        description: 'Explore workflow automation, CRM pipelines and document processing systems.'
+      }
+    ]
+  },
+
+  'website-development-costs-tamil-nadu': {
+    id: 'website-development-costs-tamil-nadu',
+    slug: 'website-development-costs-tamil-nadu',
+    title: 'Website Development Costs for Tamil Nadu Businesses',
+    category: 'Industrial',
+    readTime: '6 min read',
+    metaTitle: 'Website Development Costs for Tamil Nadu Businesses | UNIKORN360',
+    metaDescription: 'Compare real website development costs in Tamil Nadu: basic business sites, B2B manufacturer catalogs, ecommerce, maintenance retainers, and hidden extras.',
+    publishedDate: 'January 2027',
+    summary: 'A business website quote depends on purpose, page architecture, enquiry workflows, and ongoing maintenance—not merely "how many pages". Here is how to budget transparently.',
+    author: 'UNIKORN360 Engineering & Delivery Desk',
+    keyTakeaways: [
+      'UNIKORN360\'s published BASIC360 starting package is ₹14,999 one-time development + ₹1,999/month management (+ applicable GST)',
+      'B2B manufacturing catalogs and custom web apps are scoped by datasheets, RFQ workflows, EN/TA support, and integrations',
+      'Always clarify domain renewals, hosting upgrades, third-party API fees, photography, and ongoing security maintenance upfront',
+      'Choose clean mobile-first enquiry journeys over cheap static templates that never convert visitors'
+    ],
+    sections: [
+      {
+        heading: '1. Starter & Corporate Presence (BASIC360)',
+        subheading: 'Clear published pricing for growing small businesses',
+        content: [
+          'For small businesses and local service providers needing a clean, mobile-friendly, enquiry-ready website with ongoing care, UNIKORN360\'s published BASIC360 package starts at ₹14,999 one-time development plus ₹1,999/month management (+ applicable GST).'
+        ]
+      },
+      {
+        heading: '2. B2B Industrial Catalogs & Custom Web Applications',
+        subheading: 'What increases development scope',
+        content: [
+          'Manufacturers, exporters, and SaaS teams require deeper architecture—such as technical specification libraries, bilingual English/Tamil pages, structured RFQ forms, CRM webhooks, or role-based portals. Compare scoped tiers across BUILD360 (BASIC360 through ELITE360) before commissioning custom work.'
+        ],
+        checklistItems: [
+          'Mobile-first layout and fast loading on regional 4G/5G networks',
+          'Clear enquiry, RFQ, and WhatsApp follow-up workflows',
+          'Technical SEO essentials: clean URLs, canonicals, and sitemap indexing',
+          'Documented ownership of domain, content, and post-launch maintenance'
+        ]
+      },
+      {
+        heading: '3. Hidden Extras to Clarify Before You Pay',
+        subheading: 'Avoid unexpected post-launch invoices',
+        content: [
+          'Confirm separately who pays for annual domain renewals, cloud hosting upgrades, paid WhatsApp/email API usage, professional photography, and ongoing security patches or backups.'
+        ]
+      }
+    ],
+    relatedServices: ['website-application-maintenance'],
+    relatedSolutions: ['grow-sales'],
+    directLinks: [
+      {
+        label: 'BUILD360 Website & Software Packages',
+        href: '/build360',
+        description: 'Compare BASIC360 (₹14,999 + ₹1,999/mo) through ELITE360 packages.'
+      },
+      {
+        label: 'Website & Application Maintenance',
+        href: '/services/security-maintenance/website-application-maintenance',
+        description: 'Ongoing security patching, verified backups, uptime monitoring and support.'
+      }
+    ]
+  },
+
+  'tamil-influencer-marketing-campaign-guide': {
+    id: 'tamil-influencer-marketing-campaign-guide',
+    slug: 'tamil-influencer-marketing-campaign-guide',
+    title: 'Tamil Influencer Marketing Campaign Guide for Businesses',
+    category: 'Automation',
+    readTime: '6 min read',
+    metaTitle: 'Tamil Influencer Marketing Campaign Guide for Brands | UNIKORN360',
+    metaDescription: 'How brands plan effective Tamil & Tanglish influencer campaigns: creator vetting, regional targeting, campaign briefs, usage rights, and paid-partnership disclosures.',
+    publishedDate: 'January 2027',
+    summary: 'Follower count alone does not drive sales in Tamil Nadu. Regional buyer trust depends on language nuance, genuine local audience fit, clear briefs, and transparent disclosures.',
+    author: 'UNIKORN360 Creator Campaigns Desk',
+    keyTakeaways: [
+      'Nano and micro creators in Chennai, Coimbatore, Madurai, or Vellore often outperform generic entertainment pages for local offers',
+      'Separate campaign management fees from creator payouts so costs remain itemized and transparent',
+      'Lock UGC paid-ad usage rights (e.g., 3–6 months) and paid-partnership disclosure labels in writing upfront',
+      'Measure unique promo codes, dedicated enquiry links, and real buyer enquiries—not just vanity likes'
+    ],
+    sections: [
+      {
+        heading: '1. Choose the Right Regional Creator Tier',
+        subheading: 'Conversational Tamil and Tanglish beat generic scripts',
+        content: [
+          'Audiences across Tamil Nadu respond strongly to authentic local creators whose natural speaking style matches your product category. Vetting audience location, comment quality, and previous brand fit matters far more than raw follower totals.'
+        ]
+      },
+      {
+        heading: '2. Budget Transparency, Usage Rights & Disclosures',
+        subheading: 'Four essentials to confirm before filming',
+        content: [
+          'Protect both your brand and creator relationships by agreeing on commercial terms clearly before any shoot begins.'
+        ],
+        checklistItems: [
+          'Itemized pass-through creator payouts separated from management fees',
+          'Written UGC licensing rights if boosting reels in Meta or Google ads',
+          'Mandatory paid-partnership / sponsorship disclosure labels',
+          'Clear deliverable checklist (format, duration, revision rounds, posting window)'
+        ]
+      },
+      {
+        heading: '3. Measure Commercial Outcomes, Not Just Likes',
+        subheading: 'Connect creator reach to real enquiries',
+        content: [
+          'Assign distinct enquiry links, WhatsApp keywords, or promo codes per creator so you can evaluate genuine buyer enquiries and repeat orders rather than relying on view counts alone.'
+        ]
+      }
+    ],
+    relatedServices: ['influencer-campaign-management', 'social-media-content-management'],
+    relatedSolutions: ['grow-sales'],
+    directLinks: [
+      {
+        label: 'INFLUENCE360 — Brand Creator Campaigns',
+        href: '/influence360',
+        description: 'Plan vetted Tamil Nadu influencer & UGC campaigns with transparent management.'
+      },
+      {
+        label: 'Join as a Creator (CREATOR360)',
+        href: '/creators',
+        description: 'Looking to join as a creator instead of hiring one? Apply on CREATOR360.'
+      }
+    ]
   }
 };
