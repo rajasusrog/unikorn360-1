@@ -498,8 +498,8 @@ export function resolvePublicRouteMeta(
   if (pathname === '/influence360') {
     return {
       statusCode: 200, pathname,
-      title: 'INFLUENCE360 | Creator & Influencer Marketing | UNIKORN360',
-      description: 'Compare five INFLUENCE360 packages for creator discovery, local and regional campaigns, brand ambassadors and enterprise creator partnerships.',
+      title: 'INFLUENCE360 — Business Creator & Tamil Influencer Marketing | UNIKORN360',
+      description: 'Business-facing creator marketing for brands in Tamil Nadu. Compare five INFLUENCE360 packages covering regional influencer discovery, Tamil UGC, campaign briefs, disclosures, and reporting.',
       canonicalUrl: CANONICAL_ORIGIN + pathname, robots: DEFAULT_INDEX_ROBOTS,
       ogType: 'website', ogImage: DEFAULT_OG_IMAGE, isIndexable: true,
       schema: [{
@@ -549,8 +549,8 @@ export function resolvePublicRouteMeta(
   if (pathname === '/grow360') {
     return {
       statusCode: 200, pathname,
-      title: 'GROW360 | Digital Marketing, SEO & Lead Generation | UNIKORN360',
-      description: 'Explore five GROW360 digital marketing packages covering SEO, local visibility, social content, Meta and Google Ads management, lead generation, conversion measurement and marketing automation.',
+      title: 'GROW360 — Integrated Business Growth & Lead Generation | UNIKORN360',
+      description: 'We grow by helping our customers grow. Compare five GROW360 packages connecting SEO, local search, social content, Meta & Google Ads management, conversion workflows, and automation.',
       canonicalUrl: CANONICAL_ORIGIN + pathname, robots: DEFAULT_INDEX_ROBOTS,
       ogType: 'website', ogImage: DEFAULT_OG_IMAGE, isIndexable: true,
       schema: [{

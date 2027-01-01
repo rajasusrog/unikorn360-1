@@ -858,10 +858,11 @@ export const SEED_SERVICES: ServiceCatalogItem[] = [
     additional_charges: ['Custom dedicated landing page design and conversion rate optimization (CRO)'],
     gallery: [],
     faqs: [
-      { question: 'How is ad budget handled?', answer: 'Ad spend is billed directly to your own credit card by Google or Meta. Our management fee is completely separate, ensuring 100% transparency.' }
+      { question: 'How is ad budget handled?', answer: 'Ad spend is billed directly to your own credit card by Google or Meta. Our management fee is completely separate, ensuring 100% transparency.' },
+      { question: 'Do you guarantee ROAS, leads, or sales?', answer: 'No. Paid advertising outcomes depend on your offer, pricing, landing page conversion, market competition, and sales follow-up. We focus on transparent campaign structure, creative testing, qualified lead tracking, and honest reporting.' }
     ],
-    seo_title: 'Paid Advertising Management (Meta & Google Ads) | Unikorn360',
-    seo_description: 'ROI-focused paid advertising management across Google Search, Performance Max, Instagram, and Facebook. Transparent management fees.',
+    seo_title: 'Meta & Google Ads Performance Marketing | UNIKORN360',
+    seo_description: 'Transparent Meta Ads and Google Ads management focused on creative testing, landing page relevance, and qualified lead generation. Platform ad spend billed directly to you.',
     status: 'draft',
     display_order: 2,
     published_at: null,
@@ -912,10 +913,11 @@ export const SEED_SERVICES: ServiceCatalogItem[] = [
     additional_charges: ['On-site video production or custom animation reels'],
     gallery: [],
     faqs: [
-      { question: 'Do we get to approve posts before they go live?', answer: 'Yes, every monthly calendar and visual asset is submitted for your written approval prior to publishing.' }
+      { question: 'Do we get to approve posts before they go live?', answer: 'Yes, every monthly calendar and visual asset is submitted for your written approval prior to publishing.' },
+      { question: 'Do you support Tamil and English brand content?', answer: 'Yes. Monthly content calendars, captions, and approved short-form video scripts can be prepared in English, Tamil, or bilingual formats aligned with your audience.' }
     ],
-    seo_title: 'Social Media & Content Management Services | Unikorn360',
-    seo_description: 'Professional organic social media management and content design for businesses, manufacturers, and corporate brands.',
+    seo_title: 'Social Media & Content Management (EN/TA) | UNIKORN360',
+    seo_description: 'Recurring monthly social media management for SMBs and B2B brands: strategy, content calendars, brand visuals, reels scripts, and performance reviews in English & Tamil.',
     status: 'draft',
     display_order: 3,
     published_at: null,
@@ -1020,10 +1022,11 @@ export const SEED_SERVICES: ServiceCatalogItem[] = [
     additional_charges: ['On-location event supervision and physical filming coordination'],
     gallery: [],
     faqs: [
-      { question: 'Are creator fees included in the management price?', answer: 'Our management fee covers creator discovery, scoring, contracts, and reporting. Creator compensation is transparently itemized in your campaign roster budget with zero hidden markups.' }
+      { question: 'Are creator fees included in the management price?', answer: 'Our management fee covers creator discovery, scoring, contracts, and reporting. Creator compensation is transparently itemized in your campaign roster budget with zero hidden markups.' },
+      { question: 'How are advertising disclosures handled?', answer: 'Creator briefs include clear sponsorship and paid-partnership disclosure requirements so campaigns stay transparent and aligned with applicable advertising standards.' }
     ],
-    seo_title: 'Influencer Campaign Management & Regional Creators | Unikorn360',
-    seo_description: 'End-to-end creator campaign coordination, influencer discovery, 10-point engagement scoring, and performance analytics across Tamil Nadu.',
+    seo_title: 'Influencer Campaign Management (Tamil Nadu) | UNIKORN360',
+    seo_description: 'Regional influencer and creator campaign management: audience-fit shortlisting, campaign briefs, paid-partnership disclosures, deliverable review, and honest reporting.',
     status: 'draft',
     display_order: 5,
     published_at: null,
