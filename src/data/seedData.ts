@@ -80,8 +80,8 @@ export const SEED_DIVISIONS: ServiceDivision[] = [
     slug: 'business-setup-documentation',
     short_description: 'Company registration, GST & Udyam, trademark filing coordination, government schemes, DPRs, and property documentation.',
     full_description: 'Establish the business and prepare required documentation. We support business incorporation, GST and Udyam MSME priority registration, trademark filing coordination, government subsidy applications, bank-ready DPRs, and commercial property documentation.',
-    seo_title: 'Business Registration, GST, DPR & Documentation Support | Unikorn360',
-    seo_description: 'Incorporation assistance, GST and Udyam registration, trademark filing coordination, DPR loan reports, government subsidy support, and property documentation.',
+    seo_title: 'GST, DPR, Subsidy & Business Setup Services | UNIKORN360',
+    seo_description: 'Incorporation, GST & Udyam registration, DPR & CMA reports, subsidy coordination, and property documentation support for Tamil Nadu businesses.',
     status: 'published',
     display_order: 6,
     icon_name: 'LifeBuoy',
@@ -631,10 +631,12 @@ export const SEED_SERVICES: ServiceCatalogItem[] = [
     additional_charges: ['Database query performance tuning and index optimization'],
     gallery: [],
     faqs: [
-      { question: 'Why is Supabase RLS verification so important?', answer: 'In Supabase, client applications query the database directly using the public anon key. Without properly written Row Level Security policies on every table, anyone can download your entire database.' }
+      { question: 'Why is Supabase RLS verification so important?', answer: 'In Supabase, client applications query the database directly using the public anon key. Without properly written Row Level Security policies on every table, anyone can download your entire database.' },
+      { question: 'Do you check frontend bundles for leaked keys?', answer: 'Yes. We inspect browser build outputs and environment variable naming to verify that privileged service_role or secret keys are never exposed to client code.' },
+      { question: 'Do you audit AI-generated Supabase apps?', answer: 'Yes. Applications built with AI coding tools frequently omit RLS checks or leave storage buckets public. We review policies, edge functions, and database grants together with a prioritized remediation script.' }
     ],
-    seo_title: 'Database & Supabase Security Review | Unikorn360',
-    seo_description: 'Audit PostgreSQL and Supabase databases for Row Level Security (RLS) leaks, private storage bucket permissions, and service role security.',
+    seo_title: 'Supabase Security Audit & RLS Hardening Review | UNIKORN360',
+    seo_description: 'Fix Supabase RLS leaks, exposed service-role keys, and storage bucket gaps. Practical PostgreSQL security audit & hardening report with remediation steps.',
     status: 'draft',
     display_order: 4,
     published_at: null,
