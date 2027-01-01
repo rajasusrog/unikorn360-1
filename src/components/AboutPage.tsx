@@ -12,7 +12,7 @@ import {
 import { SEOHead } from './SEOHead';
 import { Breadcrumbs } from './Breadcrumbs';
 import { BUSINESS_INFO } from '../data/servicesData';
-import { OFFICIAL_BRAND_IDENTITY } from '../data/brandIdentityData';
+import { OFFICIAL_BRAND_IDENTITY, OFFICIAL_SOCIAL_PROFILE_SLOTS, getFooterPrimarySocialProfiles } from '../data/brandIdentityData';
 
 interface AboutPageProps {
   onNavigate: (path: string) => void;
@@ -254,6 +254,35 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate, onOpenReviewMo
                 >
                   Official Brand Verification →
                 </a>
+                {OFFICIAL_SOCIAL_PROFILE_SLOTS.filter(
+                  (s) => s.verified && s.url && s.id === 'linkedin_founder'
+                ).map((s) => (
+                  <a
+                    key={s.id}
+                    href={s.url!}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Founder S. Rajkumar on LinkedIn"
+                    className="text-xs font-semibold text-[#214E78] hover:text-[#0B1426] underline underline-offset-4"
+                  >
+                    Founder on LinkedIn ↗
+                  </a>
+                ))}
+              </div>
+              <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[#526176]">
+                <span className="font-semibold text-[#0B1426]">Official Channels:</span>
+                {getFooterPrimarySocialProfiles().map((s) => (
+                  <a
+                    key={s.id}
+                    href={s.url!}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`UNIKORN360 on ${s.platform}`}
+                    className="hover:text-[#0B1426] hover:underline"
+                  >
+                    {s.platform.replace(/ (Company Page|Business Account|Official Channel|Official Account|Official Page)$/, '')}
+                  </a>
+                ))}
               </div>
             </div>
           </div>

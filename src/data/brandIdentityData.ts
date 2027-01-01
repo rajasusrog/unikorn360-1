@@ -16,6 +16,13 @@
 import { BUSINESS_INFO } from './servicesData';
 import { UNIKORN_FOUR_PRODUCTS } from './productsData';
 
+export type BrandProfileGroup =
+  | 'corporate'
+  | 'social_visual'
+  | 'technical'
+  | 'community'
+  | 'local_listings';
+
 export interface OfficialSocialProfileSlot {
   id:
     | 'linkedin_company'
@@ -24,13 +31,24 @@ export interface OfficialSocialProfileSlot {
     | 'youtube_channel'
     | 'x_official'
     | 'facebook_official'
+    | 'pinterest_official'
+    | 'threads_official'
+    | 'github_brand'
+    | 'devto_official'
+    | 'reddit_official'
+    | 'quora_space'
     | 'google_business_profile'
     | 'bing_places';
   platform: string;
   category: 'social' | 'search_directory';
+  profileGroup?: BrandProfileGroup;
+  accountType?: 'organization' | 'founder' | 'publication' | 'community';
+  sameAsTarget?: 'organization' | 'founder' | 'none';
+  showInFooter?: boolean;
   url: string | null;
   handleDisplay: string | null;
   verified: boolean;
+  verificationDate?: string;
   notes: string;
 }
 
@@ -202,73 +220,195 @@ export const OFFICIAL_SOCIAL_PROFILE_SLOTS: OfficialSocialProfileSlot[] = [
     id: 'linkedin_company',
     platform: 'LinkedIn Company Page',
     category: 'social',
-    url: null,
-    handleDisplay: null,
-    verified: false,
-    notes: 'Unverified — add exact owner-confirmed https://www.linkedin.com/company/... URL to emit in sameAs.'
+    profileGroup: 'corporate',
+    accountType: 'organization',
+    sameAsTarget: 'organization',
+    showInFooter: true,
+    url: 'https://www.linkedin.com/company/unikorn360/',
+    handleDisplay: 'linkedin.com/company/unikorn360',
+    verified: true,
+    verificationDate: '2027-01-01',
+    notes: 'Founder-supplied & HTTP 200 verified.'
   },
   {
     id: 'linkedin_founder',
     platform: 'Founder LinkedIn Profile (S. Rajkumar)',
     category: 'social',
-    url: null,
-    handleDisplay: null,
-    verified: false,
-    notes: 'Unverified — add exact owner-confirmed https://www.linkedin.com/in/... URL to bind Person schema.'
+    profileGroup: 'corporate',
+    accountType: 'founder',
+    sameAsTarget: 'founder',
+    showInFooter: false,
+    url: 'https://www.linkedin.com/in/unikorn360/',
+    handleDisplay: 'linkedin.com/in/unikorn360',
+    verified: true,
+    verificationDate: '2027-01-01',
+    notes: 'Founder-supplied personal profile; HTTP 999 anti-bot wall. Mapped strictly to Person.sameAs.'
   },
   {
     id: 'instagram_business',
     platform: 'Instagram Business Account',
     category: 'social',
-    url: null,
-    handleDisplay: null,
-    verified: false,
-    notes: 'Unverified — add exact owner-confirmed https://www.instagram.com/... URL.'
-  },
-  {
-    id: 'youtube_channel',
-    platform: 'YouTube Official Channel',
-    category: 'social',
-    url: null,
-    handleDisplay: null,
-    verified: false,
-    notes: 'Unverified — add exact owner-confirmed https://www.youtube.com/@... URL.'
-  },
-  {
-    id: 'x_official',
-    platform: 'X (Twitter) Official Account',
-    category: 'social',
-    url: null,
-    handleDisplay: null,
-    verified: false,
-    notes: 'Unverified — add exact owner-confirmed https://x.com/... URL once confirmed for public directory.'
+    profileGroup: 'social_visual',
+    accountType: 'organization',
+    sameAsTarget: 'organization',
+    showInFooter: true,
+    url: 'https://www.instagram.com/unikorn360official/',
+    handleDisplay: '@unikorn360official',
+    verified: true,
+    verificationDate: '2027-01-01',
+    notes: 'Founder-supplied & HTTP 200 verified.'
   },
   {
     id: 'facebook_official',
     platform: 'Facebook Official Page',
     category: 'social',
-    url: null,
-    handleDisplay: null,
-    verified: false,
-    notes: 'Unverified — add exact owner-confirmed https://www.facebook.com/... URL once confirmed for public directory.'
+    profileGroup: 'social_visual',
+    accountType: 'organization',
+    sameAsTarget: 'organization',
+    showInFooter: true,
+    url: 'https://www.facebook.com/Unikorn360/',
+    handleDisplay: 'facebook.com/Unikorn360',
+    verified: true,
+    verificationDate: '2027-01-01',
+    notes: 'Founder-supplied & HTTP 200 verified.'
+  },
+  {
+    id: 'youtube_channel',
+    platform: 'YouTube Official Channel',
+    category: 'social',
+    profileGroup: 'social_visual',
+    accountType: 'organization',
+    sameAsTarget: 'organization',
+    showInFooter: true,
+    url: 'https://www.youtube.com/@Unikorn360',
+    handleDisplay: '@Unikorn360',
+    verified: true,
+    verificationDate: '2027-01-01',
+    notes: 'Founder-supplied & HTTP 200 verified.'
+  },
+  {
+    id: 'x_official',
+    platform: 'X (Twitter) Official Account',
+    category: 'social',
+    profileGroup: 'social_visual',
+    accountType: 'organization',
+    sameAsTarget: 'organization',
+    showInFooter: true,
+    url: 'https://x.com/Unikorn360',
+    handleDisplay: '@Unikorn360',
+    verified: true,
+    verificationDate: '2027-01-01',
+    notes: 'Founder-supplied & HTTP 200 verified.'
+  },
+  {
+    id: 'pinterest_official',
+    platform: 'Pinterest',
+    category: 'social',
+    profileGroup: 'social_visual',
+    accountType: 'organization',
+    sameAsTarget: 'organization',
+    showInFooter: false,
+    url: 'https://in.pinterest.com/unikorn360official/',
+    handleDisplay: '@unikorn360official',
+    verified: true,
+    verificationDate: '2027-01-01',
+    notes: 'Founder-supplied & HTTP 200 verified.'
+  },
+  {
+    id: 'threads_official',
+    platform: 'Threads',
+    category: 'social',
+    profileGroup: 'social_visual',
+    accountType: 'organization',
+    sameAsTarget: 'organization',
+    showInFooter: false,
+    url: 'https://www.threads.com/@unikorn360official',
+    handleDisplay: '@unikorn360official',
+    verified: true,
+    verificationDate: '2027-01-01',
+    notes: 'Founder-supplied & HTTP 200 verified.'
+  },
+  {
+    id: 'github_brand',
+    platform: 'GitHub (Public Brand)',
+    category: 'social',
+    profileGroup: 'technical',
+    accountType: 'publication',
+    sameAsTarget: 'none',
+    showInFooter: false,
+    url: 'https://github.com/unikorn360official',
+    handleDisplay: 'github.com/unikorn360official',
+    verified: true,
+    verificationDate: '2027-01-01',
+    notes: 'Founder-supplied & HTTP 200 verified. Distinct from development repo owner github.com/rajasusrog.'
+  },
+  {
+    id: 'devto_official',
+    platform: 'DEV Community',
+    category: 'social',
+    profileGroup: 'technical',
+    accountType: 'publication',
+    sameAsTarget: 'none',
+    showInFooter: false,
+    url: 'https://dev.to/unikorn360',
+    handleDisplay: 'dev.to/unikorn360',
+    verified: true,
+    verificationDate: '2027-01-01',
+    notes: 'Founder-supplied & HTTP 200 verified. Published as official technical resource link.'
+  },
+  {
+    id: 'reddit_official',
+    platform: 'Reddit',
+    category: 'social',
+    profileGroup: 'community',
+    accountType: 'community',
+    sameAsTarget: 'none',
+    showInFooter: false,
+    url: 'https://www.reddit.com/user/unikorn360/',
+    handleDisplay: 'u/unikorn360',
+    verified: true,
+    verificationDate: '2027-01-01',
+    notes: 'Founder-supplied & HTTP 200 verified. Published as community resource link.'
+  },
+  {
+    id: 'quora_space',
+    platform: 'Quora Space',
+    category: 'social',
+    profileGroup: 'community',
+    accountType: 'publication',
+    sameAsTarget: 'none',
+    showInFooter: false,
+    url: 'https://unikorn360.quora.com/',
+    handleDisplay: 'unikorn360.quora.com',
+    verified: true,
+    verificationDate: '2027-01-01',
+    notes: 'Founder-supplied; HTTP 403 anti-bot restriction. Published as knowledge Space resource link.'
   },
   {
     id: 'google_business_profile',
     platform: 'Google Business Profile (Vaniyambadi Office)',
     category: 'search_directory',
+    profileGroup: 'local_listings',
+    accountType: 'organization',
+    sameAsTarget: 'organization',
+    showInFooter: false,
     url: null,
     handleDisplay: null,
     verified: false,
-    notes: 'Unverified — link confirmed Google Maps / Business Profile listing matching GSTIN and VK Complex office address.'
+    notes: 'Not supplied yet.'
   },
   {
     id: 'bing_places',
     platform: 'Bing Places for Business',
     category: 'search_directory',
+    profileGroup: 'local_listings',
+    accountType: 'organization',
+    sameAsTarget: 'organization',
+    showInFooter: false,
     url: null,
     handleDisplay: null,
     verified: false,
-    notes: 'Unverified — claim and synchronize NAP details (Name, Address, Phone) with www.unikorn360.com.'
+    notes: 'Not supplied yet.'
   }
 ];
 
@@ -278,6 +418,28 @@ export function getVerifiedSameAsUrls(
   return slots
     .filter((s) => s.verified && typeof s.url === 'string' && /^https:\/\/[^\s]+$/i.test(s.url.trim()))
     .map((s) => s.url!.trim());
+}
+
+export function getVerifiedOrganizationSameAsUrls(
+  slots: OfficialSocialProfileSlot[] = OFFICIAL_SOCIAL_PROFILE_SLOTS
+): string[] {
+  return getVerifiedSameAsUrls(
+    slots.filter((s) => s.sameAsTarget === 'organization')
+  );
+}
+
+export function getVerifiedFounderSameAsUrls(
+  slots: OfficialSocialProfileSlot[] = OFFICIAL_SOCIAL_PROFILE_SLOTS
+): string[] {
+  return getVerifiedSameAsUrls(
+    slots.filter((s) => s.sameAsTarget === 'founder')
+  );
+}
+
+export function getFooterPrimarySocialProfiles(
+  slots: OfficialSocialProfileSlot[] = OFFICIAL_SOCIAL_PROFILE_SLOTS
+): OfficialSocialProfileSlot[] {
+  return slots.filter((s) => s.verified && Boolean(s.url) && Boolean(s.showInFooter));
 }
 
 export const CLIENT_VERIFICATION_CHECKLIST = [

@@ -9,6 +9,7 @@ import {
 import { SEOHead } from './SEOHead';
 import { Breadcrumbs } from './Breadcrumbs';
 import { BUSINESS_INFO } from '../data/servicesData';
+import { getFooterPrimarySocialProfiles } from '../data/brandIdentityData';
 import { WhatsAppSubmitButton } from './WhatsAppSubmitButton';
 import { WhatsAppMessagePreview } from './WhatsAppMessagePreview';
 import { loadBuyerEnquiryDraft, saveBuyerEnquiryDraft } from '../lib/enquiryDraft';
@@ -290,6 +291,20 @@ Please let me know how we can connect.`;
                 >
                   Verify Official UNIKORN360 Brand Identity &amp; GSTIN →
                 </a>
+                <div className="pt-3 border-t border-[#E4DFD5] flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-xs text-[#526176]">
+                  {getFooterPrimarySocialProfiles().map((s) => (
+                    <a
+                      key={s.id}
+                      href={s.url!}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`UNIKORN360 on ${s.platform}`}
+                      className="hover:text-[#0B1426] hover:underline"
+                    >
+                      {s.platform.replace(/ (Company Page|Business Account|Official Channel|Official Account|Official Page)$/, '')}
+                    </a>
+                  ))}
+                </div>
               </div>
             </div>
           </div>

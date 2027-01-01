@@ -15,7 +15,7 @@ import {
   BRAND_IDENTITY_SEO_TITLE,
   BRAND_VERIFICATION_FAQS,
   OFFICIAL_BRAND_IDENTITY,
-  getVerifiedSameAsUrls
+  getVerifiedOrganizationSameAsUrls
 } from '../data/brandIdentityData';
 import { ServiceCatalogItem, ServiceDivision } from '../types/database';
 import { parseRouteLocation } from './router';
@@ -957,7 +957,7 @@ export function resolvePublicRouteMeta(
   // 9b. Official Brand Identity Hub (/brand/official-identity)
   if (pathname === BRAND_IDENTITY_CANONICAL_PATH) {
     const canonicalUrl = `${CANONICAL_ORIGIN}${BRAND_IDENTITY_CANONICAL_PATH}`;
-    const verifiedSameAs = getVerifiedSameAsUrls();
+    const verifiedSameAs = getVerifiedOrganizationSameAsUrls();
     return {
       statusCode: 200,
       pathname: BRAND_IDENTITY_CANONICAL_PATH,
