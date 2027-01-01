@@ -28,6 +28,7 @@ import {
   OFFICIAL_SOCIAL_PROFILE_SLOTS
 } from '../data/brandIdentityData';
 import { CANONICAL_ORIGIN } from '../lib/seo';
+import { SocialPlatformIcon } from '../components/SocialPlatformIcon';
 
 interface BrandOfficialIdentityPageProps {
   onNavigate: (path: string) => void;
@@ -660,9 +661,13 @@ export const BrandOfficialIdentityPage: React.FC<BrandOfficialIdentityPageProps>
                               href={profile.url!}
                               target="_blank"
                               rel="noopener noreferrer"
+                              title={`${profile.platform}${profile.handleDisplay ? ` — ${profile.handleDisplay}` : ''}`}
                               aria-label={`${profile.platform} (${profile.handleDisplay || profile.url})`}
-                              className="text-[#0B1426] hover:text-[#A57C35] font-medium inline-flex items-center gap-1.5"
+                              className="text-[#0B1426] hover:text-[#A57C35] font-medium inline-flex items-center gap-2"
                             >
+                              <span className="w-6 h-6 rounded-md border border-[#D8DEE5] bg-[#F5F6F7] flex items-center justify-center shrink-0">
+                                <SocialPlatformIcon id={profile.id} className="w-3.5 h-3.5" />
+                              </span>
                               <span>{profile.platform}</span>
                               {profile.handleDisplay && (
                                 <span className="text-xs text-[#526176] font-normal">

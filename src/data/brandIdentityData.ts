@@ -442,6 +442,14 @@ export function getFooterPrimarySocialProfiles(
   return slots.filter((s) => s.verified && Boolean(s.url) && Boolean(s.showInFooter));
 }
 
+export function getFooterCompanySocialProfiles(
+  slots: OfficialSocialProfileSlot[] = OFFICIAL_SOCIAL_PROFILE_SLOTS
+): OfficialSocialProfileSlot[] {
+  return slots.filter(
+    (s) => s.verified && Boolean(s.url) && s.id !== 'linkedin_founder'
+  );
+}
+
 export const CLIENT_VERIFICATION_CHECKLIST = [
   {
     step: '01',
