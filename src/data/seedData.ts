@@ -523,10 +523,11 @@ export const SEED_SERVICES: ServiceCatalogItem[] = [
     additional_charges: ['Hands-on remediation refactoring performed by our engineering team'],
     gallery: [],
     faqs: [
-      { question: 'Why does AI-generated code need a human security review?', answer: 'AI code generators prioritize completing functional requests over verifying multi-tenant isolation, authorization bounds, and credential handling. Human review catches subtle logic bugs.' }
+      { question: 'Why does AI-generated code need a human security review?', answer: 'AI code generators prioritize completing functional requests over verifying multi-tenant isolation, authorization bounds, and credential handling. Human review catches subtle logic bugs.' },
+      { question: 'Do you review apps built with Cursor, Lovable, Bolt and v0?', answer: 'Yes. We review repositories and Supabase/API configurations generated with Cursor, Lovable, Bolt, v0 and Copilot for exposed keys, missing authorization checks and production-readiness gaps before launch.' }
     ],
-    seo_title: 'AI-Generated Code Security Review | Unikorn360',
-    seo_description: 'Security audits for AI-generated code, Cursor, and Copilot applications. Identify leaked keys, authorization bypasses, and production vulnerabilities.',
+    seo_title: 'AI-Generated Code Security Review (Cursor, Lovable, Bolt, v0) | UNIKORN360',
+    seo_description: 'Human pre-launch security review for AI-generated apps built with Cursor, Lovable, Bolt, v0 and Copilot. Detect leaked keys, auth bypasses and Supabase RLS gaps.',
     status: 'draft',
     display_order: 2,
     published_at: null,
@@ -741,10 +742,11 @@ export const SEED_SERVICES: ServiceCatalogItem[] = [
     additional_charges: ['Additional support hours beyond monthly plan allotment'],
     gallery: [],
     faqs: [
-      { question: 'What happens if my site goes down unexpectedly?', answer: 'Our uptime monitoring triggers instant alerts, and our team immediately initiates recovery from the latest verified snapshot.' }
+      { question: 'What happens if my site goes down unexpectedly?', answer: 'Our uptime monitoring triggers instant alerts, and our team immediately initiates recovery from the latest verified snapshot.' },
+      { question: 'Can you maintain an existing website after a security review or launch?', answer: 'Yes. Maintenance retainers cover security patching, dependency updates, verified offsite backups, uptime monitoring and reserved monthly support hours for custom apps and BUILD360 websites.' }
     ],
-    seo_title: 'Website & Application Maintenance Retainers | Unikorn360',
-    seo_description: 'Dependable website and web application maintenance. Security updates, cloud backups, 24/7 uptime monitoring, and technical support.',
+    seo_title: 'Website & Application Maintenance Company (India) | UNIKORN360',
+    seo_description: 'Ongoing website and web application maintenance retainers in India: security patching, automated backups, uptime monitoring, bug fixes and reserved developer hours.',
     status: 'draft',
     display_order: 6,
     published_at: null,
@@ -799,10 +801,11 @@ export const SEED_SERVICES: ServiceCatalogItem[] = [
     additional_charges: ['Multi-location enterprise SEO expansion'],
     gallery: [],
     faqs: [
-      { question: 'How long does SEO take to produce measurable results?', answer: 'Technical fixes and local profile updates often show positive momentum within 4 to 8 weeks, with substantial organic growth compounding over 3 to 6 months.' }
+      { question: 'How long does SEO take to produce measurable results?', answer: 'Technical fixes and local profile updates often show positive momentum within 4 to 8 weeks, with substantial organic growth compounding over 3 to 6 months.' },
+      { question: 'Do you handle local SEO and Google Business Profile for Tamil Nadu businesses?', answer: 'Yes. We optimize Google Business Profile listings, regional keywords, on-page service architecture and technical health for B2B firms and manufacturers across Vellore, Ranipet, Chennai, Coimbatore and Tamil Nadu, without guaranteeing specific rankings.' }
     ],
-    seo_title: 'SEO & Local Search Optimization Services | Unikorn360',
-    seo_description: 'Technical SEO, on-page content optimization, and Google Business Profile management. Drive qualified inbound buyer inquiries.',
+    seo_title: 'Local SEO & Google Business Profile Services in Tamil Nadu | UNIKORN360',
+    seo_description: 'Technical SEO, on-page optimization and Google Business Profile management for Tamil Nadu B2B businesses and manufacturers. Sustainable organic visibility without guaranteed rankings.',
     status: 'draft',
     display_order: 1,
     published_at: null,
@@ -1351,10 +1354,11 @@ export const SEED_SERVICES: ServiceCatalogItem[] = [
     additional_charges: ['AI chatbot NLP integration into WhatsApp conversations'],
     gallery: [],
     faqs: [
-      { question: 'Is this the official WhatsApp API?', answer: 'Yes, we only implement the official Meta WhatsApp Business Cloud API, protecting your business phone number from spam blocks.' }
+      { question: 'Is this the official WhatsApp API?', answer: 'Yes, we only implement the official Meta WhatsApp Business Cloud API, protecting your business phone number from spam blocks.' },
+      { question: 'How do manufacturers and B2B teams use WhatsApp Business automation?', answer: 'Teams use official Meta Cloud API flows for RFQ enquiry routing, catalog and datasheet sharing, dispatch updates and CRM/webhook alerts without risking bans from unofficial bulk tools.' }
     ],
-    seo_title: 'Official WhatsApp Business Automation | Unikorn360',
-    seo_description: 'Official Meta WhatsApp Business Cloud API setup. Automated order notifications, interactive button menus, and team support inbox.',
+    seo_title: 'WhatsApp Business Automation Agency in Tamil Nadu | UNIKORN360',
+    seo_description: 'Official Meta WhatsApp Business Cloud API setup in Tamil Nadu for manufacturers and SMBs: RFQ routing, automated order/dispatch updates and multi-agent inbox integration.',
     status: 'draft',
     display_order: 5,
     published_at: null,

@@ -583,13 +583,13 @@ export function resolvePublicRouteMeta(
   if (pathname === '/build360') {
     return {
       statusCode: 200, pathname,
-      title: 'BUILD360 | Websites, Software & Digital Business Packages | UNIKORN360',
-      description: 'Explore BASIC360, STANDARD360, PREMIUM360, ULTRA360 and ELITE360 website and software packages. Compare introductory setup prices, monthly management and scoped digital business solutions.',
+      title: 'BUILD360 | Websites for Manufacturers & Businesses in Tamil Nadu | UNIKORN360',
+      description: 'B2B manufacturing websites, RFQ inquiry flows and custom software packages in Tamil Nadu. Compare BASIC360 (₹14,999 + ₹1,999/mo), STANDARD360, PREMIUM360, ULTRA360 and ELITE360.',
       canonicalUrl: CANONICAL_ORIGIN + pathname, robots: DEFAULT_INDEX_ROBOTS,
       ogType: 'website', ogImage: DEFAULT_OG_IMAGE, isIndexable: true,
       schema: [{
         '@context': 'https://schema.org', '@type': 'Service', name: 'BUILD360',
-        serviceType: 'Website development, software engineering and digital business infrastructure',
+        serviceType: 'Website development for manufacturers, B2B RFQ workflows, software engineering and digital business infrastructure',
         url: CANONICAL_ORIGIN + pathname,
         areaServed: { '@type': 'State', name: 'Tamil Nadu' },
         provider: { '@type': 'Organization', '@id': OFFICIAL_BRAND_IDENTITY.schemaIds.organization, name: 'UNIKORN360 Business Intelligence' }
