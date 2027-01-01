@@ -93,8 +93,8 @@ export const RESOURCE_GUIDES: Record<string, ResourceGuide> = {
     title: 'Central & Tamil Nadu Government Subsidy Schemes for MSMEs (PMEGP, NEEDS, Capital Subsidy)',
     category: 'Subsidies',
     readTime: '10 min read',
-    metaTitle: 'MSME Subsidies in Tamil Nadu (PMEGP, NEEDS, 25% Capital Subsidy) | Unikorn360',
-    metaDescription: 'Detailed guide to government subsidies for Tamil Nadu MSMEs: PMEGP 35% margin money, NEEDS ₹75 Lakhs, 25% state capital subsidy, generator subsidy & escalation.',
+    metaTitle: 'Tamil Nadu MSME Subsidies: PMEGP & NEEDS Guide | UNIKORN360',
+    metaDescription: 'Practical guide to PMEGP, NEEDS, and Tamil Nadu state capital subsidies for MSMEs. Review eligibility, required documents, and official portals before filing.',
     publishedDate: 'January 2025',
     summary: 'Everything Tamil Nadu entrepreneurs need to know about securing legitimate central and state subsidies, calculating eligible amounts, avoiding middleman traps, and unlocking stalled claims.',
     author: 'Unikorn360 Government Incentives Team',
@@ -142,6 +142,14 @@ export const RESOURCE_GUIDES: Record<string, ResourceGuide> = {
           'Many genuine MSMEs submit subsidy files that remain stuck for 12 to 24 months in District Industries Centres (DIC) or regional bank offices due to minor clerical mismatches or lack of active follow-up.',
           'Unikorn360 prepares structured administrative appeals, Right to Information (RTI) status inquiries, and Central Public Grievance Redress and Monitoring System (CPGRAMS) escalation petitions to track and unlock stalled subsidy disbursements legally.'
         ]
+      },
+      {
+        heading: '5. Official Portals & Eligibility Verification Notice',
+        subheading: 'Always confirm current scheme thresholds before filing',
+        content: [
+          'Scheme ceilings, category percentages, and application windows are revised periodically by the competent government authorities. Before preparing an application, confirm current circulars directly on official portals: PMEGP (kviconline.gov.in/pmegpeportal), Tamil Nadu MSME / NEEDS & State Capital Subsidy (msmeonline.tn.gov.in), and Udyam Registration (udyamregistration.gov.in).',
+          'UNIKORN360 provides documentation readiness and application coordination support only. Eligibility determination, sanction, and subsidy disbursement rest solely with the relevant government agency and lending bank.'
+        ]
       }
     ],
     relatedServices: ['pmegp-subsidy', 'needs-scheme', 'capital-subsidy', 'generator-subsidy'],
@@ -154,8 +162,8 @@ export const RESOURCE_GUIDES: Record<string, ResourceGuide> = {
     title: 'How to Prepare a Bank-Ready Detailed Project Report (DPR) & CMA Data',
     category: 'Finance',
     readTime: '9 min read',
-    metaTitle: 'Bank-Ready DPR & CMA Data Preparation Guide for MSMEs | Unikorn360',
-    metaDescription: 'Step-by-step framework for preparing bankable DPRs and CMA projections for MSME term loans and working capital in Tamil Nadu.',
+    metaTitle: 'Bank-Ready DPR & CMA Data Guide for MSME Loans | UNIKORN360',
+    metaDescription: 'Step-by-step MSME DPR & CMA guide covering project cost, DSCR, break-even, and bank checklists for term loans and working capital in Tamil Nadu.',
     publishedDate: 'February 2025',
     summary: 'A financial architect’s guide to structuring project costs, DSCR calculations, cash flows, and working capital limits that pass bank credit committee scrutiny on the first submission.',
     author: 'Unikorn360 Financial Advisory Desk',
@@ -189,6 +197,20 @@ export const RESOURCE_GUIDES: Record<string, ResourceGuide> = {
           'For MSME manufacturing and trading units with limits up to ₹5–10 Crores, banks apply the Nayak Committee Turnover Method: total working capital requirement is calculated as 25% of projected annual turnover, where the promoter brings in 5% as margin and the bank finances 20%.',
           'For larger or inventory-heavy units, the Traditional MPBF (Maximum Permissible Bank Finance) method applies, assessing raw material holding periods, work-in-progress days, and debtor collection periods.'
         ]
+      },
+      {
+        heading: '4. Common Documentation Checklist Before Approaching a Bank',
+        subheading: 'Organize promoter, technical, and financial records early',
+        content: [
+          'Banks evaluate DPRs and CMA projections alongside verifiable promoter and entity records. Preparing accurate supplier quotations and historical statements up front helps avoid avoidable back-and-forth during credit appraisal.',
+          'UNIKORN360 prepares structured DPR and CMA documentation support; loan sanction, interest rate, collateral terms, and approval decisions rest solely with the lending bank or financial institution.'
+        ],
+        checklistItems: [
+          'Udyam Registration, GST certificate, and entity incorporation records',
+          'Last 2–3 years of audited financials, ITRs, and 12-month GST returns (for existing units)',
+          'Machinery quotations with supplier GST details and civil construction estimates',
+          'Proposed site ownership/lease documents and power/statutory clearance status'
+        ]
       }
     ],
     relatedServices: ['dpr-preparation', 'cma-data', 'working-capital', 'business-loans'],
@@ -201,7 +223,7 @@ export const RESOURCE_GUIDES: Record<string, ResourceGuide> = {
     title: 'Industrial Licencing in Tamil Nadu: Factory Licence & TNPCB Consent (CTE / CTO) Explained',
     category: 'Industrial',
     readTime: '11 min read',
-    metaTitle: 'Factory Licence & TNPCB Clearances Guide Tamil Nadu | Unikorn360',
+    metaTitle: 'Factory Licence & TNPCB CTE/CTO Guide (TN) | UNIKORN360',
     metaDescription: 'Complete roadmap for Factory Plan approvals, DIS licences, and TNPCB Consent to Establish (CTE) & Operate (CTO) in Tamil Nadu manufacturing clusters.',
     publishedDate: 'February 2025',
     summary: 'A practical compliance guide for factory promoters, tanners, and manufacturers in Vaniyambadi, Ambur, Ranipet, and across Tamil Nadu navigating environmental and industrial safety approvals.',
@@ -236,6 +258,14 @@ export const RESOURCE_GUIDES: Record<string, ResourceGuide> = {
         content: [
           'The leather tanning and processing cluster in Vaniyambadi, Ambur, and Ranipet is subject to stringent environmental oversight, including mandatory connection to Common Effluent Treatment Plants (CETPs) or individual Zero Liquid Discharge (ZLD) installations.',
           'Unikorn360 works with factory engineers to ensure trade effluent flow diagrams, hazardous waste authorization (Form 1), and water balance sheets comply with both National Green Tribunal (NGT) directives and TNPCB board standards.'
+        ]
+      },
+      {
+        heading: '4. Official Regulatory Portals & Compliance Notice',
+        subheading: 'Confirm current filing rules and fee schedules directly',
+        content: [
+          'Verify active forms, category lists, and consent fees directly on official portals: Directorate of Industrial Safety and Health (dish.tn.gov.in) and Tamil Nadu Pollution Control Board / OCMMS (tnpcb.gov.in / tnocmms.nic.in).',
+          'UNIKORN360 provides documentation coordination and engineering preparation support only; inspections, consent conditions, and licence approvals are issued solely by DISH, TNPCB, and competent statutory authorities.'
         ]
       }
     ],
