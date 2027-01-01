@@ -2,7 +2,7 @@ export interface ResourceGuide {
   id: string;
   slug: string;
   title: string;
-  category: 'Compliance' | 'Subsidies' | 'Finance' | 'Industrial' | 'Automation';
+  category: 'Compliance' | 'Subsidies' | 'Finance' | 'Industrial' | 'Automation' | 'Security';
   readTime: string;
   metaTitle: string;
   metaDescription: string;
@@ -325,5 +325,212 @@ export const RESOURCE_GUIDES: Record<string, ResourceGuide> = {
     ],
     relatedServices: ['business-automation', 'business-dashboards', 'crm-setup', 'document-automation'],
     relatedSolutions: ['automate-your-business', 'digitise-your-business']
+  },
+
+  'supabase-rls-security-checklist': {
+    id: 'supabase-rls-security-checklist',
+    slug: 'supabase-rls-security-checklist',
+    title: 'Supabase RLS Security Checklist Before Going Live (2027)',
+    category: 'Security',
+    readTime: '9 min read',
+    metaTitle: 'Supabase RLS Security Checklist Before Launch (2027) | UNIKORN360',
+    metaDescription: 'Practical pre-launch Supabase security checklist covering Row Level Security (RLS), anon vs service_role keys, Storage bucket rules, Edge Functions, and Auth.',
+    publishedDate: 'January 2027',
+    summary: 'A hands-on pre-launch review checklist for SaaS founders and developers using Supabase and PostgreSQL to catch common data exposure risks before real customers sign up.',
+    author: 'UNIKORN360 Security Engineering Desk',
+    keyTakeaways: [
+      'Enable Row Level Security (RLS) on every exposed table and define explicit SELECT, INSERT, UPDATE, and DELETE policies',
+      'Never expose service_role or sb_secret_ keys inside browser code, Vite builds, or public repositories',
+      'Keep customer uploads in private Storage buckets with owner- or role-scoped object policies',
+      'Verify every critical table using anon, authenticated User A, and cross-tenant User B tests before launch'
+    ],
+    sections: [
+      {
+        heading: '1. Row Level Security (RLS) on Every Exposed Table',
+        subheading: 'Why client-side filters are never a security boundary',
+        content: [
+          'Supabase exposes PostgreSQL schemas through PostgREST using your public anon or publishable key. Any table without Row Level Security enabled—or with overly broad USING (true) policies—can be queried directly outside your UI.',
+          'Review every table in the public schema separately for SELECT, INSERT, UPDATE, and DELETE. Official guidance: supabase.com/docs/guides/database/postgres/row-level-security.'
+        ],
+        checklistItems: [
+          'RLS enabled on every PostgREST-exposed table',
+          'Explicit role targets (TO authenticated / TO anon) instead of broad {public} defaults',
+          'No accidental USING (true) on customer, payment, or internal operational tables',
+          'INSERT and UPDATE policies include strict WITH CHECK clauses'
+        ]
+      },
+      {
+        heading: '2. Service Role Keys, Grants & SECURITY DEFINER Functions',
+        subheading: 'Keep privileged credentials strictly server-side',
+        content: [
+          'Your service_role or secret key bypasses RLS completely. Confirm it lives only inside server-side runtime environments (Cloudflare Functions, backend APIs, or Edge Functions) and never appears inside VITE_* or NEXT_PUBLIC_* variables.',
+          'Audit table-level GRANT privileges alongside RLS, and review every SECURITY DEFINER function to confirm explicit search_path and caller-role checks. Official reference: supabase.com/docs/guides/api/api-keys.'
+        ],
+        checklistItems: [
+          'Search built dist/ bundles for service_role and sb_secret_ prefixes',
+          'Revoke unnecessary anon / TRUNCATE grants on sensitive tables',
+          'Verify SET search_path = \'\' on SECURITY DEFINER functions'
+        ]
+      },
+      {
+        heading: '3. Storage Buckets, Auth & Edge Functions',
+        subheading: 'Protect files, admin endpoints, and webhook handlers',
+        content: [
+          'Store private customer files (IDs, invoices, contracts) inside private buckets (public = false) protected by storage.objects policies, and serve sensitive downloads via short-lived signed URLs.',
+          'Verify JWT identity server-side (supabase.auth.getUser()) inside every admin API route and Edge Function. Never trust client-supplied user_id, email, or editable user_metadata for admin permissions.'
+        ],
+        calloutBox: {
+          title: 'Security Limitation Notice',
+          text: 'No checklist guarantees complete security. Verify every control against your application\'s actual threat model, user roles, and legal obligations. Need a focused review before launch? Explore /services/security-maintenance/database-supabase-security-review.'
+        }
+      }
+    ],
+    relatedServices: ['database-supabase-security-review', 'ai-generated-code-security-review', 'website-application-maintenance'],
+    relatedSolutions: ['run-and-stay-compliant']
+  },
+
+  'auditing-ai-generated-apps-security': {
+    id: 'auditing-ai-generated-apps-security',
+    slug: 'auditing-ai-generated-apps-security',
+    title: 'Auditing AI-Generated Apps: Cursor, Lovable, Bolt and v0',
+    category: 'Security',
+    readTime: '8 min read',
+    metaTitle: 'Auditing AI-Generated Apps (Cursor, Lovable, Bolt, v0) | UNIKORN360',
+    metaDescription: 'How to spot hardcoded secrets, missing auth checks, open Supabase RLS, unverified webhooks, and client-side pricing flaws in AI-generated web apps.',
+    publishedDate: 'January 2027',
+    summary: 'AI coding tools accelerate MVP delivery—but frequently skip authorisation boundaries and production hardening. Use this practical checklist before onboarding paying customers.',
+    author: 'UNIKORN360 Security Engineering Desk',
+    keyTakeaways: [
+      'AI tools optimize for "it works on screen", not cross-tenant security boundaries',
+      'Always check for hardcoded keys, unauthenticated admin routes, and client-calculated payment totals',
+      'Verify payment and messaging webhook signatures using raw request bodies before mutating records',
+      'Pair automated scans with a human walkthrough of every write endpoint and privileged database call'
+    ],
+    sections: [
+      {
+        heading: '1. Five Security Gaps Commonly Left Behind by AI Builders',
+        subheading: 'What automated UI testing misses',
+        content: [
+          'Applications generated rapidly with Cursor, Lovable, Bolt.new, or v0 often pass visual QA while leaving dangerous gaps in their API and database layers.',
+          'Before accepting real user signups or payments, inspect every endpoint that creates, updates, deletes, or exports data.'
+        ],
+        checklistItems: [
+          'Hardcoded API keys or privileged database credentials committed inside frontend files',
+          'Missing server-side ownership checks (User A modifying User B\'s record by changing an ID)',
+          'Admin panels hidden only in the UI while underlying API routes accept unauthenticated calls',
+          'Payment totals or discount logic computed on the client instead of verified on the server',
+          'Webhook handlers (Razorpay, Stripe, WhatsApp) accepting unsigned POST requests'
+        ]
+      },
+      {
+        heading: '2. Quick Pre-Launch Audit Workflow',
+        subheading: 'A practical 3-step manual pass before go-live',
+        content: [
+          'First, inspect your production build output (dist/) and environment variable prefixes to confirm zero secret leakage. Second, call every sensitive API route with no token (expect HTTP 401) and a standard non-admin token (expect HTTP 403). Third, test cross-account read/write access on database tables and private file buckets.',
+          'Reference guidance: OWASP Top 10 (owasp.org/www-project-top-ten/) and Supabase Security Advisors inside your project dashboard.'
+        ]
+      },
+      {
+        heading: '3. When to Commission a Human-Led Security Review',
+        subheading: 'Focused scope before real customer data enters production',
+        content: [
+          'If your AI-generated app collects customer PII, handles payments, exposes multi-tenant dashboards, or runs an admin portal, a focused human-led review catches business-logic and authorisation issues that generic linters miss.',
+          'UNIKORN360 offers scoped pre-launch reviews covering AI-generated code and Supabase backends. Visit /services/security-maintenance/ai-generated-code-security-review to discuss your project scope.'
+        ]
+      }
+    ],
+    relatedServices: ['ai-generated-code-security-review', 'database-supabase-security-review', 'api-security-review'],
+    relatedSolutions: ['run-and-stay-compliant']
+  },
+
+  'tamil-nadu-msme-subsidy-checklist': {
+    id: 'tamil-nadu-msme-subsidy-checklist',
+    slug: 'tamil-nadu-msme-subsidy-checklist',
+    title: 'Tamil Nadu MSME Subsidy Eligibility & Documentation Checklist',
+    category: 'Subsidies',
+    readTime: '7 min read',
+    metaTitle: 'Tamil Nadu MSME Subsidy Checklist: Eligibility & Documents | UNIKORN360',
+    metaDescription: 'Actionable Tamil Nadu MSME subsidy checklist covering PMEGP, NEEDS & state capital subsidy pre-filing documents, official portals, and common delay mistakes.',
+    publishedDate: 'January 2027',
+    summary: 'A practical companion checklist to our main subsidy guide—use this to verify documents, supplier quotations, and official scheme rules before submitting a Tamil Nadu MSME subsidy file.',
+    author: 'UNIKORN360 Government Incentives Team',
+    keyTakeaways: [
+      'Confirm live scheme thresholds on kviconline.gov.in/pmegpeportal and msmeonline.tn.gov.in before applying',
+      'Apply before ordering machinery or starting commercial production',
+      'Ensure promoter names match exactly across Aadhaar, PAN, Udyam, and bank accounts',
+      'Avoid anyone promising guaranteed subsidy approvals'
+    ],
+    sections: [
+      {
+        heading: '1. Pre-Filing Document Checklist',
+        subheading: 'Tick off each folder before portal submission',
+        content: [
+          'Many legitimate applications stall because of clerical mismatches or incomplete quotations rather than project viability. For detailed scheme explanations, read our companion guide at /resources/msme-government-subsidy-schemes-tamil-nadu.'
+        ],
+        checklistItems: [
+          'Aadhaar & PAN of promoter(s) with identical spelling and DOB',
+          'Educational qualification certificate (where required for PMEGP / NEEDS)',
+          'Entity registration (Proprietorship / Partnership / LLP / Pvt Ltd) and Udyam Registration (udyamregistration.gov.in)',
+          'Itemised GST-registered machinery quotations aligned with DPR project cost',
+          'Registered lease deed or ownership proof + EB/power feasibility for manufacturing units',
+          'Own-contribution bank readiness and last 6–12 months bank statements'
+        ]
+      },
+      {
+        heading: '2. Official Portals & Eligibility Notice',
+        subheading: 'Always verify active government circulars directly',
+        content: [
+          'Verify active scheme limits and deadlines on official portals: PMEGP (kviconline.gov.in/pmegpeportal), Tamil Nadu MSME / NEEDS & Capital Subsidy (msmeonline.tn.gov.in), and Udyam (udyamregistration.gov.in).',
+          'UNIKORN360 provides documentation readiness and coordination support only (SETUP360). Eligibility, sanction, and subsidy disbursement rest solely with the competent government agency and lending bank.'
+        ]
+      }
+    ],
+    relatedServices: ['government-scheme-application-support', 'dpr-loan-documentation', 'gst-udyam-assistance'],
+    relatedSolutions: ['get-business-funding', 'expand-your-business']
+  },
+
+  'msme-bank-loan-dpr-checklist': {
+    id: 'msme-bank-loan-dpr-checklist',
+    slug: 'msme-bank-loan-dpr-checklist',
+    title: 'MSME Bank Loan Documentation & DPR Preparation Checklist',
+    category: 'Finance',
+    readTime: '7 min read',
+    metaTitle: 'MSME Bank Loan & DPR Documentation Checklist | UNIKORN360',
+    metaDescription: 'Practical checklist of KYC, GST, financial statements, CMA data, and supplier quotations to organize before submitting an MSME bank loan DPR in Tamil Nadu.',
+    publishedDate: 'January 2027',
+    summary: 'An operational companion checklist to our DPR guide—align your GST turnover, bank credits, machinery quotations, and CMA projections before walking into the bank branch.',
+    author: 'UNIKORN360 Financial Advisory Desk',
+    keyTakeaways: [
+      'Reconcile 12-month GSTR-3B turnover with bank statement credits before projecting revenue',
+      'Keep DSCR and working-capital assumptions grounded in realistic operating margins',
+      'Bundle KYC, financials, quotations, and property records into one indexed submission folder',
+      'Loan approvals and terms rest solely with the lending bank'
+    ],
+    sections: [
+      {
+        heading: '1. Complete Bank Loan & DPR Document Checklist',
+        subheading: 'Prepare cleanly before approaching credit appraisal',
+        content: [
+          'For full methodology on DSCR and working-capital sizing, read our main guide at /resources/dpr-preparation-guide-msme-bank-loans. Official MSME policy references: udyamregistration.gov.in, cgtmse.in, and rbi.org.in.'
+        ],
+        checklistItems: [
+          'Promoter PAN, Aadhaar, address proof, and entity incorporation / GST / Udyam records',
+          'Last 2–3 years audited financials & ITRs (for existing units)',
+          'Last 12 months GSTR-3B / GSTR-1 summary and primary bank statements (PDF)',
+          'DPR narrative covering business model, capacity, buyers, and implementation schedule',
+          'CMA data with realistic DSCR, Debt-Equity, Current Ratio, and Break-Even calculations',
+          'GST-registered machinery quotations, civil estimates, and site lease/ownership documents'
+        ]
+      },
+      {
+        heading: '2. Common Filing Limitation Notice',
+        subheading: 'Documentation support without approval guarantees',
+        content: [
+          'UNIKORN360 provides structured DPR, CMA, and documentation preparation support only. Credit appraisal, collateral requirements, interest rates, and loan sanction decisions are made exclusively by the lending bank or financial institution.'
+        ]
+      }
+    ],
+    relatedServices: ['dpr-loan-documentation', 'business-planning-financial-feasibility', 'government-scheme-application-support'],
+    relatedSolutions: ['get-business-funding', 'start-a-business']
   }
 };
