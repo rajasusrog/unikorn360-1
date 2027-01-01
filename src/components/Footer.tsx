@@ -296,22 +296,12 @@ export const Footer: React.FC<FooterProps> = ({
         {/* Row 3: Compact Inline Follow Us Bar (11 icon tiles + View all link, clears floating AI receptionist) */}
         <nav
           aria-label="Official UNIKORN360 social and community profiles"
-          className="py-3 border-b border-[#E4DFD5] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 lg:pr-20"
+          className="py-3 border-b border-[#E4DFD5] flex flex-col sm:flex-row sm:items-center sm:justify-start gap-2.5 sm:gap-5 lg:pr-24"
         >
           <div className="flex items-center gap-3 shrink-0">
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#0B1426]">
               Follow Us
             </span>
-            <a
-              href="/brand/official-identity"
-              onClick={(e) => {
-                e.preventDefault();
-                handleNav('/brand/official-identity');
-              }}
-              className="text-[11px] font-semibold text-[#214E78] hover:text-[#0B1426] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#214E78] rounded"
-            >
-              View all official profiles →
-            </a>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             {getFooterCompanySocialProfiles().map((s) => (
@@ -328,6 +318,16 @@ export const Footer: React.FC<FooterProps> = ({
               </a>
             ))}
           </div>
+          <a
+            href="/brand/official-identity"
+            onClick={(e) => {
+              e.preventDefault();
+              handleNav('/brand/official-identity');
+            }}
+            className="text-[11px] font-semibold text-[#214E78] hover:text-[#0B1426] hover:underline shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#214E78] rounded"
+          >
+            View all official profiles →
+          </a>
         </nav>
 
         {/* Row 4: Governance, Legal & Copyright (single tight footer band) */}
