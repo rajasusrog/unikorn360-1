@@ -8,7 +8,8 @@ import {
 } from 'lucide-react';
 import { BUSINESS_INFO } from '../data/servicesData';
 import { openConsentPreferences } from '../lib/consent';
-import { OFFICIAL_BRAND_IDENTITY, getFooterPrimarySocialProfiles } from '../data/brandIdentityData';
+import { OFFICIAL_BRAND_IDENTITY, getFooterCompanySocialProfiles } from '../data/brandIdentityData';
+import { SocialPlatformIcon } from './SocialPlatformIcon';
 import { usePublishedCatalog } from '../hooks/usePublishedCatalog';
 
 interface FooterProps {
@@ -341,24 +342,54 @@ export const Footer: React.FC<FooterProps> = ({
 
         </div>
 
-        {/* Official Social Profiles Row */}
+        {/* Official Social & Community Profiles Grid (11 company/community profiles) */}
         <nav
-          aria-label="Official UNIKORN360 social profiles"
-          className="pt-5 pb-4 border-b border-[#E4DFD5] flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[#526176]"
+          aria-label="Official UNIKORN360 social and community profiles"
+          className="pt-6 pb-6 border-b border-[#E4DFD5]"
         >
-          <span className="font-semibold text-[#0B1426]">Official Profiles:</span>
-          {getFooterPrimarySocialProfiles().map((s) => (
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#0B1426]">
+              Follow UNIKORN360
+            </span>
             <a
-              key={s.id}
-              href={s.url!}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`UNIKORN360 on ${s.platform}`}
-              className="hover:text-[#0B1426] hover:underline transition-colors"
+              href="/brand/official-identity"
+              onClick={(e) => {
+                e.preventDefault();
+                handleNav('/brand/official-identity');
+              }}
+              className="text-xs font-semibold text-[#214E78] hover:text-[#0B1426] hover:underline"
             >
-              {s.platform.replace(/ (Company Page|Business Account|Official Channel|Official Account|Official Page)$/, '')}
+              View all official profiles →
             </a>
-          ))}
+          </div>
+          <div className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-11 gap-2.5">
+            {getFooterCompanySocialProfiles().map((s) => {
+              const shortLabel = s.platform
+                .replace(/ (Company Page|Business Account|Official Channel|Official Account|Official Page|\(Twitter\)|\(Public Brand\)|Space)$/g, '')
+                .replace('DEV Community', 'DEV')
+                .replace('X (Twitter)', 'X')
+                .replace('GitHub (Public Brand)', 'GitHub')
+                .trim();
+              return (
+                <a
+                  key={s.id}
+                  href={s.url!}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={`${s.platform}${s.handleDisplay ? ` — ${s.handleDisplay}` : ''}`}
+                  aria-label={`UNIKORN360 on ${s.platform}`}
+                  className="group flex flex-col items-center gap-1.5 text-[#263449] hover:text-[#0B1426] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#214E78] rounded-lg"
+                >
+                  <span className="w-10 h-10 rounded-xl border border-[#D8DEE5] bg-white group-hover:border-[#0B1426] group-hover:bg-[#0B1426] group-hover:text-white flex items-center justify-center transition-colors shadow-2xs">
+                    <SocialPlatformIcon id={s.id} className="w-4 h-4" />
+                  </span>
+                  <span className="text-[10px] font-medium leading-tight text-[#526176] group-hover:text-[#0B1426] text-center">
+                    {shortLabel}
+                  </span>
+                </a>
+              );
+            })}
+          </div>
         </nav>
 
         {/* Governance, Legal & Trust Row */}
