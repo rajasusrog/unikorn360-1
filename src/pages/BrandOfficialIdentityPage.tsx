@@ -622,6 +622,14 @@ export const BrandOfficialIdentityPage: React.FC<BrandOfficialIdentityPageProps>
               International delivery: Remote software engineering, custom web applications,
               cybersecurity audits, and AI workflow automation engagements with written project
               scopes.
+            <p className="text-sm text-[#526176] leading-relaxed mt-3 pt-3 border-t border-[#E4DFD5]">
+              <strong className="text-[#0B1426]">Brand Clarification:</strong>{' '}
+              UNIKORN360 Business Intelligence is a business technology brand focused on software
+              development, artificial intelligence, business automation, digital marketing,
+              cybersecurity and business consulting. UNIKORN360 Agro Systems Private Limited is a
+              separately identified agricultural business with common ownership. This website,
+              www.unikorn360.com, represents the business technology operations of UNIKORN360
+              Business Intelligence.
             </p>
           </div>
 
