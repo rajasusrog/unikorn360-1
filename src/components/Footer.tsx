@@ -1,7 +1,7 @@
 import React from 'react';
 import { Phone, Mail, MapPin, MessageSquare, CheckCircle2, ArrowUpRight, Linkedin, Instagram, Facebook, Youtube, Github, Globe } from 'lucide-react';
 import { BUSINESS_INFO } from '../data/servicesData';
-import { houses } from '../data/ecosystem';
+import { houses, lifecycleGroups, lifecyclePath } from '../data/ecosystem';
 import { OFFICIAL_BRAND_IDENTITY } from '../data/brandIdentityData';
 import { openConsentPreferences } from '../lib/consent';
 
@@ -46,7 +46,7 @@ const columns = [
   ] },
 ];
 
-const platforms = houses.map(h=>({label:h.brand,path:'/ecosystem/house/'+h.id,title:h.title}));
+
 
 // The following profile URLs are published on the existing UNIKORN360 website.
 const socialProfiles = [
@@ -109,9 +109,14 @@ export const Footer: React.FC<FooterProps> = ({
             <ul className="space-y-3 text-sm leading-snug text-[#526176]">{column.links.map(([label,path])=><li key={label}>{link(label,path,'hover:text-[#0B1426] hover:underline')}</li>)}</ul>
           </div>)}
         </div>
-        <nav aria-label="UNIKORN360 branded platforms" className="border-y border-[#DCD6CB] py-5 flex flex-wrap items-center gap-x-5 gap-y-3">
-          <span className="text-xs uppercase tracking-wider font-bold text-[#0B1426]">36 business houses</span>
-          {platforms.map(({label,path,title})=><span key={path} title={title}>{link(label,path,"text-xs font-semibold text-[#526176] hover:text-[#0B1426] hover:underline")}</span>)}
+        <nav aria-label="UNIKORN360 branded platforms" className="border-y border-[#DCD6CB] py-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-5"><h2 className="text-xs uppercase tracking-wider font-bold text-[#0B1426]">12 lifecycle groups · 36 business houses</h2>{link('Explore all groups','/ecosystem/services','text-xs font-semibold hover:underline')}</div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-5 gap-y-5">
+            {lifecycleGroups.map(group=><div key={group.slug} className="space-y-2">
+              <h3 className="text-xs font-bold text-[#0B1426]">{link(group.title,lifecyclePath(group),'hover:underline')}</h3>
+              <div className="flex flex-wrap gap-x-3 gap-y-1">{houses.filter(h=>h.group===group.title).map(h=><span key={h.id} title={h.title}>{link(h.brand,'/ecosystem/house/'+h.id,'text-xs font-semibold text-[#526176] hover:text-[#0B1426] hover:underline')}</span>)}</div>
+            </div>)}
+          </div>
         </nav>
         <nav aria-label="Official UNIKORN360 social and community profiles" className="border-b border-[#DCD6CB] py-5 flex flex-wrap items-center gap-2">
           <span className="text-xs uppercase tracking-wider font-bold mr-3 text-[#0B1426]">Follow us</span>
