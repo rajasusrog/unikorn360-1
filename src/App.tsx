@@ -3,6 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import Ecosystem from './pages/Ecosystem';
+import {isEcosystemPath, ecosystemTitle} from './data/ecosystem';
 import React, { useState, useEffect, useMemo, lazy, Suspense } from 'react';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
@@ -756,11 +758,12 @@ export default function App({ initialPath, initialSearch }: AppProps = {}) {
   };
 
   const isStandaloneAdminConsole = currentPath === '/admin/search-intelligence';
+  const isNewEcosystem = isEcosystemPath(currentPath);
 
   return (
     <div className="min-h-screen bg-[#F5F6F7] text-[#505B66] selection:bg-[#214E78] selection:text-white font-sans antialiased">
       {/* Keyboard Skip Navigation Link */}
-      {!isStandaloneAdminConsole && (
+      {!isStandaloneAdminConsole && !isNewEcosystem && (
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:bg-[#0B1426] focus:text-white focus:text-xs focus:font-bold focus:rounded-md focus:shadow-lg"
@@ -770,7 +773,7 @@ export default function App({ initialPath, initialSearch }: AppProps = {}) {
       )}
 
       {/* Primary Sticky Navigation */}
-      {!isStandaloneAdminConsole && (
+      {!isStandaloneAdminConsole && !isNewEcosystem && (
         <Navbar
           currentPath={currentPath}
           onNavigate={navigate}
@@ -781,7 +784,7 @@ export default function App({ initialPath, initialSearch }: AppProps = {}) {
       )}
 
       {/* Main View Router */}
-      {currentPath === '/' || currentPath === '' || isStandaloneAdminConsole ? (
+      {isNewEcosystem ? <><SEOHead title={ecosystemTitle(currentPath)+' | UNIKORN360'} description="Explore 36 business houses, 180 service packages and 360 software concepts." canonicalPath={currentPath}/><Ecosystem path={currentPath} onNavigate={navigate} onEnquire={handleOpenReviewModal}/></> : currentPath === '' || isStandaloneAdminConsole ? (
         renderCurrentView()
       ) : (
         <div id="main-content" tabIndex={-1}>
@@ -790,7 +793,7 @@ export default function App({ initialPath, initialSearch }: AppProps = {}) {
       )}
 
       {/* Global Footer */}
-      {!isStandaloneAdminConsole && (
+      {!isStandaloneAdminConsole && !isNewEcosystem && (
         <Footer
           onNavigate={navigate}
           onOpenReviewModal={handleOpenReviewModal}
@@ -803,7 +806,7 @@ export default function App({ initialPath, initialSearch }: AppProps = {}) {
       )}
 
       {/* Persistent Mobile Bottom Action Bar */}
-      {!isStandaloneAdminConsole && (
+      {!isStandaloneAdminConsole && !isNewEcosystem && (
         <MobileBottomBar
           onOpenReviewModal={() => handleOpenReviewModal('Mobile Quick Inquiry')}
           onScrollToFinder={() => handleScrollToSection('service-finder')}

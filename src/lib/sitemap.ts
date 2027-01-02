@@ -1,3 +1,4 @@
+import {ecosystemPaths} from '../data/ecosystem';
 import { UNIKORN_FOUR_PRODUCTS, UnikornProduct } from '../data/productsData';
 import { SEED_DIVISIONS, SEED_SERVICES } from '../data/seedData';
 import { SOLUTIONS_DATA } from '../data/solutionsData';
@@ -290,6 +291,7 @@ export function getSitemapEntries(options: GenerateSitemapOptions = {}): Sitemap
 
   // Deduplicate by loc while preserving order
   const seen = new Set<string>();
+  entries.push(...ecosystemPaths.map(p=>({loc:baseUrl+p,changefreq:'monthly' as const,priority:'0.7',section:'Ecosystem catalogue'})));
   return entries.filter((entry) => {
     if (seen.has(entry.loc)) return false;
     seen.add(entry.loc);

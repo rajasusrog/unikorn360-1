@@ -1,3 +1,4 @@
+import {isEcosystemPath, ecosystemTitle} from '../data/ecosystem';
 import { UNIKORN_FOUR_PRODUCTS, PRODUCTS_BY_SLUG, PRODUCT_FAQS_BY_SLUG } from '../data/productsData';
 import {
   LEGACY_URL_REDIRECTS,
@@ -201,6 +202,9 @@ export function resolvePublicRouteMeta(
   const parsed = parseRouteLocation(rawPathname || '/');
   const pathname = parsed.pathname.toLowerCase();
 
+  if (pathname !== '/' && isEcosystemPath(pathname)) {
+    return {statusCode:200,pathname,title:ecosystemTitle(pathname)+' | UNIKORN360',description:'Explore UNIKORN360 business services and software concepts, compare scope and request an itemised proposal.',canonicalUrl:CANONICAL_ORIGIN+pathname,robots:DEFAULT_INDEX_ROBOTS,ogType:'website',ogImage:DEFAULT_OG_IMAGE,isIndexable:true,schema:null};
+  }
   const makeBreadcrumb = (items: Array<{ name: string; url: string }>) => ({
     '@type': 'BreadcrumbList',
     itemListElement: items.map((item, idx) => ({
