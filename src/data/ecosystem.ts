@@ -1,3 +1,4 @@
+import planDetails from './meta-plan-details.json';
 import serviceRows from './ecosystem-services.json';
 import productRows from './ecosystem-products.json';
 
@@ -36,9 +37,11 @@ export const industries=[
 ] as const;
 export const appLinks: Record<string,string>={'InvoicePro360':'https://invoicepro360.unikorn360.com/','Deed360':'https://deeds360.unikorn360.com/','Property360':'https://property360.unikorn360.com/','Advocate360':'https://advocate360.unikorn360.com/app/today'};
 export const money=(x:number)=>'₹'+x.toLocaleString('en-IN');
-export const ecosystemPaths=['/ecosystem','/ecosystem/services','/ecosystem/software','/ecosystem/plans','/ecosystem/industries','/ecosystem/builder',...houses.map(h=>'/ecosystem/house/'+h.id),...services.map(s=>'/ecosystem/service/'+s.id),...products.map(p=>'/ecosystem/product/'+p.id),...industries.map((_,i)=>'/ecosystem/industry/'+i)];
+export const detailedMetaPlans=metaPlans.map(([name,target,setup,monthly],i)=>({name,target,setupFee:setup,monthlyFee:monthly,...planDetails[i]}));
+export const ecosystemPaths=['/ecosystem','/ecosystem/services','/ecosystem/software','/ecosystem/plans','/ecosystem/industries','/ecosystem/builder',...detailedMetaPlans.map(p=>'/ecosystem/plans/'+p.slug),...houses.map(h=>'/ecosystem/house/'+h.id),...services.map(s=>'/ecosystem/service/'+s.id),...products.map(p=>'/ecosystem/product/'+p.id),...industries.map((_,i)=>'/ecosystem/industry/'+i)];
 export const isEcosystemPath=(p:string)=>p==='/'||ecosystemPaths.includes(p);
 export function ecosystemTitle(p:string){
  const slug=p.split('/').pop();
+ const plan=detailedMetaPlans.find(x=>p==='/ecosystem/plans/'+x.slug);if(plan)return plan.name+' — '+plan.label;
  return houses.find(x=>p.includes('/house/')&&x.id===slug)?.title || services.find(x=>p.includes('/service/')&&x.id===slug)?.title || products.find(x=>p.includes('/product/')&&x.id===slug)?.name || ({'/ecosystem/services':'Business service directory','/ecosystem/software':'SaaS product catalogue','/ecosystem/plans':'Meta Plans','/ecosystem/industries':'Industry solutions','/ecosystem/builder':'Build your business solution'}[p]??'Every business function. Connected.');
 }
