@@ -6,6 +6,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { BUSINESS_INFO } from '../data/servicesData';
+import { houses,lifecycleGroups } from '../data/ecosystem';
 import { WhatsAppSubmitButton } from './WhatsAppSubmitButton';
 import { WhatsAppMessagePreview } from './WhatsAppMessagePreview';
 import { loadBuyerEnquiryDraft, saveBuyerEnquiryDraft } from '../lib/enquiryDraft';
@@ -13,15 +14,16 @@ import { createClientSubmissionId, submitQuoteOrEnquiry } from '../lib/quoteSubm
 
 interface ProjectEnquirySectionProps {
   onNavigate?: (path: string) => void;
+  ecosystemCatalogue?: boolean;
 }
 
-export const ProjectEnquirySection: React.FC<ProjectEnquirySectionProps> = ({ onNavigate }) => {
+export const ProjectEnquirySection: React.FC<ProjectEnquirySectionProps> = ({ onNavigate, ecosystemCatalogue = false }) => {
   const initialDraft = loadBuyerEnquiryDraft();
   const [name, setName] = useState(() => initialDraft.name || '');
   const [phone, setPhone] = useState(() => initialDraft.phone || '');
   const [email, setEmail] = useState(() => initialDraft.email || '');
   const [businessName, setBusinessName] = useState(() => initialDraft.businessName || '');
-  const [requirement, setRequirement] = useState('Business Intelligence & Dashboards');
+  const [requirement, setRequirement] = useState(ecosystemCatalogue?'General business consultation':'Business Intelligence & Dashboards');
   const [notes, setNotes] = useState(() => initialDraft.notes || '');
 
   const [errorMessage, setErrorMessage] = useState('');
@@ -308,14 +310,14 @@ Please let me know a suitable time to connect.`;
                       onChange={(e) => setRequirement(e.target.value)}
                       className="w-full p-2.5 bg-white border border-[#E4DFD5] rounded-lg text-xs text-[#0B1426] focus:outline-none focus:border-[#0B1426]"
                     >
-                      <option value="Business Intelligence & Dashboards">Business Intelligence &amp; Dashboards</option>
+                      {ecosystemCatalogue?<><option>General business consultation</option>{lifecycleGroups.map(g=><optgroup key={g.slug} label={g.title}>{houses.filter(h=>h.group===g.title).map(h=><option key={h.id} value={h.brand+" — "+h.title}>{h.brand} — {h.title}</option>)}</optgroup>)}</>:<> <option value="Business Intelligence & Dashboards">Business Intelligence &amp; Dashboards</option>
                       <option value="Websites & Custom Software">Websites &amp; Custom Software</option>
                       <option value="Cybersecurity & Audit">Cybersecurity &amp; Audit</option>
                       <option value="Performance Marketing & Growth">Performance Marketing &amp; Growth</option>
                       <option value="Creator Campaigns & Influence">Creator Campaigns &amp; Influence</option>
                       <option value="AI & Workflow Automation">AI &amp; Workflow Automation</option>
                       <option value="Business Operations & Support">Business Operations &amp; Support</option>
-                      <option value="Strategic & Executive Consulting">Strategic &amp; Executive Consulting</option>
+                      <option value="Strategic & Executive Consulting">Strategic &amp; Executive Consulting</option></>}
                     </select>
                   </div>
 

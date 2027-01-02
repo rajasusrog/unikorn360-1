@@ -27,6 +27,7 @@ const columns = [
     ['Business Funding & DPRs', '/solutions/get-business-funding'],
     ['Digitise Your Business', '/solutions/digitise-your-business'],
     ['Automate Operations', '/solutions/automate-your-business'],
+    ['Expand Your Business', '/solutions/expand-your-business'],
     ['Resources & Guides', '/resources'],
   ] },
   { heading: 'Software products', links: [

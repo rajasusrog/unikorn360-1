@@ -6,11 +6,12 @@ import { getProductDesign } from '../data/mediaAssets';
 interface OurProductsSectionProps {
   onNavigate: (path: string) => void;
   onOpenReviewModal: (prefill?: string) => void;
+  ecosystemCatalogue?: boolean;
 }
 
 export const OurProductsSection: React.FC<OurProductsSectionProps> = ({
   onNavigate,
-  onOpenReviewModal
+  onOpenReviewModal, ecosystemCatalogue = false
 }) => {
   return (
     <section
@@ -44,10 +45,10 @@ export const OurProductsSection: React.FC<OurProductsSectionProps> = ({
 
           <div className="flex flex-wrap items-center gap-3 shrink-0">
             <a
-              href="/products"
+              href={ecosystemCatalogue?"/ecosystem/software":"/products"}
               onClick={(e) => {
                 e.preventDefault();
-                onNavigate('/products');
+                onNavigate(ecosystemCatalogue?'/ecosystem/software':'/products');
               }}
               className="px-4 py-2.5 bg-[#F5F6F7] hover:bg-[#E9EDF0] text-[#30363D] border border-[#D8DEE5] hover:border-[#214E78] rounded text-xs font-bold uppercase tracking-wider transition-colors inline-flex items-center gap-1.5"
             >
@@ -70,6 +71,7 @@ export const OurProductsSection: React.FC<OurProductsSectionProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           {UNIKORN_FOUR_PRODUCTS.map((product) => {
             const design = getProductDesign(product.slug);
+            const detailPath=ecosystemCatalogue?"/ecosystem/product/"+(product.slug==="deeds360"?"deed360":product.slug):product.path;
 
             return (
               <div
@@ -80,10 +82,10 @@ export const OurProductsSection: React.FC<OurProductsSectionProps> = ({
                   {/* Proposed UI Design Image Showcase */}
                   {design && (
                     <a
-                      href={product.path}
+                      href={detailPath}
                       onClick={(e) => {
                         e.preventDefault();
-                        onNavigate(product.path);
+                        onNavigate(detailPath);
                       }}
                       className="relative w-full aspect-[16/9] bg-[#09182B] rounded-lg overflow-hidden mb-5 border border-[#D8DEE5] flex items-center justify-center cursor-pointer group-hover:border-[#214E78] transition-colors"
                     >
@@ -107,10 +109,10 @@ export const OurProductsSection: React.FC<OurProductsSectionProps> = ({
 
                   <h3 className="text-xl font-serif font-bold text-[#30363D]">
                     <a
-                      href={product.path}
+                      href={detailPath}
                       onClick={(e) => {
                         e.preventDefault();
-                        onNavigate(product.path);
+                        onNavigate(detailPath);
                       }}
                       className="hover:text-[#214E78] transition-colors"
                     >
@@ -125,10 +127,10 @@ export const OurProductsSection: React.FC<OurProductsSectionProps> = ({
 
                 <div className="mt-6 pt-4 border-t border-[#D8DEE5] flex flex-col sm:flex-row gap-3">
                   <a
-                    href={product.path}
+                    href={detailPath}
                     onClick={(e) => {
                       e.preventDefault();
-                      onNavigate(product.path);
+                      onNavigate(detailPath);
                     }}
                     className="flex-1 py-2.5 px-3 bg-white hover:bg-[#E9EDF0] text-[#30363D] border border-[#D8DEE5] rounded text-xs font-bold uppercase tracking-wider transition-colors inline-flex items-center justify-center gap-1.5"
                   >
