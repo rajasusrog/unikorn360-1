@@ -1,6 +1,7 @@
 import React from 'react';
 import { Phone, Mail, MapPin, MessageSquare, CheckCircle2, ArrowUpRight, Linkedin, Instagram, Facebook, Youtube, Github, Globe } from 'lucide-react';
 import { BUSINESS_INFO } from '../data/servicesData';
+import { houses } from '../data/ecosystem';
 import { OFFICIAL_BRAND_IDENTITY } from '../data/brandIdentityData';
 import { openConsentPreferences } from '../lib/consent';
 
@@ -45,12 +46,7 @@ const columns = [
   ] },
 ];
 
-const platforms = [
-  ['Marketing360','/marketing'], ['BUILD360','/build360'], ['SECURE360','/secure360'],
-  ['GROW360','/grow360'], ['AUTOMATE360','/automate360'], ['INFLUENCE360','/influence360'],
-  ['SETUP360','/setup360'], ['RESEARCH360','/research360'], ['LIFE360','/life360'],
-  ['PROFESSION360','/profession360'], ['INDUSTRY360','/industry360'],
-];
+const platforms = houses.map(h=>({label:h.brand,path:'/ecosystem/house/'+h.id,title:h.title}));
 
 // The following profile URLs are published on the existing UNIKORN360 website.
 const socialProfiles = [
@@ -114,8 +110,8 @@ export const Footer: React.FC<FooterProps> = ({
           </div>)}
         </div>
         <nav aria-label="UNIKORN360 branded platforms" className="border-y border-[#DCD6CB] py-5 flex flex-wrap items-center gap-x-5 gap-y-3">
-          <span className="text-xs uppercase tracking-wider font-bold text-[#0B1426]">360° platforms</span>
-          {platforms.map(([label,path])=>link(label,path,'text-xs font-semibold text-[#526176] hover:text-[#0B1426] hover:underline'))}
+          <span className="text-xs uppercase tracking-wider font-bold text-[#0B1426]">36 business houses</span>
+          {platforms.map(({label,path,title})=><span key={path} title={title}>{link(label,path,"text-xs font-semibold text-[#526176] hover:text-[#0B1426] hover:underline")}</span>)}
         </nav>
         <nav aria-label="Official UNIKORN360 social and community profiles" className="border-b border-[#DCD6CB] py-5 flex flex-wrap items-center gap-2">
           <span className="text-xs uppercase tracking-wider font-bold mr-3 text-[#0B1426]">Follow us</span>

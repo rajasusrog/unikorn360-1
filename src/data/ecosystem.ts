@@ -17,10 +17,11 @@ const groups=[
   {title:'Industrial & innovation', ids:[18,20,21,22,30,31,35,36]}
 ];
 const imageNames=['research-business-strategy','business-setup-documentation','business-setup-documentation','business-setup-documentation','research-business-strategy','business-setup-documentation','marketing-creator-campaigns','websites-software','marketing-creator-campaigns','marketing-creator-campaigns','business-setup-documentation','research-business-strategy','security-maintenance','ai-automation-business-systems','research-business-strategy','websites-software','ai-automation-business-systems','security-maintenance','research-business-strategy','security-maintenance','research-business-strategy','ai-automation-business-systems','security-maintenance','research-business-strategy','business-setup-documentation','marketing-creator-campaigns','websites-software','ai-automation-business-systems','security-maintenance','research-business-strategy','business-setup-documentation','websites-software','security-maintenance','research-business-strategy','ai-automation-business-systems','ai-automation-business-systems'];
+export const houseBrands=["STRATEGY360","SETUP360","LICENCE360","COMPLIANCE360","FINANCE360","LEGAL360","BRAND360","BUILD360","MARKETING360","SALES360","PEOPLE360","SUPPLY360","SECURE360","AUTOMATE360","EXPAND360","ENTERPRISE360","CUSTOMERCARE360","SURVEILLANCE360","LOGISTICS360","QUALITY360","SUSTAIN360","ENGINEER360","FACILITY360","INFRA360","RISK360","EVENTS360","FINTECH360","CLOUD360","TECH360","INNOVATE360","ACADEMY360","OUTSOURCE360","CONNECT360","INTELLIGENCE360","ENERGY360","ROBOTICS360"] as const;
 export const houses=Array.from(new Set(services.map(s=>s.domain))).map(id=>{
   const pack=services.filter(s=>s.domain===id);
   const group=groups.find(g=>g.ids.includes(Number(id)))!.title;
-  return {id,title:pack[0].house,group,packages:pack,products:products.filter(p=>p.domain===id),image:'/assets/divisions/'+imageNames[Number(id)-1]+'.webp'};
+  return {id,brand:houseBrands[Number(id)-1],title:pack[0].house,group,packages:pack,products:products.filter(p=>p.domain===id),image:'/assets/divisions/'+imageNames[Number(id)-1]+'.webp'};
 });
 export const categories=groups.map(g=>g.title);
 export const metaPlans=[
@@ -44,5 +45,5 @@ export const isEcosystemPath=(p:string)=>p==='/'||ecosystemPaths.includes(p);
 export function ecosystemTitle(p:string){
  const slug=p.split('/').pop();
  const plan=detailedMetaPlans.find(x=>p==='/ecosystem/plans/'+x.slug);if(plan)return plan.name+' — '+plan.label;
- return houses.find(x=>p.includes('/house/')&&x.id===slug)?.title || services.find(x=>p.includes('/service/')&&x.id===slug)?.title || products.find(x=>p===productPath(x))?.name || ({'/ecosystem/services':'Business service directory','/ecosystem/software':'SaaS product catalogue','/ecosystem/plans':'Meta Plans','/ecosystem/industries':'Industry solutions','/ecosystem/builder':'Build your business solution'}[p]??'Every business function. Connected.');
+ return houses.find(x=>p.includes('/house/')&&x.id===slug)?.brand || services.find(x=>p.includes('/service/')&&x.id===slug)?.title || products.find(x=>p===productPath(x))?.name || ({'/ecosystem/services':'Business service directory','/ecosystem/software':'SaaS product catalogue','/ecosystem/plans':'Meta Plans','/ecosystem/industries':'Industry solutions','/ecosystem/builder':'Build your business solution'}[p]??'Every business function. Connected.');
 }

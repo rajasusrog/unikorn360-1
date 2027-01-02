@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import Ecosystem from './pages/Ecosystem';
-import {isEcosystemPath, ecosystemTitle} from './data/ecosystem';
+import Ecosystem,{ EcosystemHeader } from './pages/Ecosystem';
+import {isEcosystemPath, ecosystemTitle, services as ecosystemServices} from './data/ecosystem';
 import React, { useState, useEffect, useMemo, lazy, Suspense } from 'react';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
@@ -142,6 +142,13 @@ export default function App({ initialPath, initialSearch }: AppProps = {}) {
 
   const currentPath = routeLocation.pathname;
   const currentSearch = routeLocation.search;
+  const [ecosystemSelected,setEcosystemSelected] = useState<string[]>([]);
+  useEffect(()=>{
+    try {
+      const saved = JSON.parse(localStorage.getItem('unikorn-plan-v3') || '[]');
+      if (Array.isArray(saved)) setEcosystemSelected(saved.filter(id=>ecosystemServices.some(s=>s.id===id)));
+    } catch {}
+  },[]);
 
   // Modal states
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
@@ -772,19 +779,13 @@ export default function App({ initialPath, initialSearch }: AppProps = {}) {
         </a>
       )}
 
-      {/* Primary Sticky Navigation */}
-      {!isStandaloneAdminConsole && !isNewEcosystem && (
-        <Navbar
-          currentPath={currentPath}
-          onNavigate={navigate}
-          onOpenReviewModal={handleOpenReviewModal}
-          onScrollToSection={handleScrollToSection}
-          onSelectCategory={(cat) => setSelectedCategoryKey(cat)}
-        />
+      {/* Shared public navigation */}
+      {!isStandaloneAdminConsole && (
+        <EcosystemHeader path={currentPath} onNavigate={navigate}
+          onEnquire={handleOpenReviewModal} selected={ecosystemSelected}/>
       )}
-
       {/* Main View Router */}
-      {isNewEcosystem ? <><SEOHead title={ecosystemTitle(currentPath)+' | UNIKORN360'} description="Explore 36 business houses, 180 service packages and 360 software concepts." canonicalPath={currentPath}/><Ecosystem path={currentPath} onNavigate={navigate} onEnquire={handleOpenReviewModal}/></> : currentPath === '' || isStandaloneAdminConsole ? (
+      {isNewEcosystem ? <><SEOHead title={ecosystemTitle(currentPath)+' | UNIKORN360'} description="Explore 36 business houses, 180 service packages and 360 software concepts." canonicalPath={currentPath}/><Ecosystem path={currentPath} onNavigate={navigate} onEnquire={handleOpenReviewModal} selected={ecosystemSelected} setSelected={setEcosystemSelected}/></> : currentPath === '' || isStandaloneAdminConsole ? (
         renderCurrentView()
       ) : (
         <div id="main-content" tabIndex={-1}>
