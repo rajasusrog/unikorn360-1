@@ -1,13 +1,13 @@
 import React,{useState,useEffect} from 'react';
 import {ArrowUpRight,ArrowRight,Search,Menu,X,ChevronRight,Layers,Check,Building2,Workflow,Boxes,Network,Plus,Minus,SlidersHorizontal,ClipboardList,Building,FileCheck,ShieldCheck,Wallet,Scale,Palette,Globe,TrendingUp,Users,UserRound,Package,Lock,BrainCircuit,ChartNoAxesCombined,Server,Headphones,Camera,Truck,CheckCircle2,Leaf,Wrench,Building2 as FacilityIcon,Hammer,Shield,Calendar,WalletCards,Cloud,Monitor,FlaskConical,GraduationCap,Layers3,Radio,Database,Sun,Bot} from 'lucide-react';
-import {houses,services,products,categories,tiers,metaPlans,detailedMetaPlans,industries,money,appLinks,ecosystemTitle} from '../data/ecosystem';
+import {houses,services,products,productPath,categories,tiers,metaPlans,detailedMetaPlans,industries,money,appLinks,ecosystemTitle} from '../data/ecosystem';
 import {getProductSpecification} from '../data/product-specifications';
 import './ecosystem.css';
 
 type Props={path:string,onNavigate:(p:string)=>void,onEnquire:(message:string)=>void};
 type House=typeof houses[number]; type Offer=typeof services[number]; type Product=typeof products[number];
 const serviceUrl=(s:Offer)=>'/ecosystem/service/'+s.id;
-const productUrl=(p:Product)=>'/ecosystem/product/'+p.id;
+const productUrl=productPath;
 const houseUrl=(h:House)=>'/ecosystem/house/'+h.id;
 const nav=[['Business services','/ecosystem/services'],['Software','/ecosystem/software'],['Industries','/ecosystem/industries'],['Meta plans','/ecosystem/plans'],['Solution builder','/ecosystem/builder']];
 const tierInfo=['Assessment and essential setup','Professional implementation','Advanced systems and growth','Integrated management','Enterprise-scale operations'];
@@ -33,7 +33,7 @@ function ProductDetail({product,go,enquiry}:{product:Product,go:Props['onNavigat
  return <section className="eco-section eco-detail eco-saas-detail">
   <Link to="/ecosystem/software" nav={go} className="eco-textlink"><ChevronRight size={16}/> All software products</Link>
   <div className="eco-saas-hero">
-   <div><span className="eco-kicker">{house.title}</span><h1>{product.name}</h1><p className="eco-saas-subtitle">{product.functionality}</p><div className="eco-saas-status"><Boxes size={17}/>{appLinks[product.name]?'Existing application · proposed catalogue tiers':'Product concept · planned functionality'}</div><p>Designed for {spec.audience.toLowerCase()} to improve {spec.process}.</p><div className="eco-saas-actions"><a className="eco-button" href="#subscription-plans">Compare subscription plans <ArrowRight size={17}/></a>{appLinks[product.name]&&<a className="eco-outline" href={appLinks[product.name]} target="_blank" rel="noreferrer">Open application <ArrowUpRight size={17}/></a>}</div></div>
+   <div><span className="eco-kicker">{house.title}</span><h1>{product.name}</h1><p className="eco-saas-subtitle">{product.functionality}</p><div className="eco-saas-status"><Boxes size={17}/>{appLinks[product.name]?'Existing application · proposed catalogue tiers':'Product concept · planned functionality'}</div><p>Designed for {spec.audience[0].toLowerCase()+spec.audience.slice(1)} to improve {spec.process}.</p><div className="eco-saas-actions"><a className="eco-button" href="#subscription-plans">Compare subscription plans <ArrowRight size={17}/></a>{appLinks[product.name]&&<a className="eco-outline" href={appLinks[product.name]} target="_blank" rel="noreferrer">Open application <ArrowUpRight size={17}/></a>}</div></div>
    <aside className="eco-saas-overview"><div className="eco-saas-overview-icon"><Boxes size={30}/></div><span>Proposed starting subscription</span><strong>{money(spec.plans[0].price)}<small>/month</small></strong><p>Five plans · 1–100 users · Monthly or annual billing</p><button className="eco-button" onClick={()=>enquiry('Product demo and consultation — '+product.name)}>Request demo or consultation <ArrowUpRight size={17}/></button></aside>
   </div>
   <div className="eco-saas-anchor-nav"><a href="#product-functionality">Functionality</a><a href="#product-workflow">Workflow</a><a href="#subscription-plans">Pricing</a><a href="#product-integrations">Integrations</a><a href="#product-onboarding">Onboarding</a></div>

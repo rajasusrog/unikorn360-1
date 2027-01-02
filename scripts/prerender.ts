@@ -3,6 +3,7 @@ import path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { LEGACY_URL_REDIRECTS } from '../src/data/seedData';
 import { UNIKORN_FOUR_PRODUCTS } from '../src/data/productsData';
+import { products, productPath } from '../src/data/ecosystem';
 import {
   CANONICAL_ORIGIN,
   getCanonicalPrerenderPaths,
@@ -64,6 +65,10 @@ function buildCloudflareRedirects(): string {
     lines.push(`${normalizedSource} ${normalizedTarget} 301`);
   }
 
+  lines.push('', '# Legacy numeric SaaS product routes');
+  for (const product of products) {
+    lines.push(`/ecosystem/product/${product.id} ${productPath(product)} 301`);
+  }
   return `${lines.join('\n')}\n`;
 }
 
