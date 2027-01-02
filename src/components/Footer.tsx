@@ -1,15 +1,8 @@
 import React from 'react';
-import {
-  Phone,
-  Mail,
-  MapPin,
-  MessageSquare,
-  CheckCircle2
-} from 'lucide-react';
+import { Phone, Mail, MapPin, MessageSquare, CheckCircle2, ArrowUpRight, Linkedin, Instagram, Facebook, Youtube, Github, Globe } from 'lucide-react';
 import { BUSINESS_INFO } from '../data/servicesData';
-import { openConsentPreferences } from '../lib/consent';
 import { OFFICIAL_BRAND_IDENTITY } from '../data/brandIdentityData';
-import { usePublishedCatalog } from '../hooks/usePublishedCatalog';
+import { openConsentPreferences } from '../lib/consent';
 
 interface FooterProps {
   onNavigate?: (path: string) => void;
@@ -18,375 +11,123 @@ interface FooterProps {
   onSelectCategory?: (category: string) => void;
 }
 
-const FALLBACK_DIVISIONS = [
-  { slug: 'websites-software', name: 'Websites & Software' },
-  { slug: 'security-maintenance', name: 'Security & Maintenance' },
-  { slug: 'marketing-creator-campaigns', name: 'Marketing & Creator Campaigns' },
-  { slug: 'ai-automation-business-systems', name: 'AI, Automation & Business Systems' },
-  { slug: 'research-business-strategy', name: 'Research & Business Strategy' },
-  { slug: 'business-setup-documentation', name: 'Business Setup & Documentation' }
+const columns = [
+  { heading: 'Business services', links: [
+    ['36 Business Houses', '/ecosystem/services'],
+    ['180 Service Packages', '/ecosystem/services'],
+    ['Industry Solutions', '/ecosystem/industries'],
+    ['Meta Plans', '/ecosystem/plans'],
+    ['Solution Builder', '/ecosystem/builder'],
+    ['Existing Service Directory', '/services'],
+  ] },
+  { heading: 'Solutions & guides', links: [
+    ['Start a Business', '/solutions/start-a-business'],
+    ['Run & Stay Compliant', '/solutions/run-and-stay-compliant'],
+    ['Business Funding & DPRs', '/solutions/get-business-funding'],
+    ['Digitise Your Business', '/solutions/digitise-your-business'],
+    ['Automate Operations', '/solutions/automate-your-business'],
+    ['Resources & Guides', '/resources'],
+  ] },
+  { heading: 'Software products', links: [
+    ['360 SaaS Products', '/ecosystem/software'],
+    ['InvoicePro360', '/ecosystem/product/invoicepro360'],
+    ['Deeds360', '/ecosystem/product/deed360'],
+    ['Property360', '/ecosystem/product/property360'],
+    ['Advocate360', '/ecosystem/product/advocate360'],
+    ['Existing Products', '/products'],
+  ] },
+  { heading: 'Company', links: [
+    ['About UNIKORN360', '/about'],
+    ['Official Brand Identity', '/brand/official-identity'],
+    ['Creators Network', '/creators'],
+    ['Contact', '/contact'],
+    ['FAQ', '/faq'],
+  ] },
+];
+
+const platforms = [
+  ['Marketing360','/marketing'], ['BUILD360','/build360'], ['SECURE360','/secure360'],
+  ['GROW360','/grow360'], ['AUTOMATE360','/automate360'], ['INFLUENCE360','/influence360'],
+  ['SETUP360','/setup360'], ['RESEARCH360','/research360'], ['LIFE360','/life360'],
+  ['PROFESSION360','/profession360'], ['INDUSTRY360','/industry360'],
+];
+
+// The following profile URLs are published on the existing UNIKORN360 website.
+const socialProfiles = [
+  { name:'LinkedIn', url:'https://www.linkedin.com/company/unikorn360/', icon:Linkedin },
+  { name:'Instagram', url:'https://www.instagram.com/unikorn360official/', icon:Instagram },
+  { name:'Facebook', url:'https://www.facebook.com/Unikorn360/', icon:Facebook },
+  { name:'YouTube', url:'https://www.youtube.com/@Unikorn360', icon:Youtube },
+  { name:'X', url:'https://x.com/Unikorn360', icon:null },
+  { name:'Pinterest', url:'https://in.pinterest.com/unikorn360official/', icon:null },
+  { name:'Threads', url:'https://www.threads.com/@unikorn360official', icon:null },
+  { name:'GitHub', url:'https://github.com/unikorn360official', icon:Github },
+  { name:'DEV Community', url:'https://dev.to/unikorn360', icon:null },
+  { name:'Reddit', url:'https://www.reddit.com/user/unikorn360/', icon:null },
+  { name:'Quora', url:'https://unikorn360.quora.com/', icon:null }
+];
+
+const legalLinks = [
+  ['Official Brand Identity','/brand/official-identity'],
+  ['Privacy Policy','/privacy-policy'],
+  ['Terms of Service','/terms'],
+  ['Legal & AI Disclaimer','/disclaimer'],
+  ['Cookie Policy','/cookie-policy'],
+  ['Refund Policy','/refund-policy'],
+  ['Security & Disclosure','/security'],
 ];
 
 export const Footer: React.FC<FooterProps> = ({
-  onNavigate = (path: string) => {
-    if (typeof window !== 'undefined') window.location.pathname = path;
-  },
-  onOpenReviewModal,
-  onScrollToSection
+  onNavigate = path => { if (typeof window !== 'undefined') window.location.pathname = path; },
+  onOpenReviewModal
 }) => {
-  const { divisions, totalPublishedServices, status: catalogStatus } = usePublishedCatalog();
-
-  const handleNav = (path: string, sectionId?: string) => {
-    if (sectionId && typeof window !== 'undefined' && window.location.pathname === '/') {
-      onScrollToSection(sectionId);
-    } else {
-      onNavigate(path);
-    }
-  };
-
-  const divisionLinks = divisions.length > 0 ? divisions : FALLBACK_DIVISIONS;
-  const directoryLabel =
-    catalogStatus === 'ready'
-      ? `Services Directory (${totalPublishedServices}) →`
-      : 'Services Directory →';
-
+  const link = (label: string, path: string, className = '') => (
+    <a key={path + label} href={path} className={className}
+      onClick={event => {
+        if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+          event.preventDefault();
+          onNavigate(path);
+        }
+      }}>{label}</a>
+  );
   return (
-    <footer className="bg-[#EFECE5] text-[#263449] border-t border-[#E4DFD5] pt-16 pb-24 lg:pb-16 relative">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 pb-14 border-b border-[#E4DFD5]">
-
-          {/* Col 1 & 2: Square BI Logo & Contact Details */}
-          <div className="lg:col-span-2 space-y-5">
-            <div className="flex items-start gap-4">
-              <div className="w-24 h-24 sm:w-28 sm:h-28 bg-white border border-[#E4DFD5] rounded-xl flex items-center justify-center p-1.5 shadow-xs shrink-0 overflow-hidden">
-                <img
-                  src={OFFICIAL_BRAND_IDENTITY.officialLogo.squareWebp}
-                  alt={OFFICIAL_BRAND_IDENTITY.officialLogo.fullAlt}
-                  width={256}
-                  height={256}
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full h-full object-contain"
-                />
-              </div>
-              <div className="pt-1">
-                <span className="text-xl font-bold tracking-tight text-[#0B1426] block">
-                  {OFFICIAL_BRAND_IDENTITY.officialDisplayName}
-                </span>
-                <p className="text-xs text-[#526176] leading-relaxed mt-2 max-w-sm">
-                  Custom websites, workflow software, business intelligence dashboards, and statutory business setup for growing companies.
-                </p>
-              </div>
+    <footer className="bg-[#EFECE5] text-[#263449] border-t border-[#E4DFD5] py-12 pb-24 lg:pb-12 relative">
+      <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[1.65fr_1fr_1fr_1fr_.85fr] gap-x-8 gap-y-9 pb-10">
+          <div className="sm:col-span-2 xl:col-span-1">
+            <div className="flex items-center gap-3 mb-4">
+              <img src={OFFICIAL_BRAND_IDENTITY.officialLogo.squareWebp} alt={OFFICIAL_BRAND_IDENTITY.officialLogo.fullAlt} width={80} height={80} loading="lazy" decoding="async" className="w-20 h-20 object-contain bg-white border border-[#E4DFD5] rounded-lg"/>
+              <div><p className="text-lg leading-tight font-bold text-[#0B1426]">UNIKORN360</p><p className="text-[10px] font-semibold tracking-[.16em] text-[#526176]">BUSINESS INTELLIGENCE</p></div>
             </div>
-
-            <div className="pt-1 space-y-2.5 text-xs text-[#263449]">
-              <div className="flex items-start gap-2">
-                <MapPin className="w-4 h-4 text-[#0B1426] shrink-0 mt-0.5" />
-                <span>
-                  <strong className="text-[#0B1426]">Registered Office:</strong> {BUSINESS_INFO.address.full}
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Phone className="w-4 h-4 text-[#0B1426] shrink-0" />
-                <span>
-                  <strong className="text-[#0B1426]">Phone / WhatsApp:</strong>{' '}
-                  <a href={`tel:${BUSINESS_INFO.phoneRaw}`} className="text-[#0B1426] hover:text-[#C49A36] hover:underline font-semibold">
-                    {BUSINESS_INFO.phone}
-                  </a>{' '}
-                  <span className="text-[#526176]">({BUSINESS_INFO.founder})</span>
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Mail className="w-4 h-4 text-[#0B1426] shrink-0" />
-                <span>
-                  <strong className="text-[#0B1426]">Email:</strong>{' '}
-                  <a href={`mailto:${BUSINESS_INFO.email}`} className="text-[#0B1426] hover:text-[#C49A36] hover:underline font-medium">
-                    {BUSINESS_INFO.email}
-                  </a>
-                </span>
-              </div>
-              <div className="flex items-center gap-2 text-xs text-[#263449]">
-                <CheckCircle2 className="w-4 h-4 text-[#C49A36] shrink-0" />
-                <span>GSTIN: <strong className="text-[#0B1426]">{BUSINESS_INFO.gstin}</strong></span>
-              </div>
-            </div>
-
-            <div className="pt-1">
-              <button
-                type="button"
-                onClick={() => onOpenReviewModal('Footer CTA Discussion')}
-                className="px-5 py-2.5 bg-[#0B1426] hover:bg-[#172744] text-white font-semibold text-xs rounded-lg transition-colors inline-flex items-center gap-2 cursor-pointer shadow-xs"
-              >
-                <MessageSquare className="w-4 h-4" />
-                <span>Discuss your project</span>
-              </button>
-            </div>
+            <p className="text-sm leading-relaxed text-[#526176] mb-5">AI-powered business services, connected software and enterprise solutions across 36 business domains.</p>
+            <address className="not-italic space-y-3 text-xs leading-relaxed">
+              <div className="flex items-start gap-2"><MapPin size={16} className="shrink-0 mt-0.5 text-[#987337]"/><span><strong>Registered office</strong><br/>{BUSINESS_INFO.address.full}</span></div>
+              <div className="flex items-center gap-2"><Phone size={16} className="shrink-0 text-[#987337]"/><a className="font-semibold hover:underline" href={'tel:'+BUSINESS_INFO.phoneRaw}>{BUSINESS_INFO.phone}</a><a className="hover:underline" href={'https://wa.me/'+BUSINESS_INFO.whatsappRaw} target="_blank" rel="noopener noreferrer">WhatsApp</a></div>
+              <div className="flex items-center gap-2"><Mail size={16} className="shrink-0 text-[#987337]"/><a className="break-all hover:underline" href={'mailto:'+BUSINESS_INFO.email}>{BUSINESS_INFO.email}</a></div>
+              <div className="flex items-center gap-2"><CheckCircle2 size={16} className="shrink-0 text-[#987337]"/><span>GSTIN: <strong>{BUSINESS_INFO.gstin}</strong></span></div>
+            </address>
+            <button type="button" onClick={()=>onOpenReviewModal('Footer CTA Discussion')} className="mt-5 inline-flex items-center gap-2 rounded-md bg-[#0B1426] px-4 py-3 text-xs text-white font-semibold hover:bg-[#27374e]"><MessageSquare size={15}/> Discuss your project</button>
           </div>
-
-          {/* Col 3: Services & Divisions */}
-          <div className="space-y-3">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-[#0B1426]">
-              Services
-            </h2>
-            <ul className="space-y-2 text-xs text-[#526176]">
-              {divisionLinks.map((div) => (
-                <li key={div.slug}>
-                  <a
-                    href={`/services/${div.slug}`}
-                    onClick={(e) => { e.preventDefault(); handleNav(`/services/${div.slug}`); }}
-                    className="hover:text-[#0B1426] transition-colors"
-                  >
-                    {div.name}
-                  </a>
-                </li>
-              ))}
-              <li className="pt-2 border-t border-[#E4DFD5]">
-                <a
-                  href="/services"
-                  onClick={(e) => { e.preventDefault(); handleNav('/services'); }}
-                  className="text-[#0B1426] hover:text-[#C49A36] font-semibold block"
-                >
-                  {directoryLabel}
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          {/* Col 4: Solutions & Guides */}
-          <div className="space-y-3">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-[#0B1426]">
-              Solutions &amp; Guides
-            </h2>
-            <ul className="space-y-2 text-xs text-[#526176]">
-              <li>
-                <a
-                  href="/solutions/start-a-business"
-                  onClick={(e) => { e.preventDefault(); handleNav('/solutions/start-a-business'); }}
-                  className="hover:text-[#0B1426] transition-colors"
-                >
-                  Start a Business
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/solutions/run-and-stay-compliant"
-                  onClick={(e) => { e.preventDefault(); handleNav('/solutions/run-and-stay-compliant'); }}
-                  className="hover:text-[#0B1426] transition-colors"
-                >
-                  Run &amp; Stay Compliant
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/solutions/get-business-funding"
-                  onClick={(e) => { e.preventDefault(); handleNav('/solutions/get-business-funding'); }}
-                  className="hover:text-[#0B1426] transition-colors"
-                >
-                  Business Funding &amp; DPRs
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/solutions/digitise-your-business"
-                  onClick={(e) => { e.preventDefault(); handleNav('/solutions/digitise-your-business'); }}
-                  className="hover:text-[#0B1426] transition-colors"
-                >
-                  Digitise Your Business
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/solutions/automate-your-business"
-                  onClick={(e) => { e.preventDefault(); handleNav('/solutions/automate-your-business'); }}
-                  className="hover:text-[#0B1426] transition-colors"
-                >
-                  Automate Operations
-                </a>
-              </li>
-              <li className="pt-2 border-t border-[#E4DFD5]">
-                <a
-                  href="/resources"
-                  onClick={(e) => { e.preventDefault(); handleNav('/resources'); }}
-                  className="text-[#0B1426] hover:text-[#C49A36] font-semibold block"
-                >
-                  Resources &amp; Guides →
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          {/* Col 5: Products & Company */}
-          <div className="space-y-3">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-[#0B1426]">
-              Products &amp; Company
-            </h2>
-            <ul className="space-y-2 text-xs text-[#526176]">
-              <li>
-                <a
-                  href="/products"
-                  onClick={(e) => { e.preventDefault(); handleNav('/products'); }}
-                  className="hover:text-[#0B1426] font-semibold text-[#0B1426] block"
-                >
-                  All Products →
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/products/invoicepro360"
-                  onClick={(e) => { e.preventDefault(); handleNav('/products/invoicepro360'); }}
-                  className="hover:text-[#0B1426] transition-colors block"
-                >
-                  InvoicePro360
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/products/deeds360"
-                  onClick={(e) => { e.preventDefault(); handleNav('/products/deeds360'); }}
-                  className="hover:text-[#0B1426] transition-colors block"
-                >
-                  Deeds360
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/products/property360"
-                  onClick={(e) => { e.preventDefault(); handleNav('/products/property360'); }}
-                  className="hover:text-[#0B1426] transition-colors block"
-                >
-                  Property360
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/products/advocate360"
-                  onClick={(e) => { e.preventDefault(); handleNav('/products/advocate360'); }}
-                  className="hover:text-[#0B1426] transition-colors block"
-                >
-                  Advocate360
-                </a>
-              </li>
-              <li className="pt-2 border-t border-[#E4DFD5]">
-                <a
-                  href="/marketing"
-                  onClick={(e) => { e.preventDefault(); handleNav('/marketing'); }}
-                  className="hover:text-[#0B1426] font-semibold text-[#0B1426] block"
-                >Marketing360</a></li>
-              <li><a href="/build360" onClick={(e) => { e.preventDefault(); handleNav('/build360'); }}
-                className="hover:text-[#0B1426] font-semibold text-[#0B1426] block">BUILD360</a></li>
-              <li><a href="/secure360" onClick={(e) => { e.preventDefault(); handleNav('/secure360'); }}
-                className="hover:text-[#0B1426] font-semibold text-[#0B1426] block">SECURE360</a></li>
-              <li><a href="/grow360" onClick={(e) => { e.preventDefault(); handleNav('/grow360'); }}
-                className="hover:text-[#0B1426] font-semibold text-[#0B1426] block">GROW360</a></li>
-              <li><a href="/automate360" onClick={(e) => { e.preventDefault(); handleNav('/automate360'); }}
-                className="hover:text-[#0B1426] font-semibold text-[#0B1426] block">AUTOMATE360</a></li>
-              <li><a href="/influence360" onClick={(e) => { e.preventDefault(); handleNav('/influence360'); }}
-                className="hover:text-[#0B1426] font-semibold text-[#0B1426] block">INFLUENCE360</a></li>
-              <li><a href="/setup360" onClick={(e) => { e.preventDefault(); handleNav('/setup360'); }}
-                className="hover:text-[#0B1426] font-semibold text-[#0B1426] block">SETUP360</a></li>
-              <li><a href="/research360" onClick={(e) => { e.preventDefault(); handleNav('/research360'); }}
-                className="hover:text-[#0B1426] font-semibold text-[#0B1426] block">RESEARCH360</a></li>
-              <li><a href="/life360" onClick={(e) => { e.preventDefault(); handleNav('/life360'); }}
-                className="hover:text-[#0B1426] font-semibold text-[#0B1426] block">LIFE360</a></li>
-              <li><a href="/profession360" onClick={(e) => { e.preventDefault(); handleNav('/profession360'); }}
-                className="hover:text-[#0B1426] font-semibold text-[#0B1426] block">PROFESSION360</a></li>
-              <li><a href="/industry360" onClick={(e) => { e.preventDefault(); handleNav('/industry360'); }}
-                className="hover:text-[#0B1426] font-semibold text-[#0B1426] block">INDUSTRY360</a></li>
-              <li><a
-                  href="/creators"
-                  onClick={(e) => { e.preventDefault(); handleNav('/creators'); }}
-                  className="hover:text-[#0B1426] font-semibold text-[#0B1426] block"
-                >
-                  Creators Network
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/about"
-                  onClick={(e) => { e.preventDefault(); handleNav('/about'); }}
-                  className="hover:text-[#0B1426] transition-colors block"
-                >
-                  About
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/brand/official-identity"
-                  onClick={(e) => { e.preventDefault(); handleNav('/brand/official-identity'); }}
-                  className="hover:text-[#0B1426] font-semibold text-[#0B1426] transition-colors block"
-                >
-                  Official Brand Identity
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/contact"
-                  onClick={(e) => { e.preventDefault(); handleNav('/contact'); }}
-                  className="hover:text-[#0B1426] transition-colors block"
-                >
-                  Contact
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/faq"
-                  onClick={(e) => { e.preventDefault(); handleNav('/faq'); }}
-                  className="hover:text-[#0B1426] transition-colors block"
-                >
-                  FAQ
-                </a>
-              </li>
-            </ul>
-          </div>
-
+          {columns.map(column=><div key={column.heading}>
+            <h2 className="text-xs font-bold tracking-wider uppercase text-[#0B1426] mb-4">{column.heading}</h2>
+            <ul className="space-y-3 text-sm leading-snug text-[#526176]">{column.links.map(([label,path])=><li key={label}>{link(label,path,'hover:text-[#0B1426] hover:underline')}</li>)}</ul>
+          </div>)}
         </div>
-
-        {/* Governance, Legal & Trust Row */}
-        <nav
-          aria-label="Legal and governance links"
-          className="pt-6 pb-4 border-b border-[#E4DFD5] flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#526176]"
-        >
-          {[
-            { path: '/brand/official-identity', label: 'Official Brand Identity' },
-            { path: '/privacy-policy', label: 'Privacy Policy' },
-            { path: '/terms', label: 'Terms of Service' },
-            { path: '/disclaimer', label: 'Legal & AI Disclaimer' },
-            { path: '/cookie-policy', label: 'Cookie Policy' },
-            { path: '/refund-policy', label: 'Refund Policy' },
-            { path: '/security', label: 'Security & Disclosure' }
-          ].map((link) => (
-            <a
-              key={link.path}
-              href={link.path}
-              onClick={(e) => {
-                e.preventDefault();
-                handleNav(link.path);
-              }}
-              className="hover:text-[#0B1426] transition-colors"
-            >
-              {link.label}
-            </a>
-          ))}
-          <button
-            type="button"
-            onClick={openConsentPreferences}
-            data-testid="footer-cookie-preferences-btn"
-            className="hover:text-[#0B1426] transition-colors underline cursor-pointer"
-          >
-            Cookie Preferences
-          </button>
+        <nav aria-label="UNIKORN360 branded platforms" className="border-y border-[#DCD6CB] py-5 flex flex-wrap items-center gap-x-5 gap-y-3">
+          <span className="text-xs uppercase tracking-wider font-bold text-[#0B1426]">360° platforms</span>
+          {platforms.map(([label,path])=>link(label,path,'text-xs font-semibold text-[#526176] hover:text-[#0B1426] hover:underline'))}
         </nav>
-
-        {/* Bottom Bar */}
-        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#526176]">
-          <p>
-            © {new Date().getFullYear()} {BUSINESS_INFO.brand}. Sole Proprietorship · Proprietor: {BUSINESS_INFO.founder}. Vaniyambadi, Tamil Nadu.
-          </p>
-          <div className="flex flex-wrap items-center gap-4 text-xs">
-            <span>Written Scope &amp; Quotations</span>
-            <span>·</span>
-            <span>GSTIN: {BUSINESS_INFO.gstin}</span>
-          </div>
+        <nav aria-label="Official UNIKORN360 social and community profiles" className="border-b border-[#DCD6CB] py-5 flex flex-wrap items-center gap-2">
+          <span className="text-xs uppercase tracking-wider font-bold mr-3 text-[#0B1426]">Follow us</span>
+          {socialProfiles.map(({name,url,icon:Icon})=><a key={name} href={url} target="_blank" rel="noopener noreferrer" aria-label={'UNIKORN360 on '+name} className="inline-flex items-center gap-1.5 rounded-md border border-[#DCD6CB] bg-white/60 px-3 py-2 text-xs font-semibold text-[#263449] hover:bg-[#0B1426] hover:text-white">{Icon?<Icon size={15}/>:<ArrowUpRight size={13}/>} {name}</a>)}
+        </nav>
+        <nav aria-label="Legal and governance links" className="border-b border-[#DCD6CB] py-5 flex flex-wrap gap-x-5 gap-y-3 text-xs text-[#526176]">
+          {legalLinks.map(([label,path])=>link(label,path,'hover:underline hover:text-[#0B1426]'))}
+          <button type="button" onClick={openConsentPreferences} data-testid="footer-cookie-preferences-btn" className="underline hover:text-[#0B1426]">Cookie Preferences</button>
+        </nav>
+        <div className="pt-5 flex flex-col lg:flex-row justify-between gap-3 text-xs leading-relaxed text-[#526176]">
+          <p>© {new Date().getFullYear()} {BUSINESS_INFO.brand}. Sole Proprietorship · Proprietor: {BUSINESS_INFO.founder}. Vaniyambadi, Tamil Nadu.</p>
+          <p>Written Scope &amp; Quotations · GSTIN: {BUSINESS_INFO.gstin}</p>
         </div>
       </div>
     </footer>
